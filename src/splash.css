@@ -1,0 +1,16 @@
+
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#0B0D12 0%,#1E2A55 100%);pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+#splash.out{opacity:0;transform:scale(1.04)}
+#splash .lg{position:relative;width:132px;height:132px;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.6);animation:lgIn .5s cubic-bezier(.2,.9,.3,1.2) .15s forwards,lgPress .5s ease-in-out .9s}
+#splash .t{font:800 132px/1 Manrope,system-ui,sans-serif;color:#fff;letter-spacing:-.04em;margin-top:-14px}
+#splash .dot{position:absolute;top:14px;right:8px;width:26px;height:26px;border-radius:50%;background:#2F5BFF;box-shadow:0 0 0 0 rgba(47,91,255,.6);animation:dotPing .7s ease-out 1.05s}
+#splash .ring{position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:3px solid rgba(255,255,255,.55);opacity:0;animation:ring .8s ease-out 1.1s}
+#splash .ring.r2{animation-delay:1.25s;border-color:rgba(47,91,255,.7)}
+#splash .wm{font:800 30px/1 Manrope,system-ui,sans-serif;color:#fff;letter-spacing:-.02em;opacity:0;transform:translateY(8px);animation:wmIn .45s ease-out .55s forwards}
+#splash .wm i{font-style:normal;color:#6E8BFF}
+@keyframes lgIn{to{opacity:1;transform:scale(1)}}
+@keyframes lgPress{0%{transform:scale(1)}35%{transform:scale(.84)}70%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes dotPing{0%{box-shadow:0 0 0 0 rgba(47,91,255,.7)}100%{box-shadow:0 0 0 22px rgba(47,91,255,0)}}
+@keyframes ring{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(2.3)}}
+@keyframes wmIn{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
