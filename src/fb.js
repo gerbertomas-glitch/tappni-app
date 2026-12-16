@@ -15,6 +15,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const q = (col, f) => f ? query(collection(db, col), where(f[0], f[1], f[2])) : collection(db, col);
 const list = s => s.docs.map(d => ({id: d.id, ...d.data()}));
+const T = (p, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:'timeout', message:'Databáze neodpovídá (' + what + ')'}), 15000))]);
 
 window.API = {
   onAuth: cb => onAuthStateChanged(auth, cb),
@@ -24,10 +25,10 @@ window.API = {
   reset: email => sendPasswordResetEmail(auth, email),
   subCol: (col, f, cb, err) => onSnapshot(q(col, f), s => cb(list(s)), err),
   subDoc: (col, id, cb, err) => onSnapshot(doc(db, col, id), d => cb(d.exists() ? {id: d.id, ...d.data()} : null), err),
-  getCol: async (col, f) => list(await getDocs(q(col, f))),
-  set: (col, id, data, merge = true) => setDoc(doc(db, col, id), data, {merge}),
-  add: (col, data) => addDoc(collection(db, col), data),
-  upd: (col, id, data) => updateDoc(doc(db, col, id), data),
+  getCol: async (col, f) => list(await T(getDocs(q(col, f)), 'čtení ' + col)),
+  set: (col, id, data, merge = true) => T(setDoc(doc(db, col, id), data, {merge}), 'set ' + col),
+  add: (col, data) => T(addDoc(collection(db, col), data), 'add ' + col),
+  upd: (col, id, data) => T(updateDoc(doc(db, col, id), data), 'upd ' + col),
   inc: n => increment(n)
 };
 window.dispatchEvent(new Event('api-ready'));

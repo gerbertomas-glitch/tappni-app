@@ -11,7 +11,7 @@ const first = n => (n || '').trim().split(' ')[0];
 const initials = n => (n || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
 const ago = t => { const m = Math.round((now() - t) / 6e4); return m < 1 ? 'právě teď' : m < 60 ? `před ${m} min` : m < 1440 ? `před ${Math.round(m / 60)} h` : `před ${Math.round(m / 1440)} dny`; };
 const fmtD = t => { const d = new Date(t); return `${DN[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`; };
-const err = e => { console.error(e); toast('Chyba: ' + (e.code || e.message || e), 'close'); };
+const err = e => { console.error(e); S.lastErr = (e.code || '') + ' ' + (e.message || e); toast('Chyba: ' + (e.code === 'timeout' ? e.message : (e.code || e.message || e)), 'close'); if (!S.me || !Object.keys(S.places).length) draw(); };
 const stars = r => `<span class="stars">${'★'.repeat(Math.round(r || 0))}</span>`;
 const STAT = {new:['Čeká na potvrzení','acc'], ok:['Potvrzeno','ok'], prep:['Připravuje se','plus'], done:['Hotovo','ok'], deny:['Zamítnuto',''], pending:['Čeká na potvrzení','acc']};
 
@@ -81,7 +81,7 @@ function startBiz(id){
 /* ---------- vykreslení ---------- */
 function draw(keep){
   if (!S.auth) return;
-  if (!S.me || !Object.keys(S.places).length){ $('#view').innerHTML = `<div class="auth" style="align-items:center"><div style="width:54px;height:54px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite"></div><span class="muted">Načítám…</span></div>`; return; }
+  if (!S.me || !Object.keys(S.places).length){ $('#view').innerHTML = `<div class="auth" style="align-items:center;text-align:center"><div style="width:54px;height:54px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite"></div><span class="muted">Načítám…</span>${S.lastErr ? `<div class="err">Spojení s databází selhalo:<br>${esc(S.lastErr)}</div><span class="hint">Pošlete prosím snímek této obrazovky.</span>` : ''}<button class="btn" data-a="logout">Odhlásit se</button></div>`; clearTimeout(S.lt); if (!S.lastErr) S.lt = setTimeout(() => { if (!S.me || !Object.keys(S.places).length){ S.lastErr = S.lastErr || 'Data nepřišla do 15 s (' + (S.me ? 'podniky' : 'profil') + ').'; draw(); } }, 15000); return; }
   const a = document.activeElement; if (keep && a && a.closest && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName)) return;
   const y = window.scrollY;
   if (S.mode === 'biz' && S.biz && P(S.biz)) bRender(); else { S.mode = 'user'; uRender(); }
