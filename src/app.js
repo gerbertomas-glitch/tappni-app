@@ -16,34 +16,56 @@ const stars = r => `<span class="stars">${'★'.repeat(Math.round(r || 0))}</spa
 const STAT = {new:['Čeká na potvrzení','acc'], ok:['Potvrzeno','ok'], prep:['Připravuje se','plus'], done:['Hotovo','ok'], deny:['Zamítnuto',''], pending:['Čeká na potvrzení','acc']};
 
 /* ---------- přihlášení ---------- */
-let authMode = 'login', authType = 'user';
+let authMode = 'welcome', authType = 'user';
 const icoOk = v => { if (!/^\d{8}$/.test(v)) return false; let s = 0; for (let i = 0; i < 7; i++) s += +v[i] * (8 - i); const c = (11 - s % 11) % 10; return c === +v[7]; };
 const KINDS = [['restaurant','Restaurace / kavárna','Gastro','food','bistro'],['service','Služby (kadeřník, servis…)','Služby','cut','barber'],['shop','Obchod','Obchody','store','perfume'],['stay','Ubytování','Ubytování','bed','hotel'],['mall','Obchodní centrum','Nákupní centra','store','mall']];
+const keyLogo = (n = 36) => `<span style="position:relative;width:${n}px;height:${n}px;border-radius:${Math.round(n * .28)}px;background:linear-gradient(150deg,#33468f,#1a2556 55%,#0f1634);box-shadow:0 ${Math.round(n * .1)}px 0 #060918,inset 0 2px 0 rgba(255,255,255,.2);display:inline-flex;align-items:center;justify-content:center;flex:none"><b style="font:800 ${Math.round(n * .78)}px/1 Manrope,sans-serif;color:#fff;margin-top:-${Math.round(n * .08)}px">t</b><i style="position:absolute;top:${Math.round(n * .17)}px;right:${Math.round(n * .15)}px;width:${Math.round(n * .17)}px;height:${Math.round(n * .17)}px;border-radius:50%;background:#2F5BFF"></i></span>`;
+const afield = (id, label, ph, icon, o = {}) => `<label for="${id}" style="display:flex;flex-direction:column;gap:6px;${o.row ? 'flex:1 1 0' : 'width:100%'};min-width:0"><span style="font:700 12.5px/1 Manrope,sans-serif;color:var(--muted)">${label}</span><span style="display:flex;align-items:center;gap:10px;height:50px;padding:0 14px;border-radius:14px;background:#fff;border:1px solid var(--line);color:#8A92A3">${icon ? ic(icon, 18) : ''}<input id="${id}" type="${o.type || 'text'}" ${o.mode ? `inputmode="${o.mode}"` : ''} ${o.max ? `maxlength="${o.max}"` : ''} autocomplete="${o.ac || 'off'}" placeholder="${ph}" value="${o.v || ''}" style="border:0;outline:0;background:transparent;font:600 15.5px Manrope,sans-serif;color:var(--ink);width:100%;min-width:0;padding:0"></span></label>`;
+const backBtn = to => `<button type="button" class="round" data-a="am" data-id="${to}" aria-label="Zpět" style="background:#fff">${ic('back')}</button>`;
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
-  const reg = authMode === 'reg', biz = authType === 'biz';
-  const keep = id => esc(S.af?.[id] || '');
-  $('#view').innerHTML = `<div class="auth">
-   <div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:34px;letter-spacing:-.02em">tappni</b><span class="muted">Jedna karta pro celé město · testovací verze</span></div>
-   ${photo(biz ? 'mall' : 'bistro', 'food', '', 'height:140px;border-radius:20px')}
-   <div class="seg" role="tablist" aria-label="Typ účtu"><button data-a="at" data-id="user" aria-pressed="${!biz}">${ic('user', 16)} Zákazník</button><button data-a="at" data-id="biz" aria-pressed="${biz}">${ic('store', 16)} Podnik</button></div>
-   <div class="row" style="gap:18px"><button class="link" data-a="am" data-id="login" style="${!reg ? 'text-decoration:underline;color:var(--ink)' : ''}">Přihlásit se</button><button class="link" data-a="am" data-id="reg" style="${reg ? 'text-decoration:underline;color:var(--ink)' : ''}">Nový účet</button></div>
-   <form id="af" style="display:flex;flex-direction:column;gap:10px" novalidate>
-    ${reg && biz ? `<div class="row"><input id="fico" class="input" inputmode="numeric" maxlength="8" placeholder="IČO" value="${keep('fico')}" style="flex:1"><button type="button" class="btn sm soft" data-a="ares">Načíst z ARES</button></div>
-     <input id="fcomp" class="input" placeholder="Název podniku" value="${keep('fcomp')}">
-     <input id="faddr" class="input" placeholder="Adresa provozovny" value="${keep('faddr')}">
-     <select id="fkind" class="input">${KINDS.map(k => `<option value="${k[0]}" ${S.af?.fkind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>
-     <span class="lb" style="margin-top:4px">Kontaktní osoba</span>` : ''}
-    ${reg ? `<div class="row"><input id="ffn" class="input" placeholder="Jméno" autocomplete="given-name" value="${keep('ffn')}"><input id="fln" class="input" placeholder="Příjmení" autocomplete="family-name" value="${keep('fln')}"></div>` : ''}
-    ${reg && biz ? `<input id="ftel" class="input" type="tel" placeholder="Telefon" autocomplete="tel" value="${keep('ftel')}">` : ''}
-    <input id="ae" class="input" type="email" placeholder="E-mail" autocomplete="email" value="${keep('ae')}">
-    <input id="ap" class="input" type="password" placeholder="Heslo (min. 6 znaků)" autocomplete="${reg ? 'new-password' : 'current-password'}">
-    ${reg ? `<input id="ap2" class="input" type="password" placeholder="Heslo znovu" autocomplete="new-password">` : ''}
-    ${msg ? `<div class="err">${msg}</div>` : ''}
-    <button class="btn primary full">${reg ? (biz ? 'Zaregistrovat podnik' : 'Vytvořit účet') : (biz ? 'Přihlásit podnik' : 'Přihlásit se')}</button>
-   </form>
-   ${!reg ? `<button class="link" data-a="forgot" style="align-self:center">Zapomenuté heslo</button>` : ''}
-   <p class="hint" style="text-align:center">${biz ? 'Účet pro majitele nebo obsluhu podniku. Vidíte přehled, nabídky, rezervace a zákazníky.' : 'Uzavřený test VIEW. Podniky a nabídky jsou testovací.'}</p></div>`;
+  const reg = authMode === 'reg', biz = authType === 'biz', keep = id => esc(S.af?.[id] || '');
+  if (authMode === 'welcome'){
+    const tile = (k, h, b, blue) => `<div style="position:relative;border-radius:22px;overflow:hidden;height:${h}px">${photo(k, 'store', '', 'height:100%;border-radius:0')}${b ? `<span style="position:absolute;left:10px;bottom:10px;padding:6px 10px;border-radius:99px;background:${blue ? 'var(--accent)' : '#fff'};color:${blue ? '#fff' : 'var(--ink)'};font:800 12px Manrope,sans-serif;box-shadow:0 6px 14px rgba(0,0,0,.18)">${b}</span>` : ''}</div>`;
+    $('#view').innerHTML = `<div class="auth" style="justify-content:flex-start;gap:18px;padding-top:calc(28px + env(safe-area-inset-top));min-height:100vh;box-sizing:border-box">
+     <div class="row" style="gap:10px">${keyLogo(36)}<b style="font-size:21px">tappni</b></div>
+     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <div style="display:flex;flex-direction:column;gap:10px">${tile('coffee', 170, 'Káva zdarma')}${tile('barber', 120, '−20 %', true)}</div>
+      <div style="display:flex;flex-direction:column;gap:10px">${tile('flowers', 110)}${tile('tyres', 180, 'Přezutí 472 Kč')}</div></div>
+     <div><h1 style="font-size:34px;line-height:1.05;letter-spacing:-.02em">Všechny vaše podniky.<br><span style="color:var(--accent)">Jedna karta.</span></h1>
+     <p class="muted" style="margin-top:8px;font-size:15.5px;line-height:1.45">Kavárna, kadeřník, servis i obchodní centrum. Razítka a nabídky na jednom místě.</p></div>
+     <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:env(safe-area-inset-bottom)"><button class="btn primary full" data-a="am" data-id="reg">Vytvořit účet</button><button class="btn full" data-a="am" data-id="login" style="background:#fff">Přihlásit se</button></div></div>`;
+    return;
+  }
+  if (!reg){
+    $('#view').innerHTML = `<div class="auth" style="justify-content:flex-start;gap:16px;padding-top:calc(24px + env(safe-area-inset-top))">${backBtn('welcome')}
+     <div style="position:relative;height:150px;border-radius:24px;padding:18px;box-sizing:border-box;background:linear-gradient(135deg,#0B0D12,#1E2A55);color:#fff;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden"><div class="between"><b style="font-size:18px">tappni</b>${ic('nfc', 24)}</div><div><div style="font-size:30px;font-weight:800">•••• ••••</div><div class="small" style="opacity:.75">${biz ? 'Váš podnik na vás čeká' : 'Vaše body a razítka na vás čekají'}</div></div><span style="position:absolute;right:-30px;bottom:-40px;width:140px;height:140px;border-radius:50%;background:rgba(47,91,255,.35)"></span></div>
+     <h1 style="font-size:28px">Přihlášení</h1>
+     <div style="display:flex;padding:4px;gap:4px;border-radius:14px;background:#E9ECF2">${[['user','user','Zákazník'],['biz','store','Podnik']].map(([k, i, l]) => `<button type="button" data-a="at" data-id="${k}" aria-pressed="${authType === k}" style="flex:1;height:44px;border:0;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:7px;font:800 14.5px Manrope,sans-serif;${authType === k ? 'background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(16,24,40,.15)' : 'background:transparent;color:var(--muted)'}">${ic(i, 16)}${l}</button>`).join('')}</div>
+     <form id="af" style="display:flex;flex-direction:column;gap:12px" novalidate>
+      ${afield('ae', 'E-mail', 'vas@email.cz', 'mail', {type:'email', ac:'email', v:keep('ae')})}${afield('ap', 'Heslo', '••••••••', 'lock', {type:'password', ac:'current-password'})}
+      <button type="button" class="link" data-a="forgot" style="align-self:flex-end">Zapomenuté heslo?</button>
+      ${msg ? `<div class="err">${msg}</div>` : ''}
+      <button class="btn primary full">${biz ? 'Přihlásit podnik' : 'Přihlásit se'}</button>
+      <p class="muted" style="text-align:center;font-size:14px">Nemáte účet? <button type="button" class="link" data-a="am" data-id="reg">Zaregistrujte se</button></p></form></div>`;
+  } else {
+    const rtile = (k, t, d, id) => { const on = authType === id; return `<button type="button" data-a="at" data-id="${id}" aria-pressed="${on}" style="flex:1;position:relative;padding:0;border-radius:20px;overflow:hidden;background:#fff;border:${on ? '2.5px solid var(--accent)' : '1px solid var(--line)'};text-align:left;box-shadow:${on ? '0 14px 30px -12px rgba(47,91,255,.55)' : 'none'}">${photo(k, id === 'user' ? 'user' : 'store', '', 'height:110px;border-radius:0')}<span style="display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px"><b style="font-size:15px">${t}</b><span class="small muted" style="line-height:1.35">${d}</span></span>${on ? `<span style="position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center">${ic('check', 14)}</span>` : ''}</button>`; };
+    $('#view').innerHTML = `<div class="auth" style="justify-content:flex-start;gap:13px;padding-top:calc(24px + env(safe-area-inset-top))">${backBtn('welcome')}
+     <h1 style="font-size:28px">Vytvořit účet</h1>
+     <div style="display:flex;gap:10px">${rtile('user', 'Zákazník', 'Razítka, nabídky, rezervace', 'user')}${rtile('owners', 'Podnik', 'Věrné zákazníky a nabídky', 'biz')}</div>
+     <form id="af" style="display:flex;flex-direction:column;gap:12px" novalidate>
+      ${biz ? `<div style="display:flex;gap:8px;align-items:flex-end">${afield('fico', 'IČO', '12345678', null, {row:true, mode:'numeric', max:8, v:keep('fico')})}<button type="button" data-a="ares" style="height:50px;padding:0 14px;border-radius:14px;border:0;background:var(--soft);color:var(--accentT);font:800 14px Manrope,sans-serif;flex:none">Načíst z ARES</button></div>
+       ${afield('fcomp', 'Název podniku', 'Doplní se z ARES', 'store', {v:keep('fcomp')})}${afield('faddr', 'Adresa provozovny', 'Ulice, město', 'pin', {v:keep('faddr')})}
+       <label for="fkind" style="display:flex;flex-direction:column;gap:6px"><span style="font:700 12.5px/1 Manrope,sans-serif;color:var(--muted)">Obor</span><select id="fkind" class="input" style="height:50px">${KINDS.map(k => `<option value="${k[0]}" ${S.af?.fkind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></label>` : ''}
+      <div style="display:flex;gap:10px">${afield('ffn', biz ? 'Jméno kontaktu' : 'Jméno', biz ? 'Jana' : 'Petr', null, {row:true, ac:'given-name', v:keep('ffn')})}${afield('fln', 'Příjmení', biz ? 'Malá' : 'Novák', null, {row:true, ac:'family-name', v:keep('fln')})}</div>
+      ${biz ? afield('ftel', 'Telefon', '777 123 456', 'phone', {type:'tel', ac:'tel', v:keep('ftel')}) : ''}
+      ${afield('ae', 'E-mail', biz ? 'jana@firma.cz' : 'petr@email.cz', 'mail', {type:'email', ac:'email', v:keep('ae')})}
+      <div style="display:flex;gap:10px">${afield('ap', 'Heslo', 'Aspoň 6 znaků', 'lock', {row:true, type:'password', ac:'new-password'})}${afield('ap2', 'Heslo znovu', 'Znovu', null, {row:true, type:'password', ac:'new-password'})}</div>
+      ${msg ? `<div class="err">${msg}</div>` : ''}
+      <button class="btn primary full">${biz ? 'Zaregistrovat podnik' : 'Vytvořit účet'} ${ic('chev', 16)}</button>
+      <p class="muted" style="text-align:center;font-size:12.5px;line-height:1.4">Pokračováním souhlasíte s podmínkami a zásadami ochrany osobních údajů.</p>
+      <p class="muted" style="text-align:center;font-size:14px">Už máte účet? <button type="button" class="link" data-a="am" data-id="login">Přihlaste se</button></p></form></div>`;
+  }
   $('#af').addEventListener('submit', async e => {
     e.preventDefault(); afRead();
     const v = id => (S.af[id] || '').trim(), em = v('ae'), pw = $('#ap').value;
@@ -511,7 +533,7 @@ document.addEventListener('click', async e => {
     case 'am': afRead(); authMode = id; vAuth(); break;
     case 'at': afRead(); authType = id; vAuth(); break;
     case 'ares': await aresLoad(); break;
-    case 'forgot': { const em = $('#ae').value.trim(); if (!em){ vAuth('Napište e-mail a klikněte znovu na Zapomenuté heslo.'); break; } await API.reset(em); toast('Odkaz na nové heslo jsme poslali e-mailem', 'check'); break; }
+    case 'forgot': { afRead(); const em = $('#ae').value.trim(); if (!em){ vAuth('Napište e-mail a klikněte znovu na Zapomenuté heslo.'); break; } await API.reset(em); toast('Odkaz na nové heslo jsme poslali e-mailem', 'check'); break; }
     case 'close': closeSheet(); break;
     case 'tab': closeSheet(); S.tab = id; S.stack = []; draw(); break;
     case 'place': closeSheet(); S.stack.push(id); draw(); break;
@@ -556,7 +578,7 @@ document.addEventListener('click', async e => {
     case 'floor': S.floor = id; draw(true); break;
     case 'route': window.open('https://www.google.com/maps/search/' + encodeURIComponent(P(id).addr), '_blank'); break;
     case 'ask': ask(el.dataset.q); break;
-    case 'logout': authMode = 'login'; stopSubs(S.subs); stopSubs(S.bsubs); S.me = null; await API.logout(); break;
+    case 'logout': authMode = 'welcome'; stopSubs(S.subs); stopSubs(S.bsubs); S.me = null; await API.logout(); break;
     case 'sw': el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); break;
     /* podnik */
     case 'bizpick': bizPick(); break;
