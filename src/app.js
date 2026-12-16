@@ -1,0 +1,556 @@
+/* ================= TAPPNI · TESTOVACÍ VERZE (živá data) ================= */
+const S = {auth:null, me:null, places:{}, offers:[], stamps:{}, bookings:[], visits:[], mode:'user', tab:'home', stack:[], cat:'Vše', chat:[],
+  biz:null, b:{visits:[], bookings:[], stamps:[], fans:[]}, subs:[], bsubs:[], seeded:false, watch:null, pendingPlace:null};
+try { S.mode = localStorage.getItem('tp_mode') || 'user'; S.biz = localStorage.getItem('tp_biz') || null; } catch (e) {}
+const save = () => { try { localStorage.setItem('tp_mode', S.mode); localStorage.setItem('tp_biz', S.biz || ''); } catch (e) {} };
+const P = id => S.places[id];
+const PL = () => Object.values(S.places).sort((a, b) => SEED_PLACES.findIndex(x => x.id === a.id) - SEED_PLACES.findIndex(x => x.id === b.id));
+const now = () => Date.now();
+const DAY = 864e5;
+const first = n => (n || '').trim().split(' ')[0];
+const initials = n => (n || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
+const ago = t => { const m = Math.round((now() - t) / 6e4); return m < 1 ? 'právě teď' : m < 60 ? `před ${m} min` : m < 1440 ? `před ${Math.round(m / 60)} h` : `před ${Math.round(m / 1440)} dny`; };
+const fmtD = t => { const d = new Date(t); return `${DN[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`; };
+const err = e => { console.error(e); toast('Chyba: ' + (e.code || e.message || e), 'close'); };
+const stars = r => `<span class="stars">${'★'.repeat(Math.round(r || 0))}</span>`;
+const STAT = {new:['Čeká na potvrzení','acc'], ok:['Potvrzeno','ok'], prep:['Připravuje se','plus'], done:['Hotovo','ok'], deny:['Zamítnuto',''], pending:['Čeká na potvrzení','acc']};
+
+/* ---------- přihlášení ---------- */
+let authMode = 'login';
+function vAuth(msg = ''){
+  $('#nav').innerHTML = '';
+  $('#view').innerHTML = `<div class="auth">
+   <div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:34px;letter-spacing:-.02em">tappni</b><span class="muted">Jedna karta pro celé město · testovací verze</span></div>
+   ${photo('bistro', 'food', '', 'height:170px;border-radius:20px')}
+   <div class="seg"><button data-a="am" data-id="login" aria-pressed="${authMode === 'login'}">Přihlásit</button><button data-a="am" data-id="reg" aria-pressed="${authMode === 'reg'}">Nový účet</button></div>
+   <form id="af" style="display:flex;flex-direction:column;gap:10px">
+    ${authMode === 'reg' ? `<input id="an" class="input" placeholder="Jméno a příjmení" autocomplete="name" required>` : ''}
+    <input id="ae" class="input" type="email" placeholder="E-mail" autocomplete="email" required>
+    <input id="ap" class="input" type="password" placeholder="Heslo (min. 6 znaků)" autocomplete="${authMode === 'reg' ? 'new-password' : 'current-password'}" required minlength="6">
+    ${msg ? `<div class="err">${msg}</div>` : ''}
+    <button class="btn primary full">${authMode === 'reg' ? 'Vytvořit účet' : 'Přihlásit se'}</button>
+   </form>
+   ${authMode === 'login' ? `<button class="link" data-a="forgot" style="align-self:center">Zapomenuté heslo</button>` : ''}
+   <p class="hint" style="text-align:center">Uzavřený test VIEW. Podniky a nabídky jsou testovací.</p></div>`;
+  $('#af').addEventListener('submit', async e => {
+    e.preventDefault(); const em = $('#ae').value.trim(), pw = $('#ap').value;
+    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Moment…';
+    try { if (authMode === 'reg') await API.register(em, pw, $('#an').value.trim()); else await API.login(em, pw); }
+    catch (x) { vAuth(({'auth/invalid-credential':'Špatný e-mail nebo heslo.','auth/wrong-password':'Špatné heslo.','auth/user-not-found':'Účet s tímto e-mailem neexistuje.','auth/email-already-in-use':'Tento e-mail už má účet, přihlaste se.','auth/weak-password':'Heslo musí mít aspoň 6 znaků.','auth/invalid-email':'Neplatný e-mail.'})[x.code] || 'Nepovedlo se: ' + (x.code || x.message)); }
+  });
+}
+
+/* ---------- data ---------- */
+function stopSubs(list){ list.forEach(u => { try { u(); } catch (e) {} }); list.length = 0; }
+function startData(user){
+  stopSubs(S.subs);
+  const uid = user.uid;
+  S.subs.push(API.subDoc('users', uid, async d => {
+    if (!d){ await API.set('users', uid, {name:user.displayName || user.email.split('@')[0], email:user.email, code:uid.slice(0, 6).toUpperCase(), points:0, favs:[], interests:[], people:[], car:null, plus:false, created:now()}, false).catch(err); return; }
+    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && !(d.interests || []).length && !(d.people || []).length) setTimeout(profileSheet, 400); checkTag(); } else draw(true);
+  }, err));
+  S.subs.push(API.subCol('places', null, list => {
+    if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
+    S.places = Object.fromEntries(list.map(p => [p.id, p])); draw(true); checkTag();
+  }, err));
+  S.subs.push(API.subCol('offers', null, list => { S.offers = list.sort((a, b) => b.created - a.created); draw(true); }, err));
+  S.subs.push(API.subCol('stamps', ['uid', '==', uid], list => { S.stamps = Object.fromEntries(list.map(s => [s.placeId, s])); draw(true); }, err));
+  S.subs.push(API.subCol('bookings', ['uid', '==', uid], list => { S.bookings = list.sort((a, b) => b.created - a.created); draw(true); }, err));
+  S.subs.push(API.subCol('visits', ['uid', '==', uid], list => {
+    S.visits = list.sort((a, b) => b.created - a.created);
+    if (S.watch){ const v = list.find(x => x.id === S.watch); if (v && v.status !== 'pending'){ S.watch = null; v.status === 'ok' ? done('Návštěva potvrzena', `${esc(P(v.placeId)?.name || '')}<br>+1 razítko a +20 bodů`) : done('Návštěva zamítnuta', 'Obsluha návštěvu nepotvrdila', '', true); } }
+    draw(true);
+  }, err));
+  if (S.mode === 'biz' && S.biz) startBiz(S.biz);
+}
+async function seed(){
+  try {
+    for (const p of SEED_PLACES) await API.set('places', p.id, p, false);
+    let i = 0; for (const o of SEED_OFFERS) await API.add('offers', {...o, active:true, created:now() - (i++) * 6e4, until:now() + 14 * DAY});
+    toast('Testovací podniky nahrány do databáze', 'check');
+  } catch (e) { err(e); }
+}
+function startBiz(id){
+  stopSubs(S.bsubs); S.b = {visits:[], bookings:[], stamps:[], fans:[]};
+  S.bsubs.push(API.subCol('visits', ['placeId', '==', id], l => { S.b.visits = l.sort((a, b) => b.created - a.created); draw(true); }, err));
+  S.bsubs.push(API.subCol('bookings', ['placeId', '==', id], l => { S.b.bookings = l.sort((a, b) => b.created - a.created); draw(true); }, err));
+  S.bsubs.push(API.subCol('stamps', ['placeId', '==', id], l => { S.b.stamps = l.sort((a, b) => b.last - a.last); draw(true); }, err));
+  S.bsubs.push(API.subCol('users', ['favs', 'array-contains', id], l => { S.b.fans = l; draw(true); }, err));
+}
+
+/* ---------- vykreslení ---------- */
+function draw(keep){
+  if (!S.auth) return;
+  if (!S.me || !Object.keys(S.places).length){ $('#view').innerHTML = `<div class="auth" style="align-items:center"><div style="width:54px;height:54px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite"></div><span class="muted">Načítám…</span></div>`; return; }
+  const a = document.activeElement; if (keep && a && a.closest && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName)) return;
+  const y = window.scrollY;
+  if (S.mode === 'biz' && S.biz && P(S.biz)) bRender(); else { S.mode = 'user'; uRender(); }
+  window.scrollTo(0, keep ? y : 0);
+}
+
+/* =================== ZÁKAZNÍK =================== */
+const myFavs = () => new Set(S.me.favs || []);
+const stampCount = id => S.stamps[id]?.count || 0;
+function seesOffer(o){
+  if (!o.active || (o.until && o.until < now())) return false;
+  if (o.aud === 'all') return true;
+  if (o.aud === 'fav') return myFavs().has(o.place);
+  if (o.aud === 'cust') return !!S.stamps[o.place];
+  if (o.aud === 'reg') return (S.stamps[o.place]?.total || 0) >= 2;
+  return false;
+}
+const myOffers = () => S.offers.filter(o => P(o.place) && seesOffer(o));
+function offerCard(o){
+  const p = P(o.place); const pct = o.old ? Math.round((1 - o.price / o.old) * 100) : 0;
+  const tag = o.aud === 'all' ? '' : `<span class="badge fav">${ic('heart', 12)}${o.aud === 'fav' ? 'Pro fanoušky' : 'Pro vás'}</span>`;
+  return `<button class="ocard" data-a="offer" data-id="${o.id}"><div style="position:relative">${photo(o.img || p.img, p.ic)}<div class="tags">${pct > 0 ? `<span class="badge acc">−${pct} %</span>` : ''}${tag}</div></div>
+    <div class="bd"><span class="small muted">${esc(p.name)} · ${p.dist}</span><b style="font-size:14.5px;line-height:1.25">${esc(o.title)}</b><div class="price"><b>${kc(o.price)} Kč</b>${o.old ? `<s>${kc(o.old)} Kč</s>` : ''}</div></div></button>`;
+}
+function placeRow(p){
+  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)} · ${p.dist} · ${p.open}</span><span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span></span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18)}</span>` : ic('chev', 16)}</button>`;
+}
+const totalStamps = () => Object.values(S.stamps).reduce((a, s) => a + (s.count || 0), 0);
+const walletCard = () => `<div style="border-radius:22px;padding:18px;background:linear-gradient(135deg,#0B0D12 0%,#1E2A55 100%);color:#fff;display:flex;flex-direction:column;gap:22px">
+  <div class="between"><b style="font-size:18px">tappni</b><span class="small" style="opacity:.75">${S.me.plus ? 'Plus · ' : ''}Kód ${esc(S.me.code)}</span></div>
+  <div class="between" style="align-items:flex-end"><div><div style="font-size:32px;font-weight:800;letter-spacing:-.02em">${kc(S.me.points || 0)}</div><div class="small" style="opacity:.75">bodů · ${totalStamps()} razítek v ${Object.values(S.stamps).filter(s => s.count).length} podnicích</div></div>
+  <button class="btn sm" data-a="tapsheet" style="background:rgba(255,255,255,.16);border:0;color:#fff">${ic('nfc', 18)}Přiložit</button></div></div>`;
+
+function parseDM(s){ const m = String(s || '').match(/(\d{1,2})\.\s*(\d{1,2})/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); let d = new Date(t.getFullYear(), +m[2] - 1, +m[1]); if (d < t) d = new Date(t.getFullYear() + 1, +m[2] - 1, +m[1]); return Math.round((d - t) / DAY); }
+function reminders(){
+  const out = [];
+  (S.me.people || []).forEach((p, i) => { const n = parseDM(p.date); if (n !== null && n <= 30) out.push({k:'person', i, ic:'gift', col:'var(--pink)', bg:'var(--pinkSoft)', t:`${p.name} má ${n === 0 ? 'dnes' : `za ${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'}`} narozeniny`, s:`Má rád(a): ${(p.likes || []).join(', ').toLowerCase() || 'doplňte zájmy'} · tipy na dárek`, n}); });
+  const own = parseDM(S.me.birthday); if (own !== null && own <= 45) out.push({k:'bday', ic:'users', col:'var(--warn)', bg:'var(--warnSoft)', t:`Za ${own} dní máte narozeniny`, s:'Kde slavit · nabídky na oslavu', n:own});
+  PL().filter(p => p.interval).forEach(p => { const v = S.visits.find(x => x.placeId === p.id && x.status === 'ok'); if (!v) return; const days = Math.round((now() - v.created) / DAY); if (days >= p.interval - 3) out.push({k:'svc', id:p.id, ic:p.ic, col:'var(--accentT)', bg:'var(--soft)', t:`Je čas zase zajít: ${p.name}`, s:`Naposledy před ${days} dny · obvykle po ${p.interval} dnech`, n:5}); });
+  const mth = new Date().getMonth(); if (S.me.car && S.me.car.name && (mth >= 9 || mth <= 1) && !/zimn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na zimní pneu', s:`${esc(S.me.car.name)} · Pneuservis Král má akci`, n:7});
+  if (S.me.car && S.me.car.stk){ const m = S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
+  return out.sort((a, b) => a.n - b.n);
+}
+function uRender(){
+  const top = S.stack[S.stack.length - 1];
+  $('#view').innerHTML = top ? vPlace(top) : ({home:vHome, discover:vDiscover, card:vCard, ai:vAI, me:vMe})[S.tab]();
+  $('#nav').innerHTML = [['home','home','Domů'],['discover','map','Objevuj'],['card','card','Karta'],['ai','spark','Asistent'],['me','user','Já']].map(([k, i, l]) => `<button data-a="tab" data-id="${k}" aria-current="${k === S.tab && !top ? 'page' : 'false'}">${ic(i, 23)}<span>${l}</span></button>`).join('');
+  const f = $('#aiform'); if (f) f.addEventListener('submit', e => { e.preventDefault(); const v = $('#aiq').value.trim(); if (v) ask(v); });
+}
+function vHome(){
+  const R = reminders(), favs = myFavs(), offers = myOffers();
+  const fo = offers.filter(o => favs.has(o.place)), ao = offers.filter(o => !favs.has(o.place));
+  const up = S.bookings.filter(b => !['done','deny'].includes(b.status)).slice(0, 3);
+  return `<div class="view">
+   <div class="between" style="padding-top:8px"><div><div class="small muted">${fmtD(now())} · Chomutov</div><h1>Ahoj, ${esc(first(S.me.name))}</h1></div><button class="round" data-a="tab" data-id="me" aria-label="Profil" style="background:var(--ink);color:#fff;border:0;font-weight:800">${initials(S.me.name)}</button></div>
+   ${walletCard()}
+   ${up.length ? `<div class="card" style="gap:8px"><h3>Moje rezervace</h3>${up.map(bkRow).join('')}</div>` : ''}
+   <div class="sec"><h2>Hlídám za vás</h2>${R.length ? `<span class="small" style="color:var(--accentT);font-weight:800">${R.length}</span>` : ''}</div>
+   ${R.length ? `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => `<button class="listrow" data-a="rem" data-id="${r.k}" data-i="${r.i ?? r.id ?? ''}" style="padding:12px"><span class="ico" style="background:${r.bg};color:${r.col}">${ic(r.ic, 21)}</span><span class="tx"><b>${esc(r.t)}</b><span class="small muted">${r.s}</span></span>${ic('chev', 16)}</button>`).join('')}</div>`
+   : `<button class="empty" data-a="profile" style="background:none">Přidejte své blízké s narozeninami, auto a zájmy.<br><b style="color:var(--accentT)">Pak vám budu hlídat dárky, servis i akce.</b></button>`}
+   <button class="listrow" data-a="tab" data-id="ai" style="background:var(--soft);border-color:transparent"><span class="ico" style="background:var(--accent);color:#fff">${ic('spark', 21)}</span><span class="tx"><b>Zeptejte se asistenta</b><span class="small muted">„Kam na oběd s akcí?“</span></span>${ic('chev', 16)}</button>
+   ${fo.length ? `<div class="sec"><h2>Od vašich oblíbených</h2></div><div class="hscroll">${fo.map(offerCard).join('')}</div>` : ''}
+   <div class="sec"><h2>Nabídky v okolí</h2><button class="link" data-a="tab" data-id="discover">Mapa</button></div>
+   ${ao.length ? `<div class="hscroll">${ao.map(offerCard).join('')}</div>` : `<div class="empty">Zatím žádné nabídky.</div>`}
+   ${P('oc') ? `<button class="listrow" data-a="place" data-id="oc">${photo('mall', 'store')}<span class="tx"><span class="badge ok" style="align-self:flex-start">Průvodce centrem</span><b>OC Chomutovka</b><span class="small muted">Plánek, navigace k obchodu, akce nájemců</span></span>${ic('chev', 16)}</button>` : ''}
+  </div>`;
+}
+const bkRow = b => { const [l, c] = STAT[b.status] || ['', '']; return `<div class="between" style="border-top:1px solid var(--line);padding-top:8px;gap:8px"><div style="min-width:0"><b style="font-size:14px">${esc(P(b.placeId)?.name || '')}</b><div class="small muted">${esc(b.what || '')}${b.when ? ' · ' + esc(b.when) : ''}</div></div><span class="badge ${c}">${l}</span></div>`; };
+function vDiscover(){
+  const cats = ['Vše','Gastro','Krása','Auto','Zdraví','Ubytování','Obchody','Nákupní centra'];
+  const list = PL().filter(p => S.cat === 'Vše' || p.cat === S.cat).filter(p => !S.q || (p.name + p.cat + p.desc + JSON.stringify(p.services || [])).toLowerCase().includes(S.q.toLowerCase()));
+  return `<div class="view"><div style="padding-top:8px"><h1>Objevujte</h1></div>
+   <label class="row" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:48px">${ic('search', 18, 'muted')}<input id="qs" class="input" style="border:0;padding:0;min-height:44px" placeholder="Kadeřník, přezutí, menu…" value="${esc(S.q || '')}" aria-label="Hledat"></label>
+   <div class="chips">${cats.map(k => `<button class="chip" data-a="cat" data-id="${k}" aria-pressed="${k === S.cat}">${k}</button>`).join('')}</div>
+   ${mapBox(list)}
+   <div style="display:flex;flex-direction:column;gap:8px">${list.map(placeRow).join('') || '<div class="empty">Nic nenalezeno.</div>'}</div></div>`;
+}
+function mapBox(list){
+  return `<div style="position:relative;height:190px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#EEF1F4">
+   <svg viewBox="0 0 100 60" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><path d="M0 38 C20 34 30 44 50 40 S80 30 100 34" stroke="#BFD7EA" stroke-width="5" fill="none"/><path d="M10 0 L30 60 M60 0 L55 60 M0 18 L100 22 M78 0 L95 60" stroke="#fff" stroke-width="2.2" fill="none"/></svg>
+   ${list.filter(p => MAPPOS[p.id]).map(p => `<button data-a="place" data-id="${p.id}" style="position:absolute;left:${MAPPOS[p.id][0]}%;top:${MAPPOS[p.id][1]}%;transform:translate(-50%,-100%);border:0;background:${myFavs().has(p.id) ? 'var(--pink)' : 'var(--ink)'};color:#fff;border-radius:99px;padding:4px 8px 4px 5px;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;box-shadow:0 4px 10px rgba(0,0,0,.2)">${ic(p.ic, 14)}${esc(p.name.split(' ')[0])}</button>`).join('')}</div>`;
+}
+function vCard(){
+  const list = PL().filter(p => S.stamps[p.id]);
+  return `<div class="view"><div style="padding-top:8px"><h1>Moje karta</h1><p class="muted" style="margin-top:4px">Jedna karta pro všechny podniky v síti</p></div>
+   ${walletCard()}
+   <div class="card" style="align-items:center;text-align:center;gap:10px"><span class="small muted">Váš kód pro obsluhu</span><b style="font-size:34px;letter-spacing:.18em">${esc(S.me.code)}</b><span class="hint">Obsluha ho zadá v aplikaci podniku a návštěvu vám rovnou potvrdí. Nebo přiložte telefon k tagu na pultu.</span>
+   <button class="btn primary full" data-a="tapsheet">${ic('nfc', 18)}Jsem v podniku</button></div>
+   <h2>Razítka</h2>
+   ${list.length ? `<div style="display:flex;flex-direction:column;gap:8px">${list.map(p => { const c = stampCount(p.id); return `<button class="card" data-a="place" data-id="${p.id}" style="text-align:left"><div class="between"><b>${esc(p.name)}</b><span class="small muted">${c} / ${p.of}${c >= p.of ? ' · <b style="color:var(--ok)">odměna připravena</b>' : ' · ' + esc(p.reward)}</span></div><div class="bar"><i style="width:${Math.min(100, c / p.of * 100)}%"></i></div></button>`; }).join('')}</div>` : '<div class="empty">Zatím žádná razítka. Navštivte podnik a přiložte telefon.</div>'}
+   <h2>Historie návštěv</h2>
+   ${S.visits.length ? `<div class="card" style="gap:0">${S.visits.slice(0, 12).map((v, i) => { const [l, c] = STAT[v.status]; return `<div class="between" style="padding:9px 0;${i ? 'border-top:1px solid var(--line)' : ''}"><span><b style="font-size:14px">${esc(P(v.placeId)?.name || '')}</b><div class="small muted">${ago(v.created)}${v.offerTitle ? ' · ' + esc(v.offerTitle) : ''}</div></span><span class="badge ${c}">${l}</span></div>`; }).join('')}</div>` : '<div class="empty">Žádné návštěvy.</div>'}</div>`;
+}
+const AISUG = ['Kam na oběd s akcí?','Dárek pro blízké do 500 Kč','Kdy mám přezout auto?','Kde jsou zimní boty?','Chci se objednat na střih'];
+function vAI(){
+  if (!S.chat.length) S.chat.push({html:`Ahoj ${esc(first(S.me.name))}! Hlídám vaše termíny, oblíbené podniky a nabídky v síti. <span class="muted">(V testu odpovídám podle jednoduchých pravidel.)</span>`});
+  return `<div class="view" style="min-height:calc(100vh - 80px);padding-bottom:180px">
+   <div class="row" style="padding-top:8px"><span class="ico" style="background:var(--accent);color:#fff;border-radius:14px">${ic('spark', 22)}</span><div><h2>Asistent</h2><div class="small muted">Zná nabídky a vaše oblíbené</div></div></div>
+   <div id="log" style="display:flex;flex-direction:column;gap:10px">${S.chat.map(bubble).join('')}</div></div>
+   <div style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));width:100%;max-width:430px;padding:10px 18px;background:linear-gradient(transparent,var(--bg) 30%);z-index:15;display:flex;flex-direction:column;gap:8px">
+    <div class="chips">${AISUG.map(q => `<button class="chip" data-a="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <form id="aiform" class="row" style="background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 5px 5px 16px"><input id="aiq" class="input" style="border:0;padding:0;min-height:40px" placeholder="Zeptejte se…" autocomplete="off"><button class="round" style="background:var(--accent);color:#fff;border:0" aria-label="Odeslat">${ic('send', 18)}</button></form></div>`;
+}
+const bubble = m => `<div class="msg ${m.me ? 'me' : ''}">${m.html}${m.acts ? `<div class="acts">${m.acts.map(([l, a, id, cls]) => `<button class="btn sm ${cls || 'soft'}" data-a="${a}" data-id="${id || ''}">${l}</button>`).join('')}</div>` : ''}</div>`;
+function answer(q){
+  const n = q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const has = (...w) => w.some(x => n.includes(x));
+  const offerFor = id => myOffers().find(o => o.place === id);
+  if (has('obed','jidl','menu','najist')){ const o = offerFor('bistro'); return {html:`Nejblíž máte <b>Bistro Na Rynku</b> (350 m)${o ? `: ${esc(o.title)} za ${kc(o.price)} Kč` : ''}. Razítek tam máte ${stampCount('bistro')} z ${P('bistro')?.of || 6}.`, acts:[[ic('cal', 15) + 'Rezervovat stůl','table','bistro','primary'],[ic('bag', 15) + 'Objednat s sebou','order','bistro']]}; }
+  if (has('darek','narozen','mamk')){ const p = (S.me.people || [])[0]; return {html:`${p ? `<b>${esc(p.name)}</b> má narozeniny ${esc(p.date)}. ` : ''}Do 500 Kč doporučuji poukaz do <b>Studia Lea</b>, kytici z <b>Květin Rosa</b> nebo dárkovou sadu v parfumerii v OC Chomutovka.`, acts:[[ic('gift', 15) + 'Poukaz Studio Lea','voucher','lea','primary'],[ic('bag', 15) + 'Kytice','order','kvetiny']]}; }
+  if (has('prezu','pneu','gumy')) return {html:`V zimě je potřeba mít zimní pneu při teplotách pod 7 °C. <b>Pneuservis Král</b> má volné termíny${offerFor('pneu') ? ' a akci pro fanoušky' : ''}.`, acts:[[ic('cal', 15) + 'Objednat přezutí','book','pneu','primary']]};
+  if (has('boty','obuv')) return {html:`Zimní boty má <b>Obuv Krok</b> v OC Chomutovka${offerFor('boty') ? ' se slevou 25 %' : ''}. Můžete si je rezervovat k vyzkoušení.`, acts:[[ic('bag', 15) + 'Rezervovat','order','boty','primary'],[ic('nav', 15) + 'Navigovat v OC','nav','Obuv Krok']]};
+  if (has('strih','barber','vlas','kader')) return {html:`<b>Barber Hrabě</b> má volno zítra odpoledne.`, acts:[[ic('cal', 15) + 'Objednat střih','book','barber','primary']]};
+  return {html:`Tohle zatím neumím. Zkuste oběd, dárek, přezutí, boty nebo střih.`};
+}
+function ask(q){
+  S.chat.push({me:true, html:esc(q)}); S.tab = 'ai'; S.stack = []; closeSheet(); draw();
+  $('#log').insertAdjacentHTML('beforeend', `<div class="msg" id="typing"><span class="typing"><i></i><i></i><i></i></span></div>`);
+  window.scrollTo({top:document.body.scrollHeight});
+  setTimeout(() => { const a = answer(q); S.chat.push(a); const t = $('#typing'); if (t) t.outerHTML = bubble(a); window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'}); }, 700);
+}
+function vMe(){
+  const m = S.me;
+  return `<div class="view"><div class="between" style="padding-top:8px"><div><div class="small muted">${esc(m.email)}</div><h1>${esc(m.name)}</h1></div><span class="round" style="background:var(--ink);color:#fff;font-weight:800;border:0">${initials(m.name)}</span></div>
+   <button class="btn soft full" data-a="profile">${ic('user', 18)}Upravit profil, blízké a auto</button>
+   <div class="card"><h3>Co mě zajímá</h3>${(m.interests || []).length ? `<div class="wrapchips">${m.interests.map(i => `<span class="chip" style="min-height:32px">${esc(i)}</span>`).join('')}</div>` : '<span class="hint">Nevyplněno</span>'}<span class="hint">Podle zájmů dostáváte nabídky. Podniky vidí jen vaše křestní jméno a návštěvy u nich.</span></div>
+   <div class="card"><h3>Moji blízcí</h3>${(m.people || []).length ? m.people.map(p => `<div class="between" style="padding:6px 0;border-top:1px solid var(--line)"><div><b style="font-size:14.5px">${esc(p.name)}</b><div class="small muted">Narozeniny ${esc(p.date)} · ${esc((p.likes || []).join(', '))}</div></div>${parseDM(p.date) !== null ? `<span class="badge">za ${parseDM(p.date)} dní</span>` : ''}</div>`).join('') : '<span class="hint">Zatím nikdo</span>'}</div>
+   <div class="card"><h3>Moje auto</h3>${m.car && m.car.name ? `<div class="between small"><span class="muted">Auto</span><b>${esc(m.car.name)}</b></div><div class="between small"><span class="muted">STK</span><b>${esc(m.car.stk || '–')}</b></div><div class="between small"><span class="muted">Pneumatiky</span><b>${esc(m.car.tyres || '–')}</b></div>` : '<span class="hint">Nevyplněno</span>'}</div>
+   <div class="card"><h3>Moje rezervace a objednávky</h3>${S.bookings.length ? S.bookings.slice(0, 10).map(bkRow).join('') : '<span class="hint">Zatím nic.</span>'}</div>
+   <div class="card"><h3>Oblíbené podniky</h3>${[...myFavs()].filter(P).map(id => `<button class="between" data-a="place" data-id="${id}" style="border:0;background:none;padding:6px 0;border-top:1px solid var(--line);text-align:left;width:100%"><b style="font-size:14px">${esc(P(id).name)}</b>${ic('chev', 16)}</button>`).join('') || '<span class="hint">Přidejte srdíčkem u podniku.</span>'}</div>
+   <div class="card dark" style="gap:8px"><b style="font-size:17px">Aplikace pro podniky</b><span class="small" style="opacity:.8">Pro test si můžete zahrát obsluhu kteréhokoli testovacího podniku: potvrzovat návštěvy, zadávat nabídky a vyřizovat rezervace.</span><button class="btn" data-a="bizpick" style="background:#fff;color:var(--ink);border:0">${ic('store', 18)}Přepnout do režimu podniku</button></div>
+   <button class="btn full" data-a="logout">Odhlásit se</button>
+   <p class="hint" style="text-align:center">Tappni · testovací verze VIEW</p></div>`;
+}
+function profileSheet(){
+  const m = S.me; S.pf = S.pf || {interests:[...(m.interests || [])], people:JSON.parse(JSON.stringify(m.people || [])), car:{...(m.car || {})}, birthday:m.birthday || '', name:m.name};
+  const f = S.pf;
+  openSheet(`${sheetHead('Můj profil', 'Podle toho vám hlídám dárky, servis a nabídky')}
+   <div><label class="lb" for="pn">Jméno</label><input id="pn" class="input" style="margin-top:6px" value="${esc(f.name)}"></div>
+   <div><label class="lb" for="pb">Moje narozeniny (den. měsíc.)</label><input id="pb" class="input" style="margin-top:6px" placeholder="14. 10." value="${esc(f.birthday)}"></div>
+   <div><span class="lb">Co mě zajímá</span><div class="wrapchips" style="margin-top:8px">${INTERESTS.map(i => `<button class="chip" data-a="pfint" data-id="${i}" aria-pressed="${f.interests.includes(i)}">${i}</button>`).join('')}</div></div>
+   <div><span class="lb">Moji blízcí</span>${f.people.map((p, i) => `<div class="between card" style="flex-direction:row;padding:10px 12px;margin-top:8px"><span><b style="font-size:14px">${esc(p.name)}</b><div class="small muted">${esc(p.date)} · ${esc((p.likes || []).join(', '))}</div></span><button class="round" data-a="pfdel" data-id="${i}" aria-label="Odebrat">${ic('close', 15)}</button></div>`).join('')}
+    <div class="card" style="margin-top:8px;gap:8px;padding:12px"><input id="ppn" class="input" placeholder="Jméno (např. Mamka)"><input id="ppd" class="input" placeholder="Narozeniny (např. 30. 12.)"><input id="ppl" class="input" placeholder="Co má rád(a) (např. kosmetika, květiny)"><button class="btn soft" data-a="pfadd">${ic('plus', 16)}Přidat blízkého</button></div></div>
+   <div><span class="lb">Moje auto</span><div class="card" style="margin-top:8px;gap:8px;padding:12px"><input id="pcn" class="input" placeholder="Auto (např. Škoda Octavia)" value="${esc(f.car.name || '')}"><input id="pcs" class="input" placeholder="STK (měsíc/rok, např. 4/2027)" value="${esc(f.car.stk || '')}"><input id="pct" class="input" placeholder="Pneumatiky (letní / zimní)" value="${esc(f.car.tyres || '')}"></div></div>
+   <button class="btn primary full" data-a="pfsave">${ic('check', 18)}Uložit profil</button>`);
+}
+const pfRead = () => { const f = S.pf; f.name = $('#pn').value; f.birthday = $('#pb').value; f.car = {name:$('#pcn').value.trim(), stk:$('#pcs').value.trim(), tyres:$('#pct').value.trim()}; };
+
+/* detail podniku */
+function vPlace(id){
+  const p = P(id); if (!p) return '<div class="view"><button class="btn" data-a="back">Zpět</button></div>';
+  if (p.kind === 'mall') return vMall(p);
+  const fav = myFavs().has(id), food = p.kind === 'restaurant' || p.kind === 'cafe';
+  const acts = food ? [['cal','Stůl','table'],['bag','Objednat','order'],['nfc','Jsem tu','tap'],['nav','Trasa','route']]
+    : p.kind === 'stay' ? [['cal','Pobyt','book'],['gift','Poukaz','voucher'],['nfc','Jsem tu','tap'],['nav','Trasa','route']]
+    : p.kind === 'shop' ? [['bag','Objednat','order'],['gift','Poukaz','voucher'],['nfc','Jsem tu','tap'],['nav','Trasa','route']]
+    : [['cal','Termín','book'],['gift','Poukaz','voucher'],['nfc','Jsem tu','tap'],['nav','Trasa','route']];
+  const offers = S.offers.filter(o => o.place === id && seesOffer(o));
+  const c = stampCount(id);
+  const pend = S.visits.find(v => v.placeId === id && v.status === 'pending');
+  return `<div class="view nopad"><div class="hero">${photo(p.img, p.ic)}<div class="tl"><button class="round glass" data-a="back" aria-label="Zpět">${ic('back')}</button></div>
+    <div class="tr"><button class="round glass" data-a="fav" data-id="${id}" aria-pressed="${fav}" aria-label="Oblíbené" style="color:${fav ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
+   <div><div class="small muted">${esc(p.cat)} · ${esc(p.addr)} · ${p.open}</div><h1 style="margin-top:2px">${esc(p.name)}</h1>
+    <div class="row small" style="margin-top:4px;gap:6px"><span class="gl">G</span><b>${String(p.rating).replace('.', ',')}</b>${stars(p.rating)}<span class="muted">${kc(p.reviews)} recenzí</span></div></div>
+   ${pend ? `<div class="card" style="background:var(--soft);border-color:transparent;flex-direction:row;align-items:center">${ic('clock', 22)}<span style="flex:1"><b>Čeká na potvrzení obsluhou</b><div class="small muted">Návštěva odeslána ${ago(pend.created)}</div></span></div>` : ''}
+   <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${acts.map(([i, l, a]) => `<button class="card" data-a="${a}" data-id="${id}" style="padding:10px 0;align-items:center;gap:5px;font-weight:800;font-size:12.5px">${ic(i, 21)}<span>${l}</span></button>`).join('')}</div>
+   ${p.lunch ? `<div class="card dark"><span class="demo" style="color:#9AA3B5">Dnes v poledne</span><b style="font-size:17px">${esc(p.lunch.t)}</b><div class="between"><span><b style="font-size:21px">${p.lunch.p} Kč</b> <s style="opacity:.6">${p.lunch.o} Kč</s></span><div class="row" style="gap:6px"><button class="btn sm" data-a="order" data-id="${id}" style="background:transparent;color:#fff;border-color:#3A4152">Objednat</button><button class="btn sm" data-a="table" data-id="${id}" style="background:#fff;color:var(--ink);border:0">Stůl</button></div></div></div>` : ''}
+   ${offers.map(o => `<button class="card" data-a="offer" data-id="${o.id}" style="flex-direction:row;align-items:center;text-align:left"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('tag', 20)}</span><span style="flex:1"><b>${esc(o.title)}</b><div class="small muted">${o.aud === 'all' ? 'Pro všechny' : 'Jen pro vás'} · ${kc(o.price)} Kč${o.old ? ` místo ${kc(o.old)} Kč` : ''}</div></span>${ic('chev', 16)}</button>`).join('')}
+   ${p.services ? `<div class="card"><h3>${p.kind === 'stay' ? 'Pokoje' : 'Ceník'}</h3>${p.services.map(([n, cc]) => `<div class="between" style="border-top:1px solid var(--line);padding-top:8px"><span>${esc(n)}</span><span class="row" style="gap:10px"><b>${kc(cc)} Kč</b><button class="btn sm soft" data-a="book" data-id="${id}" data-s="${esc(n)}">${p.kind === 'stay' ? 'Poptat' : 'Objednat'}</button></span></div>`).join('')}</div>` : ''}
+   ${p.menu ? `<div class="card"><h3>${food ? 'Menu' : 'Nabídka'}</h3>${p.menu.map(([n, cc]) => `<div class="between" style="border-top:1px solid var(--line);padding-top:8px"><span>${esc(n)}</span><b>${kc(cc)} Kč</b></div>`).join('')}</div>` : ''}
+   ${p.of ? `<div class="card"><div class="between"><h3>Vaše razítka ${c} / ${p.of}</h3><span class="small muted">${esc(p.reward)}</span></div><div class="stamps">${Array.from({length:p.of}, (_, i) => `<i class="${i < c ? 'f' : ''}"></i>`).join('')}</div>${c >= p.of ? `<b style="color:var(--ok)">${ic('gift', 16)} Odměna je připravená. Řekněte si o ni obsluze.</b>` : '<span class="hint">Razítko dostanete, když obsluha potvrdí návštěvu nebo vyřídí objednávku.</span>'}</div>` : ''}
+   <div class="card"><h3>O podniku</h3><p class="small">${esc(p.desc)}</p><div class="between small"><span class="muted">Otevírací doba</span><b>${esc(p.hours)}</b></div><div class="between small"><span class="muted">Adresa</span><b>${esc(p.addr)}</b></div></div>
+  </div>`;
+}
+function vMall(p){
+  const fl = S.floor || 'přízemí';
+  return `<div class="view nopad"><div class="hero" style="height:230px">${photo('mall', 'store')}<div class="tl"><button class="round glass" data-a="back" aria-label="Zpět">${ic('back')}</button></div><div class="tr"><button class="round glass" data-a="fav" data-id="oc" aria-label="Oblíbené" style="color:${myFavs().has('oc') ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
+   <div><span class="badge ok">${ic('nfc', 12)}Průvodce centrem</span><h1 style="margin-top:6px">${esc(p.name)}</h1><div class="small muted">35 obchodů · ${p.open} · parkování 600 míst</div></div>
+   <div class="card" style="padding:12px"><div class="between"><h3>Plánek</h3><div class="row" style="gap:6px">${['přízemí','1. patro'].map(f => `<button class="chip" style="min-height:32px" data-a="floor" data-id="${f}" aria-pressed="${f === fl}">${f}</button>`).join('')}</div></div>${floorSvg(fl)}</div>
+   <div class="sec"><h2>Akce nájemců</h2></div>
+   <div class="hscroll">${SHOPS.filter(s => s[2]).map(s => `<button class="ocard" style="width:200px" data-a="nav" data-id="${esc(s[0])}">${photo(s[4], 'store', '', 'height:104px')}<div class="bd"><span class="small muted">${esc(s[0])} · ${s[1]}</span><b style="font-size:14px">${esc(s[2])}</b><span class="small" style="color:var(--accentT);font-weight:800">${ic('nav', 13)} Navigovat</span></div></button>`).join('')}</div>
+   <h2>Obchody</h2>
+   <div style="display:flex;flex-direction:column;gap:8px">${SHOPS.map(s => `<button class="listrow" data-a="nav" data-id="${esc(s[0])}" style="padding:12px"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('store', 20)}</span><span class="tx"><b>${esc(s[0])}</b><span class="small muted">${s[3]} · ${s[1]}</span></span>${ic('nav', 16)}</button>`).join('')}</div>
+   <p class="hint">Plánek a obchody jsou v testu ukázkové.</p></div>`;
+}
+function floorSvg(fl){
+  const shops = SHOPS.filter(s => s[1] === fl);
+  const cells = shops.map((s, i) => { const x = 4 + (i % 4) * 24, y = i < 4 ? 6 : 40; return `<g><rect x="${x}" y="${y}" width="21" height="22" rx="2.5" fill="${s[2] ? '#EAEFFF' : '#F1F3F6'}" stroke="#D5DBE5" stroke-width=".5"/><text x="${x + 10.5}" y="${y + 12.5}" font-size="3" text-anchor="middle" fill="#0B0D12" font-weight="700">${esc(s[0].split(' ')[0])}</text></g>`; }).join('');
+  return `<svg viewBox="0 0 100 70" style="width:100%;height:auto;border-radius:12px;background:#FAFBFC">${cells}<rect x="4" y="30.5" width="92" height="7" rx="2" fill="#fff" stroke="#E4E7EC" stroke-width=".4"/><circle cx="10" cy="34" r="2" fill="#2F5BFF"/><text x="13.5" y="35" font-size="2.8" fill="#2448D8" font-weight="800">Jste zde · vchod A</text></svg>`;
+}
+function navSheet(name){
+  const s = SHOPS.find(x => x[0] === name) || SHOPS[0]; const up = s[1] !== 'přízemí';
+  openSheet(`${sheetHead('Navigace k obchodu', esc(s[0]) + ' · ' + s[1])}
+   <div class="card" style="padding:12px">${floorSvg(s[1]).replace('</svg>', `<path d="M10 34 H${up ? 52 : 40} ${up ? 'V24' : 'V18'}" stroke="#2F5BFF" stroke-width="1.2" fill="none" stroke-dasharray="2 1.4"/><circle cx="${up ? 52 : 40}" cy="${up ? 24 : 18}" r="1.8" fill="#C2255C"/></svg>`)}</div>
+   <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px">${(up ? ['Od vchodu A rovně 40 m k atriu','Eskalátorem do 1. patra','Vlevo, třetí obchod po pravé ruce'] : ['Od vchodu A rovně 30 m','Za kavárnou doprava','Obchod je po levé ruce']).map(t => `<li>${t}</li>`).join('')}</ol>
+   <button class="btn primary full" data-a="close">${ic('nav', 18)}Rozumím</button>`);
+}
+
+/* toky */
+function remSheet(k, i){
+  if (k === 'person'){ const p = S.me.people[+i];
+    openSheet(`${sheetHead('Dárek: ' + esc(p.name), `Narozeniny ${esc(p.date)} · ${esc((p.likes || []).join(', '))}`)}
+    ${[['lea','Dárkový poukaz na ošetření','voucher','Koupit poukaz'],['kvetiny','Kytice s doručením','order','Objednat'],['dvorek','Dort na oslavu','order','Objednat']].filter(([id]) => P(id)).map(([id, t, a, b]) => `<div class="listrow">${photo(P(id).img, P(id).ic)}<span class="tx"><b>${t}</b><span class="small muted">${esc(P(id).name)}</span><button class="btn sm primary" style="align-self:flex-start;margin-top:4px" data-a="${a}" data-id="${id}">${b}</button></span></div>`).join('')}`); }
+  if (k === 'svc') bookSheet(i);
+  if (k === 'tyres') bookSheet('pneu', 'Přezutí osobní');
+  if (k === 'stk') bookSheet('servis', 'Příprava na STK');
+  if (k === 'bday') openSheet(`${sheetHead('Oslava narozenin', 'Podniky se salonkem')}${['bistro','hotel'].filter(P).map(id => `<div class="listrow">${photo(P(id).img, P(id).ic)}<span class="tx"><b>${esc(P(id).name)}</b><span class="small muted">Salonek pro oslavu</span><button class="btn sm primary" style="align-self:flex-start;margin-top:4px" data-a="inquiry" data-id="${id}">Poptat oslavu</button></span></div>`).join('')}`);
+}
+function bookSheet(id, svc){
+  const p = P(id); const b = S.bk = (S.bk && S.bk.id === id) ? {...S.bk, svc: svc || S.bk.svc} : {id, svc: svc || (p.services ? p.services[0][0] : ''), day:0, time:null};
+  const days = nextDays(), stay = p.kind === 'stay';
+  const times = stay ? ['1 noc','2 noci','3 noci','víkend'] : ['8:30','9:30','10:30','13:00','14:30','16:30','17:30','18:30'];
+  const dayT = days[b.day].t;
+  const taken = [];
+  openSheet(`${sheetHead(stay ? 'Poptávka pobytu' : 'Objednat termín', esc(p.name))}
+   ${p.services ? `<div><span class="lb">${stay ? 'Pokoj' : 'Služba'}</span><div class="wrapchips" style="margin-top:8px">${p.services.map(([n, c]) => `<button class="chip" data-a="bksvc" data-id="${esc(n)}" aria-pressed="${n === b.svc}">${esc(n)} · ${kc(c)} Kč</button>`).join('')}</div></div>` : ''}
+   <div><span class="lb">${stay ? 'Příjezd' : 'Den'}</span><div class="days" style="margin-top:8px">${days.map((d, i) => `<button data-a="bkday" data-id="${i}" aria-pressed="${i === b.day}"><small>${d.k}</small>${d.d}</button>`).join('')}</div></div>
+   <div><span class="lb">${stay ? 'Délka' : 'Čas'}</span><div class="seg" style="margin-top:8px">${times.map(t => `<button class="slot" data-a="bktime" data-id="${t}" aria-pressed="${t === b.time}" ${taken.includes(t) ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>
+   <button class="btn primary full" data-a="bkok" ${b.time ? '' : 'disabled'}>${b.time ? `${ic('check', 18)}${stay ? 'Odeslat poptávku' : 'Objednat'} · ${days[b.day].k} ${days[b.day].d} · ${b.time}` : 'Vyberte čas'}</button>
+   <span class="hint">Podnik termín potvrdí v aplikaci pro podniky. Stav uvidíte v „Moje rezervace“.</span>`);
+}
+function tableSheet(id){
+  const t = S.tb = S.tb && S.tb.id === id ? S.tb : {id, ppl:2, day:0, time:'12:00'}; const days = nextDays();
+  openSheet(`${sheetHead('Rezervace stolu', esc(P(id).name))}
+   <div><span class="lb">Počet osob</span><div class="seg" style="margin-top:8px">${[1,2,3,4,6,8].map(n => `<button data-a="tbppl" data-id="${n}" aria-pressed="${n === t.ppl}">${n}</button>`).join('')}</div></div>
+   <div><span class="lb">Den</span><div class="days" style="margin-top:8px">${days.map((d, i) => `<button data-a="tbday" data-id="${i}" aria-pressed="${i === t.day}"><small>${d.k}</small>${d.d}</button>`).join('')}</div></div>
+   <div><span class="lb">Čas</span><div class="seg" style="margin-top:8px">${['11:30','12:00','12:30','13:00','18:00','18:30','19:00','20:00'].map(x => `<button class="slot" data-a="tbtime" data-id="${x}" aria-pressed="${x === t.time}">${x}</button>`).join('')}</div></div>
+   <input id="tbnote" class="input" placeholder="Poznámka (např. dětská židlička)">
+   <button class="btn primary full" data-a="tbok">${ic('check', 18)}Rezervovat · ${days[t.day].k} ${days[t.day].d} · ${t.time} · ${t.ppl} os.</button>`);
+}
+function orderSheet(id){
+  const p = P(id); const o = S.ord = S.ord && S.ord.id === id ? S.ord : {id, q:{}, t:'12:15'};
+  const items = p.menu || [[p.lunch ? p.lunch.t : 'Objednávka', p.lunch ? p.lunch.p : 0]];
+  const sum = items.reduce((a, [n, c]) => a + (o.q[n] || 0) * c, 0);
+  openSheet(`${sheetHead(p.kind === 'shop' ? 'Objednávka / rezervace zboží' : 'Objednávka s vyzvednutím', esc(p.name))}
+   ${items.map(([n, c]) => `<div class="between card" style="flex-direction:row;padding:12px"><span style="flex:1"><b style="font-size:14px">${esc(n)}</b><div class="small muted">${kc(c)} Kč</div></span><span class="qty"><button data-a="q-" data-id="${esc(n)}" aria-label="Méně">−</button><b>${o.q[n] || 0}</b><button data-a="q+" data-id="${esc(n)}" aria-label="Více">+</button></span></div>`).join('')}
+   <div><span class="lb">Vyzvednutí</span><div class="seg" style="margin-top:8px">${['dnes 12:00','dnes 12:15','dnes 17:00','zítra'].map(x => `<button aria-pressed="${x === o.t}" data-a="ordt" data-id="${x}">${x}</button>`).join('')}</div></div>
+   <button class="btn dark full" data-a="pay" ${sum ? '' : 'disabled'}>${sum ? `Odeslat objednávku · ${kc(sum)} Kč` : 'Vyberte položky'}</button>
+   <span class="hint">V testu se neplatí. Zaplatíte na místě, objednávka se započítá do věrnosti.</span>`);
+}
+function voucherSheet(id){
+  const names = [...(S.me.people || []).map(p => p.name), 'Někoho jiného'];
+  const v = S.vc = S.vc && S.vc.id === id ? S.vc : {id, val:500, to:names[0]};
+  openSheet(`${sheetHead('Dárkový poukaz', esc(P(id).name))}
+   <div style="border-radius:20px;padding:18px;background:linear-gradient(135deg,#2F5BFF,#1E2A55);color:#fff;display:flex;flex-direction:column;gap:18px"><div class="between"><b>${esc(P(id).name)}</b><span class="small" style="opacity:.8">Dárkový poukaz</span></div><div class="between" style="align-items:flex-end"><b style="font-size:30px">${kc(v.val)} Kč</b><span class="small" style="opacity:.85">Pro: ${esc(v.to)}</span></div></div>
+   <div><span class="lb">Hodnota</span><div class="seg" style="margin-top:8px">${[300,500,1000,1500].map(n => `<button data-a="vcval" data-id="${n}" aria-pressed="${n === v.val}">${kc(n)}</button>`).join('')}</div></div>
+   <div><span class="lb">Pro koho</span><div class="wrapchips" style="margin-top:8px">${names.map(n => `<button class="chip" data-a="vcto" data-id="${esc(n)}" aria-pressed="${n === v.to}">${esc(n)}</button>`).join('')}</div></div>
+   <button class="btn dark full" data-a="vcpay">Objednat poukaz · ${kc(v.val)} Kč</button><span class="hint">V testu se neplatí, podnik objednávku jen potvrdí.</span>`);
+}
+function done(title, lines, extra = '', bad){
+  openSheet(`<div style="text-align:center;display:flex;flex-direction:column;gap:6px"><div class="okbig" ${bad ? 'style="background:var(--warnSoft);color:var(--warn)"' : ''}>${ic(bad ? 'close' : 'check', 38)}</div><h2 style="margin-top:6px">${title}</h2><span class="muted">${lines}</span></div>${extra}<button class="btn primary full" data-a="close">Hotovo</button>`);
+}
+function tapSheet(){
+  openSheet(`${sheetHead('Kde právě jste?', 'V ostrém provozu stačí přiložit telefon k tagu na pultu')}
+   ${PL().filter(p => p.kind !== 'mall').map(p => `<button class="listrow" data-a="tap" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${p.dist}</span></span>${ic('chev', 16)}</button>`).join('')}`);
+}
+async function visit(id, offer){
+  if (S.visits.find(v => v.placeId === id && v.status === 'pending' && !offer)){ toast('Návštěva už čeká na potvrzení', 'clock'); return; }
+  try {
+    const r = await API.add('visits', {uid:S.auth.uid, userName:S.me.name, code:S.me.code, placeId:id, status:'pending', created:now(), ...(offer ? {offerId:offer.id, offerTitle:offer.title} : {})});
+    S.watch = r.id;
+    openSheet(`<div style="text-align:center;padding:24px 0;display:flex;flex-direction:column;gap:10px;align-items:center"><div style="width:80px;height:80px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite"></div><h2>${esc(P(id).name)}</h2><span class="muted">${offer ? `Uplatnění: ${esc(offer.title)}<br>` : ''}Čeká na potvrzení obsluhou…</span><b style="font-size:26px;letter-spacing:.16em">${esc(S.me.code)}</b><span class="hint">Obsluha to vidí v aplikaci pro podniky v Přehledu.</span></div><button class="btn full" data-a="close">Zavřít, počkám</button>`);
+  } catch (e) { err(e); }
+}
+const checkTag = () => { if (S.pendingPlace && S.me && P(S.pendingPlace)) openTag(S.pendingPlace); };
+function openTag(id){ S.pendingPlace = null; if (!P(id)) return; S.mode = 'user'; S.stack = [id]; draw(); openSheet(`${sheetHead('Vítejte v podniku', esc(P(id).name))}${photo(P(id).img, P(id).ic, '', 'height:150px;border-radius:16px')}<button class="btn primary full" data-a="tap" data-id="${id}">${ic('nfc', 18)}Potvrdit návštěvu a získat razítko</button><button class="btn full" data-a="close">Jen se dívám</button>`); }
+function offerSheet(oid){
+  const o = S.offers.find(x => x.id === oid); if (!o) return; const p = P(o.place);
+  openSheet(`${photo(o.img || p.img, p.ic, '', 'height:190px;border-radius:18px;margin-top:4px')}
+   <div><div class="small muted">${esc(p.name)} · ${p.dist}</div><h2 style="font-size:22px;margin-top:2px">${esc(o.title)}</h2><div class="price" style="margin-top:4px"><b style="font-size:22px">${kc(o.price)} Kč</b>${o.old ? `<s>${kc(o.old)} Kč</s>` : ''}</div></div>
+   ${o.aud !== 'all' ? `<div class="hint" style="color:var(--pink)">${ic('heart', 14)} Tuto nabídku dostávají jen vybraní zákazníci podniku.</div>` : ''}
+   <div class="row"><button class="btn full" data-a="place" data-id="${p.id}">Detail podniku</button><button class="btn primary full" data-a="redeem" data-id="${o.id}">${ic('qr', 18)}Uplatnit na místě</button></div>
+   ${o.until ? `<span class="hint">Platí do ${fmtD(o.until)}.</span>` : ''}`);
+}
+
+/* =================== PODNIK =================== */
+function bizPick(){
+  openSheet(`${sheetHead('Režim podniku', 'Vyberte podnik, za který budete testovat')}${PL().map(p => `<button class="listrow" data-a="setbiz" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)}</span></span>${ic('chev', 16)}</button>`).join('')}
+   ${S.mode === 'biz' ? `<button class="btn full" data-a="touser">${ic('user', 18)}Zpět do zákaznické aplikace</button>` : ''}`);
+}
+const B = () => P(S.biz);
+function bHeader(){
+  const b = B(); const pend = S.b.visits.filter(v => v.status === 'pending').length + S.b.bookings.filter(x => x.status === 'new').length;
+  return `<div class="between" style="padding-top:8px"><button class="row" data-a="bizpick" style="border:0;background:none;padding:0;text-align:left;gap:10px">${photo(b.img, b.ic, '', 'width:44px;height:44px;border-radius:12px;flex:none')}<span><span class="small muted">Režim podniku · ${esc(b.cat)}</span><b style="display:flex;align-items:center;gap:4px;font-size:18px">${esc(b.name)} <span style="transform:rotate(90deg);display:inline-flex">${ic('chev', 15)}</span></b></span></button>${pend ? `<span class="badge acc">${pend} nové</span>` : ''}</div>`;
+}
+function bRender(){
+  const tabs = [['home','chart','Přehled'],['offers','tag','Nabídky'],['agenda','cal','Rezervace'],['people','users','Zákazníci'],['more','gear','Podnik']];
+  if (!tabs.find(t => t[0] === S.btab)) S.btab = 'home';
+  $('#view').innerHTML = ({home:bHome, offers:bOffers, agenda:bAgenda, people:bPeople, more:bMore})[S.btab]();
+  $('#nav').innerHTML = tabs.map(([k, i, l]) => `<button data-a="btab" data-id="${k}" aria-current="${k === S.btab ? 'page' : 'false'}">${ic(i, 23)}<span>${l}</span></button>`).join('');
+}
+const in30 = t => now() - t < 30 * DAY;
+function bStats(){
+  const ok = S.b.visits.filter(v => v.status === 'ok');
+  const firstBy = {}; ok.forEach(v => { firstBy[v.uid] = Math.min(firstBy[v.uid] || Infinity, v.created); });
+  const wk = [0,0,0,0,0,0,0]; const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  ok.forEach(v => { if (v.created >= mon.getTime()) wk[(new Date(v.created).getDay() + 6) % 7]++; });
+  return {visits:ok.filter(v => in30(v.created)).length, newc:Object.values(firstBy).filter(in30).length, fans:S.b.fans.length, bookings:S.b.bookings.filter(x => in30(x.created)).length, wk, cust:Object.keys(firstBy).length};
+}
+function bHome(){
+  const st = bStats(), b = B();
+  const pend = S.b.visits.filter(v => v.status === 'pending');
+  const ready = S.b.stamps.filter(s => b.of && s.count >= b.of);
+  const mx = Math.max(1, ...st.wk), days = ['Po','Út','St','Čt','Pá','So','Ne'];
+  return `<div class="view">${bHeader()}
+   <div class="card" style="${pend.length ? 'border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,91,255,.1)' : ''}"><div class="between"><h3>${ic('nfc', 18)} Potvrďte návštěvy</h3>${pend.length ? `<span class="badge acc">${pend.length}</span>` : ''}</div>
+    ${pend.length ? pend.map(v => `<div class="between" style="border-top:1px solid var(--line);padding-top:10px;gap:8px"><span style="min-width:0"><b style="font-size:14.5px">${esc(first(v.userName))} ${esc((v.userName || '').split(' ')[1]?.[0] || '')}.</b><div class="small muted">kód ${esc(v.code || '')} · ${ago(v.created)}${v.offerTitle ? `<br><b style="color:var(--accentT)">Uplatňuje: ${esc(v.offerTitle)}</b>` : ''}</div></span><span class="row" style="gap:6px;flex:none"><button class="btn sm" data-a="vdeny" data-id="${v.id}" aria-label="Zamítnout">${ic('close', 15)}</button><button class="btn sm primary" data-a="vok" data-id="${v.id}">${ic('check', 15)}Potvrdit</button></span></div>`).join('') : '<span class="hint">Žádná návštěva nečeká. Až zákazník přiloží telefon nebo zvolí „Jsem tu“, objeví se tady.</span>'}
+    <button class="btn soft" data-a="bycode">${ic('qr', 16)}Zadat kód zákazníka</button></div>
+   ${ready.length ? `<div class="card" style="border-color:var(--ok)"><h3>${ic('gift', 18)} Odměna k vydání</h3>${ready.map(s => `<div class="between" style="border-top:1px solid var(--line);padding-top:10px"><span><b>${esc(first(s.userName))}</b><div class="small muted">${s.count} / ${b.of} · ${esc(b.reward)}</div></span><button class="btn sm primary" data-a="reward" data-id="${s.id}">Vydat</button></div>`).join('')}</div>` : ''}
+   <div class="kpis">${[['Potvrzené návštěvy', st.visits],['Noví zákazníci', st.newc],['Fanoušci (oblíbené)', st.fans],['Rezervace a objednávky', st.bookings]].map(([l, v]) => `<div class="kpi"><span class="small muted">${l}</span><b>${kc(v)}</b><span class="small muted">za 30 dní</span></div>`).join('')}</div>
+   <div class="card"><div class="between"><h3>Návštěvy tento týden</h3></div><div style="display:flex;align-items:flex-end;gap:8px;height:120px">${st.wk.map((v, i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><span class="small" style="font-weight:800;font-size:11px">${v}</span><div style="width:100%;border-radius:7px 7px 3px 3px;background:${i === (new Date().getDay() + 6) % 7 ? 'var(--accent)' : '#C9D4FF'};height:${Math.max(4, v / mx * 80)}px"></div><span class="small muted">${days[i]}</span></div>`).join('')}</div></div>
+   <div class="card" style="background:var(--soft);border-color:transparent"><b>${ic('spark', 16)} Tip asistenta</b><span class="small">${st.fans ? `Máte ${st.fans} fanoušků. Pošlete jim nabídku jen pro ně, uvidí ji hned na úvodní obrazovce.` : 'Zatím vás nikdo nemá v oblíbených. Požádejte testery, ať si vás srdíčkem přidají, a pak jim pošlete nabídku pro fanoušky.'}</span><button class="btn sm soft" style="align-self:flex-start" data-a="newoffer">Vytvořit nabídku ${ic('chev', 14)}</button></div>
+  </div>`;
+}
+function bOffers(){
+  const mine = S.offers.filter(o => o.place === S.biz);
+  const red = id => S.b.visits.filter(v => v.offerId === id && v.status === 'ok').length;
+  const AUD = {all:'Pro všechny', fav:'Fanoušci', cust:'Všichni vaši zákazníci', reg:'Pravidelní (2+ návštěvy)'};
+  return `<div class="view">${bHeader()}
+   <div class="between"><h1>Nabídky</h1><button class="btn sm primary" data-a="newoffer">${ic('plus', 16)}Nová</button></div>
+   ${mine.length ? mine.map(o => `<div class="card"><div class="between" style="align-items:flex-start;gap:8px"><span><b style="font-size:16px">${esc(o.title)}</b><div class="small muted">${AUD[o.aud] || ''} · ${kc(o.price)} Kč${o.until ? ' · do ' + fmtD(o.until) : ''}</div></span><button class="switch" data-a="ofsw" data-id="${o.id}" aria-pressed="${!!o.active}" aria-label="Aktivní"></button></div><div class="between small"><span class="muted">Uplatněno a potvrzeno</span><b>${red(o.id)}×</b></div></div>`).join('') : '<div class="empty">Zatím žádná nabídka.</div>'}
+   <div class="card" style="background:var(--soft);border-color:transparent"><b>Jak to funguje</b><span class="small">Nabídka se hned objeví zákazníkům v aplikaci. Cílenou uvidí jen vybraná skupina. Jména ani kontakty podnik nevidí.</span></div></div>`;
+}
+function offerFlow(){
+  const f = S.nf = S.nf || {aud:'all', days:7};
+  const st = bStats();
+  const reg = S.b.stamps.filter(s => (s.total || 0) >= 2).length;
+  const A = [['all','Všem v okolí','Každý uživatel Tappni',null],['fav','Fanouškům','Mají vás v oblíbených',st.fans],['cust','Vašim zákazníkům','Byli u vás aspoň jednou',st.cust],['reg','Pravidelným','2 a více návštěv',reg]];
+  openSheet(`${sheetHead('Nová nabídka')}
+   <div style="display:flex;flex-direction:column;gap:8px">${A.map(([k, l, d, n]) => `<button class="listrow" data-a="nfaud" data-id="${k}" style="padding:12px;${f.aud === k ? 'border-color:var(--accent);background:var(--soft)' : ''}"><span class="tx"><b style="font-size:14px">${l}</b><span class="small muted">${d}${n !== null ? ` · ${n} lidí` : ''}</span></span>${f.aud === k ? ic('check', 18) : ''}</button>`).join('')}</div>
+   <div><label class="lb" for="nft">Název nabídky</label><input id="nft" class="input" style="margin-top:6px" placeholder="Káva + dezert za 89 Kč" value="${esc(f.title || '')}"></div>
+   <div class="row"><div style="flex:1"><label class="lb" for="nfp">Cena (Kč)</label><input id="nfp" class="input" inputmode="numeric" style="margin-top:6px" value="${esc(f.price || '')}" placeholder="89"></div><div style="flex:1"><label class="lb" for="nfo">Původní cena</label><input id="nfo" class="input" inputmode="numeric" style="margin-top:6px" value="${esc(f.old || '')}" placeholder="129"></div></div>
+   <div><span class="lb">Platnost</span><div class="seg" style="margin-top:6px">${[3,7,14,30].map(d => `<button data-a="nfdays" data-id="${d}" aria-pressed="${d === f.days}">${d} dní</button>`).join('')}</div></div>
+   <button class="btn primary full" data-a="nfpub">${ic('send', 18)}Zveřejnit nabídku</button>`);
+}
+const nfRead = () => { if (!$('#nft')) return; S.nf.title = $('#nft').value; S.nf.price = $('#nfp').value; S.nf.old = $('#nfo').value; };
+const KIND = {book:'Termín', table:'Stůl', order:'Objednávka', voucher:'Poukaz', inquiry:'Poptávka'};
+function bAgenda(){
+  const L = S.b.bookings; const open = L.filter(x => !['done','deny'].includes(x.status)), closed = L.filter(x => ['done','deny'].includes(x.status));
+  const row = x => { const [l, c] = STAT[x.status]; return `<button class="card" data-a="bkitem" data-id="${x.id}" style="flex-direction:row;align-items:center;text-align:left;${x.status === 'new' ? 'border-color:var(--accent)' : ''}"><span style="flex:1;min-width:0"><span class="small muted">${KIND[x.kind] || ''} · ${ago(x.created)}</span><b style="display:block;font-size:14.5px">${esc(x.what || '')}</b><div class="small muted">${esc(first(x.userName))}${x.when ? ' · ' + esc(x.when) : ''}${x.total ? ' · ' + kc(x.total) + ' Kč' : ''}</div><span class="badge ${c}" style="margin-top:6px">${l}</span></span>${ic('chev', 16)}</button>`; };
+  return `<div class="view">${bHeader()}<h1>Rezervace a objednávky</h1>
+   ${open.length ? `<div style="display:flex;flex-direction:column;gap:8px">${open.map(row).join('')}</div>` : '<div class="empty">Nic nečeká. Nové rezervace se tu objeví okamžitě.</div>'}
+   ${closed.length ? `<h2>Vyřízené</h2><div style="display:flex;flex-direction:column;gap:8px">${closed.slice(0, 15).map(row).join('')}</div>` : ''}</div>`;
+}
+function bkItem(id){
+  const x = S.b.bookings.find(b => b.id === id); if (!x) return; const [l] = STAT[x.status];
+  const btns = x.status === 'new' ? (x.kind === 'order' ? [['Odmítnout','deny',''],['Přijmout','prep','primary']] : [['Odmítnout','deny',''],['Potvrdit','ok','primary']])
+    : x.status === 'prep' ? [['Připraveno / vyzvednuto','done','primary']] : x.status === 'ok' ? [['Zákazník byl, hotovo','done','primary']] : [];
+  openSheet(`${sheetHead(esc(KIND[x.kind] || ''), l)}
+   <div class="card"><b>${esc(x.what || '')}</b>${x.when ? `<div class="between small"><span class="muted">Kdy</span><b>${esc(x.when)}</b></div>` : ''}<div class="between small"><span class="muted">Zákazník</span><b>${esc(first(x.userName))} · kód ${esc(x.code || '')}</b></div>${x.items ? x.items.map(i => `<div class="between small"><span>${i.q}× ${esc(i.n)}</span><b>${kc(i.q * i.c)} Kč</b></div>`).join('') : ''}${x.total ? `<div class="between"><span>Celkem</span><b>${kc(x.total)} Kč</b></div>` : ''}${x.note ? `<div class="small">Poznámka: ${esc(x.note)}</div>` : ''}</div>
+   <div class="row">${btns.map(([t, a, c]) => `<button class="btn full ${c}" data-a="bkst" data-id="${id}" data-s="${a}">${t}</button>`).join('')}</div>
+   <span class="hint">Zákazník změnu stavu uvidí v aplikaci hned. Po „hotovo“ dostane razítko.</span>`);
+}
+function bPeople(){
+  const st = bStats(), b = B();
+  return `<div class="view">${bHeader()}<h1>Zákazníci</h1>
+   <div class="kpis"><div class="kpi"><span class="small muted">Zákazníci celkem</span><b>${st.cust}</b></div><div class="kpi"><span class="small muted">Fanoušci</span><b>${st.fans}</b></div></div>
+   <h2>Věrnostní program</h2>
+   ${S.b.stamps.length ? `<div class="card" style="gap:0">${S.b.stamps.map((s, i) => `<div class="between" style="padding:10px 0;${i ? 'border-top:1px solid var(--line)' : ''}"><span class="row" style="gap:10px"><span class="round" style="width:36px;height:36px;font-size:12px;font-weight:800;background:var(--soft);border:0;color:var(--accentT)">${initials(s.userName)}</span><span><b style="font-size:14px">${esc(first(s.userName))}</b><div class="small muted">${s.total || s.count} návštěv · ${ago(s.last)}</div></span></span><span class="badge ${b.of && s.count >= b.of ? 'ok' : ''}">${s.count} / ${b.of}</span></div>`).join('')}</div>` : '<div class="empty">Zatím žádný zákazník.</div>'}
+   ${S.b.fans.length ? `<h2>Fanoušci</h2><div class="wrapchips">${S.b.fans.map(f => `<span class="chip" style="min-height:32px">${ic('heart', 13)}${esc(first(f.name))}</span>`).join('')}</div>` : ''}
+   <span class="hint">Vidíte jen křestní jméno a návštěvy u vás. Kontakty zůstávají v Tappni.</span></div>`;
+}
+function bMore(){
+  const b = B(); const link = location.origin + location.pathname + '?p=' + b.id;
+  let qr = ''; try { const q = qrcode(0, 'M'); q.addData(link); q.make(); qr = q.createSvgTag({cellSize:5, margin:2}); } catch (e) { qr = `<span class="hint">QR kód se načte online.</span>`; }
+  return `<div class="view">${bHeader()}
+   <div class="card" style="padding:0;overflow:hidden">${photo(b.img, b.ic, '', 'height:150px;border-radius:0')}<div style="padding:14px;display:flex;flex-direction:column;gap:6px"><b style="font-size:18px">${esc(b.name)}</b><span class="small muted">${esc(b.addr)} · ${esc(b.hours)}</span><span class="hint">V ostré verzi se údaje načtou z Google profilu.</span></div></div>
+   <div class="card"><div class="between"><h3>Věrnostní program</h3></div>
+    <div><span class="lb">Počet razítek do odměny</span><div class="seg" style="margin-top:6px">${[4,5,6,8,10].map(n => `<button data-a="ofn" data-id="${n}" aria-pressed="${n === b.of}">${n}</button>`).join('')}</div></div>
+    <div><label class="lb" for="rw">Odměna</label><div class="row" style="margin-top:6px"><input id="rw" class="input" value="${esc(b.reward || '')}"><button class="btn sm primary" data-a="rwsave">Uložit</button></div></div></div>
+   <div class="card" style="align-items:center;text-align:center"><h3 style="align-self:flex-start">${ic('nfc', 18)} Tag na pult</h3><div style="background:#fff;padding:8px;border-radius:12px;border:1px solid var(--line)">${qr}</div><span class="small" style="word-break:break-all">${esc(link)}</span><span class="hint">Vytiskněte QR kód, nebo tento odkaz nahrajte do NFC tagu (např. aplikací NFC Tools). Zákazník po přiložení rovnou potvrdí návštěvu.</span><button class="btn soft" data-a="print">Vytisknout</button></div>
+   <button class="btn full" data-a="touser">${ic('user', 18)}Zpět do zákaznické aplikace</button></div>`;
+}
+
+/* =================== AKCE =================== */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, id = el.dataset.id, uid = S.auth?.uid;
+  try { switch (a){
+    case 'am': authMode = id; vAuth(); break;
+    case 'forgot': { const em = $('#ae').value.trim(); if (!em){ vAuth('Napište e-mail a klikněte znovu na Zapomenuté heslo.'); break; } await API.reset(em); toast('Odkaz na nové heslo jsme poslali e-mailem', 'check'); break; }
+    case 'close': closeSheet(); break;
+    case 'tab': closeSheet(); S.tab = id; S.stack = []; draw(); break;
+    case 'place': closeSheet(); S.stack.push(id); draw(); break;
+    case 'back': S.stack.pop(); draw(); break;
+    case 'cat': S.cat = id; draw(true); break;
+    case 'fav': { const f = myFavs(); f.has(id) ? f.delete(id) : f.add(id); await API.upd('users', uid, {favs:[...f]}); toast(f.has(id) ? `${P(id).name} v oblíbených – dostanete nabídky pro fanoušky` : 'Odebráno z oblíbených', 'heart'); break; }
+    case 'rem': remSheet(id, el.dataset.i); break;
+    case 'profile': S.pf = null; profileSheet(); break;
+    case 'pfint': pfRead(); { const L = S.pf.interests; L.includes(id) ? L.splice(L.indexOf(id), 1) : L.push(id); } profileSheet(); break;
+    case 'pfadd': { pfRead(); const n = $('#ppn').value.trim(), d = $('#ppd').value.trim(); if (!n || !d){ toast('Vyplňte jméno a datum', 'close'); break; } S.pf.people.push({name:n, date:d, likes:$('#ppl').value.split(',').map(x => x.trim()).filter(Boolean)}); profileSheet(); break; }
+    case 'pfdel': pfRead(); S.pf.people.splice(+id, 1); profileSheet(); break;
+    case 'pfsave': pfRead(); await API.upd('users', uid, {name:S.pf.name.trim() || S.me.name, birthday:S.pf.birthday.trim(), interests:S.pf.interests, people:S.pf.people, car:S.pf.car}); S.pf = null; closeSheet(); toast('Profil uložen', 'check'); break;
+    case 'offer': offerSheet(id); break;
+    case 'redeem': { const o = S.offers.find(x => x.id === id); await visit(o.place, o); break; }
+    case 'tapsheet': tapSheet(); break;
+    case 'tap': await visit(id); break;
+    case 'book': bookSheet(id, el.dataset.s); break;
+    case 'bksvc': S.bk.svc = id; bookSheet(S.bk.id); break;
+    case 'bkday': S.bk.day = +id; S.bk.time = null; bookSheet(S.bk.id); break;
+    case 'bktime': S.bk.time = id; bookSheet(S.bk.id); break;
+    case 'bkok': { const d = nextDays()[S.bk.day], p = P(S.bk.id); const svc = (p.services || []).find(s => s[0] === S.bk.svc);
+      await API.add('bookings', {kind:'book', uid, userName:S.me.name, code:S.me.code, placeId:p.id, what:S.bk.svc || 'Termín', price:svc ? svc[1] : null, when:`${d.k} ${d.d} · ${S.bk.time}`, at:d.t, status:'new', created:now()});
+      S.bk = null; done(p.kind === 'stay' ? 'Poptávka odeslána' : 'Termín odeslán', `${esc(p.name)} · ${d.k} ${d.d}<br>Podnik ho teď potvrdí.`); break; }
+    case 'table': tableSheet(id); break;
+    case 'tbppl': S.tb.ppl = +id; tableSheet(S.tb.id); break;
+    case 'tbday': S.tb.day = +id; tableSheet(S.tb.id); break;
+    case 'tbtime': S.tb.time = id; tableSheet(S.tb.id); break;
+    case 'tbok': { const d = nextDays()[S.tb.day]; await API.add('bookings', {kind:'table', uid, userName:S.me.name, code:S.me.code, placeId:S.tb.id, what:`Stůl pro ${S.tb.ppl}`, note:$('#tbnote').value.trim(), when:`${d.k} ${d.d} · ${S.tb.time}`, at:d.t, status:'new', created:now()}); done('Rezervace odeslána', `${esc(P(S.tb.id).name)} · ${d.k} ${d.d} · ${S.tb.time}<br>Podnik ji teď potvrdí.`); S.tb = null; break; }
+    case 'order': orderSheet(id); break;
+    case 'q+': case 'q-': S.ord.q[id] = Math.max(0, (S.ord.q[id] || 0) + (a === 'q+' ? 1 : -1)); orderSheet(S.ord.id); break;
+    case 'ordt': S.ord.t = id; orderSheet(S.ord.id); break;
+    case 'pay': { const p = P(S.ord.id); const items = (p.menu || [[p.lunch?.t, p.lunch?.p]]).filter(([n]) => S.ord.q[n]).map(([n, c]) => ({n, c, q:S.ord.q[n]}));
+      const total = items.reduce((s, i) => s + i.q * i.c, 0);
+      await API.add('bookings', {kind:'order', uid, userName:S.me.name, code:S.me.code, placeId:p.id, what:items.map(i => `${i.q}× ${i.n}`).join(', '), items, total, when:'vyzvednutí ' + S.ord.t, status:'new', created:now()});
+      S.ord = null; done('Objednávka odeslána', `${esc(p.name)} · ${kc(total)} Kč<br>Podnik ji teď přijme.`); break; }
+    case 'voucher': voucherSheet(id); break;
+    case 'vcval': S.vc.val = +id; voucherSheet(S.vc.id); break;
+    case 'vcto': S.vc.to = id; voucherSheet(S.vc.id); break;
+    case 'vcpay': await API.add('bookings', {kind:'voucher', uid, userName:S.me.name, code:S.me.code, placeId:S.vc.id, what:`Poukaz ${kc(S.vc.val)} Kč pro: ${S.vc.to}`, total:S.vc.val, status:'new', created:now()}); done('Poukaz objednán', `${esc(P(S.vc.id).name)} ho potvrdí`); S.vc = null; break;
+    case 'inquiry': await API.add('bookings', {kind:'inquiry', uid, userName:S.me.name, code:S.me.code, placeId:id, what:'Poptávka oslavy', status:'new', created:now()}); done('Poptávka odeslána', `${esc(P(id).name)} se vám ozve`); break;
+    case 'nav': navSheet(id); break;
+    case 'floor': S.floor = id; draw(true); break;
+    case 'route': window.open('https://www.google.com/maps/search/' + encodeURIComponent(P(id).addr), '_blank'); break;
+    case 'ask': ask(el.dataset.q); break;
+    case 'logout': authMode = 'login'; stopSubs(S.subs); stopSubs(S.bsubs); S.me = null; await API.logout(); break;
+    case 'sw': el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); break;
+    /* podnik */
+    case 'bizpick': bizPick(); break;
+    case 'setbiz': S.biz = id; S.mode = 'biz'; S.btab = 'home'; save(); startBiz(id); closeSheet(); draw(); toast('Režim podniku: ' + P(id).name, 'store'); break;
+    case 'touser': S.mode = 'user'; save(); stopSubs(S.bsubs); closeSheet(); S.tab = 'me'; draw(); break;
+    case 'btab': closeSheet(); S.btab = id; draw(); break;
+    case 'vok': case 'vdeny': {
+      const v = S.b.visits.find(x => x.id === id); await API.upd('visits', id, {status: a === 'vok' ? 'ok' : 'deny', by:uid, at:now()});
+      if (a === 'vok') await giveStamp(v.uid, v.userName, v.placeId);
+      toast(a === 'vok' ? `Potvrzeno · ${first(v.userName)} dostal(a) razítko` : 'Zamítnuto', a === 'vok' ? 'check' : 'close'); break; }
+    case 'bycode': openSheet(`${sheetHead('Kód zákazníka', 'Zákazník ho najde v aplikaci na kartě')}<input id="cc" class="input" style="font-size:24px;letter-spacing:.2em;text-transform:uppercase;text-align:center" maxlength="6" placeholder="ABC123"><button class="btn primary full" data-a="codeok">${ic('check', 18)}Potvrdit návštěvu</button>`); setTimeout(() => $('#cc')?.focus(), 300); break;
+    case 'codeok': { const c = $('#cc').value.trim().toUpperCase(); const u = (await API.getCol('users', ['code', '==', c]))[0]; if (!u){ toast('Kód nenalezen', 'close'); break; }
+      await API.add('visits', {uid:u.id, userName:u.name, code:c, placeId:S.biz, status:'ok', created:now(), by:uid}); await giveStamp(u.id, u.name, S.biz); closeSheet(); toast(`Návštěva potvrzena · ${first(u.name)}`, 'check'); break; }
+    case 'reward': { const s = S.b.stamps.find(x => x.id === id); await API.upd('stamps', id, {count:API.inc(-B().of), rewards:API.inc(1)}); toast(`Odměna vydána · ${first(s.userName)}`, 'gift'); break; }
+    case 'newoffer': S.nf = null; offerFlow(); break;
+    case 'nfaud': nfRead(); S.nf.aud = id; offerFlow(); break;
+    case 'nfdays': nfRead(); S.nf.days = +id; offerFlow(); break;
+    case 'nfpub': { nfRead(); const f = S.nf; if (!f.title.trim() || !(+f.price >= 0) || f.price === ''){ toast('Vyplňte název a cenu', 'close'); break; }
+      await API.add('offers', {place:S.biz, title:f.title.trim(), price:+f.price, old:+f.old || null, aud:f.aud, img:B().img, active:true, created:now(), until:now() + f.days * DAY});
+      S.nf = null; closeSheet(); S.btab = 'offers'; draw(); toast('Nabídka zveřejněna, zákazníci ji už vidí', 'send'); break; }
+    case 'ofsw': { const o = S.offers.find(x => x.id === id); await API.upd('offers', id, {active:!o.active}); break; }
+    case 'bkitem': bkItem(id); break;
+    case 'bkst': { const s = el.dataset.s, x = S.b.bookings.find(b => b.id === id); await API.upd('bookings', id, {status:s, by:uid}); if (s === 'done') await giveStamp(x.uid, x.userName, x.placeId); closeSheet(); toast('Stav změněn, zákazník to vidí', 'check'); break; }
+    case 'ofn': await API.upd('places', S.biz, {of:+id}); break;
+    case 'rwsave': await API.upd('places', S.biz, {reward:$('#rw').value.trim()}); toast('Uloženo', 'check'); break;
+    case 'print': window.print(); break;
+  } } catch (x) { err(x); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
+async function giveStamp(u, name, place){
+  await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
+  await API.upd('users', u, {points:API.inc(20)});
+}
+
+/* start */
+$('#scrim').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+const pp = new URLSearchParams(location.search).get('p'); if (pp){ S.pendingPlace = pp; history.replaceState(null, '', location.pathname); }
+function boot(){
+  API.onAuth(u => {
+    S.auth = u;
+    if (!u){ stopSubs(S.subs); stopSubs(S.bsubs); S.me = null; vAuth(); return; }
+    draw(); startData(u);
+  });
+}
+if (window.API) boot(); else window.addEventListener('api-ready', boot, {once:true});
