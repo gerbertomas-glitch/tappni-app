@@ -1,6 +1,6 @@
 import json
 css=open('src/shared.css').read(); photos=json.load(open('src/photos.json'))
-js=''.join(open('src/'+f).read()+'\n' for f in ['shared.js','data.js','app.js'])
+js=''.join(open('src/'+f).read()+'\n' for f in ['shared.js','data.js','app.js','onboarding.js'])
 fb=open('src/fb.js').read()
 splash=open('src/splash.html').read(); splashcss=open('src/splash.css').read()
 html=f'''<!DOCTYPE html>

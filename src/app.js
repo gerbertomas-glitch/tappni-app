@@ -30,11 +30,11 @@ function vAuth(msg = ''){
     $('#view').innerHTML = `<div class="auth" style="justify-content:flex-start;gap:18px;padding-top:calc(28px + env(safe-area-inset-top));min-height:100vh;box-sizing:border-box">
      <div class="row" style="gap:10px">${keyLogo(36)}<b style="font-size:21px">tappni</b></div>
      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-      <div style="display:flex;flex-direction:column;gap:10px">${tile('coffee', 170, 'Káva zdarma')}${tile('barber', 120, '−20 %', true)}</div>
-      <div style="display:flex;flex-direction:column;gap:10px">${tile('flowers', 110)}${tile('tyres', 180, 'Přezutí 472 Kč')}</div></div>
-     <div><h1 style="font-size:34px;line-height:1.05;letter-spacing:-.02em">Všechny vaše podniky.<br><span style="color:var(--accent)">Jedna karta.</span></h1>
-     <p class="muted" style="margin-top:8px;font-size:15.5px;line-height:1.45">Kavárna, kadeřník, servis i obchodní centrum. Razítka a nabídky na jednom místě.</p></div>
-     <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:env(safe-area-inset-bottom)"><button class="btn primary full" data-a="am" data-id="reg">Vytvořit účet</button><button class="btn full" data-a="am" data-id="login" style="background:#fff">Přihlásit se</button></div></div>`;
+      <div style="display:flex;flex-direction:column;gap:10px">${tile('coffee', 170, 'Káva zdarma')}${tile('barber', 120, 'Volno zítra 16:30', true)}</div>
+      <div style="display:flex;flex-direction:column;gap:10px">${tile('flowers', 110, 'Dárek pro mamku')}${tile('tyres', 180, 'Přezutí −20 %')}</div></div>
+     <div><h1 style="font-size:31px;line-height:1.08;letter-spacing:-.02em">Akce a služby podniků<br><span style="color:var(--accent)">tam, kde zrovna jste.</span></h1>
+     <p class="muted" style="margin-top:8px;font-size:15px;line-height:1.45">Po celé republice. Hlídá vaše termíny, narozeniny blízkých i výhodné nabídky a pomůže vám je naplánovat.</p></div>
+     <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:env(safe-area-inset-bottom)"><button class="btn primary full" data-a="am" data-id="reg">Začít – nastavení za 1 minutu</button><button class="btn full" data-a="am" data-id="login" style="background:#fff">Už mám účet</button></div></div>`;
     return;
   }
   if (!reg){
@@ -109,7 +109,7 @@ function startData(user){
     if (!S.me && d.type === 'biz' && d.bizId){ S.mode = 'biz'; S.biz = d.bizId; save(); startBiz(d.bizId); }
     else if (!S.me && S.loginType === 'user' && d.type !== 'biz' && S.mode === 'biz'){ S.mode = 'user'; save(); }
     S.loginType = null;
-    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && d.type !== 'biz' && !(d.interests || []).length && !(d.people || []).length) setTimeout(profileSheet, 400); checkTag(); } else draw(true);
+    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && d.type !== 'biz' && !d.onboarded) setTimeout(() => obStart(0), 300); checkTag(); } else draw(true);
   }, err));
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
@@ -145,6 +145,7 @@ function startBiz(id){
 function draw(keep){
   if (!S.auth) return;
   if (!S.me || !Object.keys(S.places).length){ $('#view').innerHTML = `<div class="auth" style="align-items:center;text-align:center"><div style="width:54px;height:54px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite"></div><span class="muted">Načítám…</span>${S.lastErr ? `<div class="err">Spojení s databází selhalo:<br>${esc(S.lastErr)}</div><span class="hint">Pošlete prosím snímek této obrazovky.</span>` : ''}<button class="btn" data-a="logout">Odhlásit se</button></div>`; clearTimeout(S.lt); if (!S.lastErr) S.lt = setTimeout(() => { if (!S.me || !Object.keys(S.places).length){ S.lastErr = S.lastErr || 'Data nepřišla do 15 s (' + (S.me ? 'podniky' : 'profil') + ').'; draw(); } }, 15000); return; }
+  if (S.ob){ if (!keep) obRender(); return; }
   const a = document.activeElement; if (keep && a && a.closest && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName)) return;
   const y = window.scrollY;
   if (S.mode === 'biz' && S.biz && P(S.biz)) bRender(); else { S.mode = 'user'; uRender(); }
@@ -183,9 +184,10 @@ function reminders(){
   const out = [];
   (S.me.people || []).forEach((p, i) => { const n = parseDM(p.date); if (n !== null && n <= 30) out.push({k:'person', i, ic:'gift', col:'var(--pink)', bg:'var(--pinkSoft)', t:`${p.name} má ${n === 0 ? 'dnes' : `za ${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'}`} narozeniny`, s:`Má rád(a): ${(p.likes || []).join(', ').toLowerCase() || 'doplňte zájmy'} · tipy na dárek`, n}); });
   const own = parseDM(S.me.birthday); if (own !== null && own <= 45) out.push({k:'bday', ic:'users', col:'var(--warn)', bg:'var(--warnSoft)', t:`Za ${own} dní máte narozeniny`, s:'Kde slavit · nabídky na oslavu', n:own});
-  PL().filter(p => p.interval).forEach(p => { const v = S.visits.find(x => x.placeId === p.id && x.status === 'ok'); if (!v) return; const days = Math.round((now() - v.created) / DAY); if (days >= p.interval - 3) out.push({k:'svc', id:p.id, ic:p.ic, col:'var(--accentT)', bg:'var(--soft)', t:`Je čas zase zajít: ${p.name}`, s:`Naposledy před ${days} dny · obvykle po ${p.interval} dnech`, n:5}); });
-  const mth = new Date().getMonth(); if (S.me.car && S.me.car.name && (mth >= 9 || mth <= 1) && !/zimn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na zimní pneu', s:`${esc(S.me.car.name)} · Pneuservis Král má akci`, n:7});
-  if (S.me.car && S.me.car.stk){ const m = S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
+  ROUT.forEach(r => { const val = (S.me.routines || {})[r.id]; const days = +val; if (!days) return; const v = S.visits.find(x => x.status === 'ok' && P(x.placeId)?.cat === r.cat); if (!v) return; const ago_ = Math.round((now() - v.created) / DAY); if (ago_ >= days - 3) out.push({k:'svc', id:v.placeId, ic:r.ic, col:'var(--accentT)', bg:'var(--soft)', t:`${r.t}: blíží se další termín`, s:`Naposledy před ${ago_} dny v ${esc(P(v.placeId).name)}`, n:5}); });
+  if (false) PL().filter(p => p.interval).forEach(p => { const v = S.visits.find(x => x.placeId === p.id && x.status === 'ok'); if (!v) return; const days = Math.round((now() - v.created) / DAY); if (days >= p.interval - 3) out.push({k:'svc', id:p.id, ic:p.ic, col:'var(--accentT)', bg:'var(--soft)', t:`Je čas zase zajít: ${p.name}`, s:`Naposledy před ${days} dny · obvykle po ${p.interval} dnech`, n:5}); });
+  const mth = new Date().getMonth(), tyr = (S.me.routines || {}).tyres; if (S.me.car && tyr !== '0'){ if ((mth >= 9 || mth <= 1) && /letn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na zimní pneu', s:`${esc(S.me.car.name)} · máte letní, pod 7 °C už nestačí`, n:7}); if (mth >= 2 && mth <= 4 && /zimn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na letní pneu', s:`${esc(S.me.car.name)} · nad 7 °C je čas na letní`, n:7}); }
+  if (S.me.car && S.me.car.stk && (S.me.routines || {}).service !== '0'){ const m = S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
   return out.sort((a, b) => a.n - b.n);
 }
 function uRender(){
@@ -196,15 +198,16 @@ function uRender(){
 }
 function vHome(){
   const R = reminders(), favs = myFavs(), offers = myOffers();
-  const fo = offers.filter(o => favs.has(o.place)), ao = offers.filter(o => !favs.has(o.place));
+  const cats = new Set((S.me.interests || []).flatMap(i => INT_CAT[i] || [])); const score = o => cats.has(P(o.place)?.cat) ? 1 : 0;
+  const fo = offers.filter(o => favs.has(o.place)), ao = offers.filter(o => !favs.has(o.place)).sort((x, y) => score(y) - score(x));
   const up = S.bookings.filter(b => !['done','deny'].includes(b.status)).slice(0, 3);
   return `<div class="view">
-   <div class="between" style="padding-top:8px"><div><div class="small muted">${fmtD(now())} · Chomutov</div><h1>Ahoj, ${esc(first(S.me.name))}</h1></div><button class="round" data-a="tab" data-id="me" aria-label="Profil" style="background:var(--ink);color:#fff;border:0;font-weight:800">${initials(S.me.name)}</button></div>
+   <div class="between" style="padding-top:8px"><div><div class="small muted">${fmtD(now())} · ${esc(S.me.home || 'Celá ČR')}</div><h1>Ahoj, ${esc(first(S.me.name))}</h1></div><button class="round" data-a="tab" data-id="me" aria-label="Profil" style="background:var(--ink);color:#fff;border:0;font-weight:800">${initials(S.me.name)}</button></div>
    ${walletCard()}
    ${up.length ? `<div class="card" style="gap:8px"><h3>Moje rezervace</h3>${up.map(bkRow).join('')}</div>` : ''}
    <div class="sec"><h2>Hlídám za vás</h2>${R.length ? `<span class="small" style="color:var(--accentT);font-weight:800">${R.length}</span>` : ''}</div>
    ${R.length ? `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => `<button class="listrow" data-a="rem" data-id="${r.k}" data-i="${r.i ?? r.id ?? ''}" style="padding:12px"><span class="ico" style="background:${r.bg};color:${r.col}">${ic(r.ic, 21)}</span><span class="tx"><b>${esc(r.t)}</b><span class="small muted">${r.s}</span></span>${ic('chev', 16)}</button>`).join('')}</div>`
-   : `<button class="empty" data-a="profile" style="background:none">Přidejte své blízké s narozeninami, auto a zájmy.<br><b style="color:var(--accentT)">Pak vám budu hlídat dárky, servis i akce.</b></button>`}
+   : `<button class="empty" data-a="profile" style="background:none">Nastavte si profil: kde se pohybujete, co vás zajímá a na koho myslet.<br><b style="color:var(--accentT)">Pak vám budu hlídat dárky, servis i akce.</b></button>`}
    <button class="listrow" data-a="tab" data-id="ai" style="background:var(--soft);border-color:transparent"><span class="ico" style="background:var(--accent);color:#fff">${ic('spark', 21)}</span><span class="tx"><b>Zeptejte se asistenta</b><span class="small muted">„Kam na oběd s akcí?“</span></span>${ic('chev', 16)}</button>
    ${fo.length ? `<div class="sec"><h2>Od vašich oblíbených</h2></div><div class="hscroll">${fo.map(offerCard).join('')}</div>` : ''}
    <div class="sec"><h2>Nabídky v okolí</h2><button class="link" data-a="tab" data-id="discover">Mapa</button></div>
@@ -269,10 +272,7 @@ function ask(q){
 function vMe(){
   const m = S.me;
   return `<div class="view"><div class="between" style="padding-top:8px"><div><div class="small muted">${esc(m.email)}</div><h1>${esc(m.name)}</h1></div><span class="round" style="background:var(--ink);color:#fff;font-weight:800;border:0">${initials(m.name)}</span></div>
-   <button class="btn soft full" data-a="profile">${ic('user', 18)}Upravit profil, blízké a auto</button>
-   <div class="card"><h3>Co mě zajímá</h3>${(m.interests || []).length ? `<div class="wrapchips">${m.interests.map(i => `<span class="chip" style="min-height:32px">${esc(i)}</span>`).join('')}</div>` : '<span class="hint">Nevyplněno</span>'}<span class="hint">Podle zájmů dostáváte nabídky. Podniky vidí jen vaše křestní jméno a návštěvy u nich.</span></div>
-   <div class="card"><h3>Moji blízcí</h3>${(m.people || []).length ? m.people.map(p => `<div class="between" style="padding:6px 0;border-top:1px solid var(--line)"><div><b style="font-size:14.5px">${esc(p.name)}</b><div class="small muted">Narozeniny ${esc(p.date)} · ${esc((p.likes || []).join(', '))}</div></div>${parseDM(p.date) !== null ? `<span class="badge">za ${parseDM(p.date)} dní</span>` : ''}</div>`).join('') : '<span class="hint">Zatím nikdo</span>'}</div>
-   <div class="card"><h3>Moje auto</h3>${m.car && m.car.name ? `<div class="between small"><span class="muted">Auto</span><b>${esc(m.car.name)}</b></div><div class="between small"><span class="muted">STK</span><b>${esc(m.car.stk || '–')}</b></div><div class="between small"><span class="muted">Pneumatiky</span><b>${esc(m.car.tyres || '–')}</b></div>` : '<span class="hint">Nevyplněno</span>'}</div>
+   ${meProfileCards(m)}
    <div class="card"><h3>Moje rezervace a objednávky</h3>${S.bookings.length ? S.bookings.slice(0, 10).map(bkRow).join('') : '<span class="hint">Zatím nic.</span>'}</div>
    <div class="card"><h3>Oblíbené podniky</h3>${[...myFavs()].filter(P).map(id => `<button class="between" data-a="place" data-id="${id}" style="border:0;background:none;padding:6px 0;border-top:1px solid var(--line);text-align:left;width:100%"><b style="font-size:14px">${esc(P(id).name)}</b>${ic('chev', 16)}</button>`).join('') || '<span class="hint">Přidejte srdíčkem u podniku.</span>'}</div>
    <div class="card dark" style="gap:8px"><b style="font-size:17px">Aplikace pro podniky</b><span class="small" style="opacity:.8">Pro test si můžete zahrát obsluhu kteréhokoli testovacího podniku: potvrzovat návštěvy, zadávat nabídky a vyřizovat rezervace.</span><button class="btn" data-a="bizpick" style="background:#fff;color:var(--ink);border:0">${ic('store', 18)}Přepnout do režimu podniku</button></div>
@@ -541,7 +541,8 @@ document.addEventListener('click', async e => {
     case 'cat': S.cat = id; draw(true); break;
     case 'fav': { const f = myFavs(); f.has(id) ? f.delete(id) : f.add(id); await API.upd('users', uid, {favs:[...f]}); toast(f.has(id) ? `${P(id).name} v oblíbených – dostanete nabídky pro fanoušky` : 'Odebráno z oblíbených', 'heart'); break; }
     case 'rem': remSheet(id, el.dataset.i); break;
-    case 'profile': S.pf = null; profileSheet(); break;
+    case 'profile': obStart(0); break;
+    case 'obEdit': obStart(+id, true); break;
     case 'pfint': pfRead(); { const L = S.pf.interests; L.includes(id) ? L.splice(L.indexOf(id), 1) : L.push(id); } profileSheet(); break;
     case 'pfadd': { pfRead(); const n = $('#ppn').value.trim(), d = $('#ppd').value.trim(); if (!n || !d){ toast('Vyplňte jméno a datum', 'close'); break; } S.pf.people.push({name:n, date:d, likes:$('#ppl').value.split(',').map(x => x.trim()).filter(Boolean)}); profileSheet(); break; }
     case 'pfdel': pfRead(); S.pf.people.splice(+id, 1); profileSheet(); break;
