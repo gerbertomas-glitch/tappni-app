@@ -302,7 +302,8 @@ function startData(user){
   }, err));
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
-    S.places = Object.fromEntries(list.map(p => [p.id, p])); draw(true); checkTag();
+    const arr = L => L ? L.map(x => Array.isArray(x) ? x : [x.n, x.c]) : undefined;
+    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); draw(true); checkTag();
   }, err));
   S.subs.push(API.subCol('offers', null, list => { S.offers = list.sort((a, b) => b.created - a.created); draw(true); }, err));
   S.subs.push(API.subCol('stamps', ['uid', '==', uid], list => { S.stamps = Object.fromEntries(list.map(s => [s.placeId, s])); draw(true); }, err));
@@ -316,7 +317,7 @@ function startData(user){
 }
 async function seed(){
   try {
-    for (const p of SEED_PLACES) await API.set('places', p.id, p, false);
+    for (const p of SEED_PLACES) await API.set('places', p.id, {...p, services:p.services ? p.services.map(([n, c]) => ({n, c})) : null, menu:p.menu ? p.menu.map(([n, c]) => ({n, c})) : null}, false);
     let i = 0; for (const o of SEED_OFFERS) await API.add('offers', {...o, active:true, created:now() - (i++) * 6e4, until:now() + 14 * DAY});
     toast('Testovací podniky nahrány do databáze', 'check');
   } catch (e) { err(e); }
