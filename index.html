@@ -294,28 +294,58 @@ const stars = r => `<span class="stars">${'★'.repeat(Math.round(r || 0))}</spa
 const STAT = {new:['Čeká na potvrzení','acc'], ok:['Potvrzeno','ok'], prep:['Připravuje se','plus'], done:['Hotovo','ok'], deny:['Zamítnuto',''], pending:['Čeká na potvrzení','acc']};
 
 /* ---------- přihlášení ---------- */
-let authMode = 'login';
+let authMode = 'login', authType = 'user';
+const icoOk = v => { if (!/^\d{8}$/.test(v)) return false; let s = 0; for (let i = 0; i < 7; i++) s += +v[i] * (8 - i); const c = (11 - s % 11) % 10; return c === +v[7]; };
+const KINDS = [['restaurant','Restaurace / kavárna','Gastro','food','bistro'],['service','Služby (kadeřník, servis…)','Služby','cut','barber'],['shop','Obchod','Obchody','store','perfume'],['stay','Ubytování','Ubytování','bed','hotel'],['mall','Obchodní centrum','Nákupní centra','store','mall']];
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
+  const reg = authMode === 'reg', biz = authType === 'biz';
+  const keep = id => esc(S.af?.[id] || '');
   $('#view').innerHTML = `<div class="auth">
    <div style="display:flex;flex-direction:column;gap:6px"><b style="font-size:34px;letter-spacing:-.02em">tappni</b><span class="muted">Jedna karta pro celé město · testovací verze</span></div>
-   ${photo('bistro', 'food', '', 'height:170px;border-radius:20px')}
-   <div class="seg"><button data-a="am" data-id="login" aria-pressed="${authMode === 'login'}">Přihlásit</button><button data-a="am" data-id="reg" aria-pressed="${authMode === 'reg'}">Nový účet</button></div>
-   <form id="af" style="display:flex;flex-direction:column;gap:10px">
-    ${authMode === 'reg' ? `<input id="an" class="input" placeholder="Jméno a příjmení" autocomplete="name" required>` : ''}
-    <input id="ae" class="input" type="email" placeholder="E-mail" autocomplete="email" required>
-    <input id="ap" class="input" type="password" placeholder="Heslo (min. 6 znaků)" autocomplete="${authMode === 'reg' ? 'new-password' : 'current-password'}" required minlength="6">
+   ${photo(biz ? 'mall' : 'bistro', 'food', '', 'height:140px;border-radius:20px')}
+   <div class="seg" role="tablist" aria-label="Typ účtu"><button data-a="at" data-id="user" aria-pressed="${!biz}">${ic('user', 16)} Zákazník</button><button data-a="at" data-id="biz" aria-pressed="${biz}">${ic('store', 16)} Podnik</button></div>
+   <div class="row" style="gap:18px"><button class="link" data-a="am" data-id="login" style="${!reg ? 'text-decoration:underline;color:var(--ink)' : ''}">Přihlásit se</button><button class="link" data-a="am" data-id="reg" style="${reg ? 'text-decoration:underline;color:var(--ink)' : ''}">Nový účet</button></div>
+   <form id="af" style="display:flex;flex-direction:column;gap:10px" novalidate>
+    ${reg && biz ? `<div class="row"><input id="fico" class="input" inputmode="numeric" maxlength="8" placeholder="IČO" value="${keep('fico')}" style="flex:1"><button type="button" class="btn sm soft" data-a="ares">Načíst z ARES</button></div>
+     <input id="fcomp" class="input" placeholder="Název podniku" value="${keep('fcomp')}">
+     <input id="faddr" class="input" placeholder="Adresa provozovny" value="${keep('faddr')}">
+     <select id="fkind" class="input">${KINDS.map(k => `<option value="${k[0]}" ${S.af?.fkind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>
+     <span class="lb" style="margin-top:4px">Kontaktní osoba</span>` : ''}
+    ${reg ? `<div class="row"><input id="ffn" class="input" placeholder="Jméno" autocomplete="given-name" value="${keep('ffn')}"><input id="fln" class="input" placeholder="Příjmení" autocomplete="family-name" value="${keep('fln')}"></div>` : ''}
+    ${reg && biz ? `<input id="ftel" class="input" type="tel" placeholder="Telefon" autocomplete="tel" value="${keep('ftel')}">` : ''}
+    <input id="ae" class="input" type="email" placeholder="E-mail" autocomplete="email" value="${keep('ae')}">
+    <input id="ap" class="input" type="password" placeholder="Heslo (min. 6 znaků)" autocomplete="${reg ? 'new-password' : 'current-password'}">
+    ${reg ? `<input id="ap2" class="input" type="password" placeholder="Heslo znovu" autocomplete="new-password">` : ''}
     ${msg ? `<div class="err">${msg}</div>` : ''}
-    <button class="btn primary full">${authMode === 'reg' ? 'Vytvořit účet' : 'Přihlásit se'}</button>
+    <button class="btn primary full">${reg ? (biz ? 'Zaregistrovat podnik' : 'Vytvořit účet') : (biz ? 'Přihlásit podnik' : 'Přihlásit se')}</button>
    </form>
-   ${authMode === 'login' ? `<button class="link" data-a="forgot" style="align-self:center">Zapomenuté heslo</button>` : ''}
-   <p class="hint" style="text-align:center">Uzavřený test VIEW. Podniky a nabídky jsou testovací.</p></div>`;
+   ${!reg ? `<button class="link" data-a="forgot" style="align-self:center">Zapomenuté heslo</button>` : ''}
+   <p class="hint" style="text-align:center">${biz ? 'Účet pro majitele nebo obsluhu podniku. Vidíte přehled, nabídky, rezervace a zákazníky.' : 'Uzavřený test VIEW. Podniky a nabídky jsou testovací.'}</p></div>`;
   $('#af').addEventListener('submit', async e => {
-    e.preventDefault(); const em = $('#ae').value.trim(), pw = $('#ap').value;
-    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Moment…';
-    try { if (authMode === 'reg') await API.register(em, pw, $('#an').value.trim()); else await API.login(em, pw); }
-    catch (x) { vAuth(({'auth/invalid-credential':'Špatný e-mail nebo heslo.','auth/wrong-password':'Špatné heslo.','auth/user-not-found':'Účet s tímto e-mailem neexistuje.','auth/email-already-in-use':'Tento e-mail už má účet, přihlaste se.','auth/weak-password':'Heslo musí mít aspoň 6 znaků.','auth/invalid-email':'Neplatný e-mail.'})[x.code] || 'Nepovedlo se: ' + (x.code || x.message)); }
+    e.preventDefault(); afRead();
+    const v = id => (S.af[id] || '').trim(), em = v('ae'), pw = $('#ap').value;
+    if (reg && biz){ if (!icoOk(v('fico'))) return vAuth('IČO není platné. Zkontrolujte 8 číslic.'); if (!v('fcomp')) return vAuth('Vyplňte název podniku.'); }
+    if (reg && (!v('ffn') || !v('fln'))) return vAuth(biz ? 'Vyplňte jméno a příjmení kontaktní osoby.' : 'Vyplňte jméno a příjmení.');
+    if (!/^\S+@\S+\.\S+$/.test(em)) return vAuth('Zadejte platný e-mail.');
+    if (pw.length < 6) return vAuth('Heslo musí mít aspoň 6 znaků.');
+    if (reg && pw !== $('#ap2').value) return vAuth('Hesla se neshodují.');
+    const b = e.target.querySelector('button.primary'); b.disabled = true; b.textContent = 'Moment…';
+    try {
+      if (reg){ S.regData = {type:authType, firstName:v('ffn'), lastName:v('fln'), ico:v('fico'), company:v('fcomp'), addr:v('faddr'), kind:v('fkind') || 'restaurant', tel:v('ftel')}; await API.register(em, pw, v('ffn') + ' ' + v('fln')); }
+      else { S.loginType = authType; await API.login(em, pw); }
+      S.af = null;
+    } catch (x) { S.regData = null; vAuth(({'auth/invalid-credential':'Špatný e-mail nebo heslo.','auth/wrong-password':'Špatné heslo.','auth/user-not-found':'Účet s tímto e-mailem neexistuje.','auth/email-already-in-use':'Tento e-mail už má účet, přihlaste se.','auth/weak-password':'Heslo musí mít aspoň 6 znaků.','auth/invalid-email':'Neplatný e-mail.'})[x.code] || 'Nepovedlo se: ' + (x.code || x.message)); }
   });
+}
+function afRead(){ S.af = S.af || {}; ['fico','fcomp','faddr','fkind','ffn','fln','ftel','ae'].forEach(id => { const el = $('#' + id); if (el) S.af[id] = el.value; }); }
+async function aresLoad(){
+  afRead(); const ico = (S.af.fico || '').trim(); if (!icoOk(ico)){ toast('Zadejte platné IČO (8 číslic)', 'close'); return; }
+  try {
+    const r = await Promise.race([fetch('https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/' + ico), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 6000))]);
+    if (!r.ok) throw new Error(r.status === 404 ? 'IČO v ARES nenalezeno' : 'ARES ' + r.status);
+    const d = await r.json(); S.af.fcomp = d.obchodniJmeno || S.af.fcomp; S.af.faddr = d.sidlo?.textovaAdresa || S.af.faddr; vAuth(); toast('Údaje načteny z ARES', 'check');
+  } catch (x) { toast((x.message || 'ARES nedostupný') + ', vyplňte ručně', 'close'); }
 }
 
 /* ---------- data ---------- */
@@ -324,8 +354,18 @@ function startData(user){
   stopSubs(S.subs);
   const uid = user.uid;
   S.subs.push(API.subDoc('users', uid, async d => {
-    if (!d){ await API.set('users', uid, {name:user.displayName || user.email.split('@')[0], email:user.email, code:uid.slice(0, 6).toUpperCase(), points:0, favs:[], interests:[], people:[], car:null, plus:false, created:now()}, false).catch(err); return; }
-    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && !(d.interests || []).length && !(d.people || []).length) setTimeout(profileSheet, 400); checkTag(); } else draw(true);
+    if (!d){ const R = S.regData || {}; S.regData = null; const nm = R.firstName ? R.firstName + ' ' + R.lastName : (user.displayName || user.email.split('@')[0]);
+      const base = {name:nm, firstName:R.firstName || nm.split(' ')[0], lastName:R.lastName || nm.split(' ').slice(1).join(' '), email:user.email, code:uid.slice(0, 6).toUpperCase(), points:0, favs:[], interests:[], people:[], car:null, plus:false, created:now(), type:R.type || 'user'};
+      try {
+        if (R.type === 'biz'){ const K = KINDS.find(k => k[0] === R.kind) || KINDS[0]; const pid = 'b_' + uid.slice(0, 10);
+          await API.set('places', pid, {id:pid, name:R.company, ico:R.ico, cat:K[2], kind:K[0], ic:K[3], img:K[4], addr:R.addr || '', dist:'', hours:'', open:'', rating:0, reviews:0, of:6, reward:'Odměna za věrnost', desc:'', owner:uid, contact:nm, tel:R.tel || '', created:now()}, false);
+          Object.assign(base, {bizId:pid, ico:R.ico, company:R.company, tel:R.tel || ''}); S.mode = 'biz'; S.biz = pid; S.btab = 'more'; save(); startBiz(pid); }
+        await API.set('users', uid, base, false);
+      } catch (x) { err(x); } return; }
+    if (!S.me && d.type === 'biz' && d.bizId){ S.mode = 'biz'; S.biz = d.bizId; save(); startBiz(d.bizId); }
+    else if (!S.me && S.loginType === 'user' && d.type !== 'biz' && S.mode === 'biz'){ S.mode = 'user'; save(); }
+    S.loginType = null;
+    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && d.type !== 'biz' && !(d.interests || []).length && !(d.people || []).length) setTimeout(profileSheet, 400); checkTag(); } else draw(true);
   }, err));
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
@@ -386,7 +426,7 @@ function offerCard(o){
     <div class="bd"><span class="small muted">${esc(p.name)} · ${p.dist}</span><b style="font-size:14.5px;line-height:1.25">${esc(o.title)}</b><div class="price"><b>${kc(o.price)} Kč</b>${o.old ? `<s>${kc(o.old)} Kč</s>` : ''}</div></div></button>`;
 }
 function placeRow(p){
-  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)} · ${p.dist} · ${p.open}</span><span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span></span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18)}</span>` : ic('chev', 16)}</button>`;
+  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${[esc(p.cat), p.dist, p.open].filter(Boolean).join(' · ')}</span>${p.rating ? `<span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span>` : `<span class="badge ok" style="align-self:flex-start">Nově v Tappni</span>`}</span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18)}</span>` : ic('chev', 16)}</button>`;
 }
 const totalStamps = () => Object.values(S.stamps).reduce((a, s) => a + (s.count || 0), 0);
 const walletCard = () => `<div style="border-radius:22px;padding:18px;background:linear-gradient(135deg,#0B0D12 0%,#1E2A55 100%);color:#fff;display:flex;flex-direction:column;gap:22px">
@@ -496,10 +536,10 @@ function vMe(){
    <p class="hint" style="text-align:center">Tappni · testovací verze VIEW</p></div>`;
 }
 function profileSheet(){
-  const m = S.me; S.pf = S.pf || {interests:[...(m.interests || [])], people:JSON.parse(JSON.stringify(m.people || [])), car:{...(m.car || {})}, birthday:m.birthday || '', name:m.name};
+  const m = S.me; S.pf = S.pf || {interests:[...(m.interests || [])], people:JSON.parse(JSON.stringify(m.people || [])), car:{...(m.car || {})}, birthday:m.birthday || '', first:m.firstName || first(m.name), last:m.lastName || (m.name || '').split(' ').slice(1).join(' ')};
   const f = S.pf;
   openSheet(`${sheetHead('Můj profil', 'Podle toho vám hlídám dárky, servis a nabídky')}
-   <div><label class="lb" for="pn">Jméno</label><input id="pn" class="input" style="margin-top:6px" value="${esc(f.name)}"></div>
+   <div class="row"><div style="flex:1"><label class="lb" for="pn">Jméno</label><input id="pn" class="input" style="margin-top:6px" value="${esc(f.first)}"></div><div style="flex:1"><label class="lb" for="pln">Příjmení</label><input id="pln" class="input" style="margin-top:6px" value="${esc(f.last)}"></div></div>
    <div><label class="lb" for="pb">Moje narozeniny (den. měsíc.)</label><input id="pb" class="input" style="margin-top:6px" placeholder="14. 10." value="${esc(f.birthday)}"></div>
    <div><span class="lb">Co mě zajímá</span><div class="wrapchips" style="margin-top:8px">${INTERESTS.map(i => `<button class="chip" data-a="pfint" data-id="${i}" aria-pressed="${f.interests.includes(i)}">${i}</button>`).join('')}</div></div>
    <div><span class="lb">Moji blízcí</span>${f.people.map((p, i) => `<div class="between card" style="flex-direction:row;padding:10px 12px;margin-top:8px"><span><b style="font-size:14px">${esc(p.name)}</b><div class="small muted">${esc(p.date)} · ${esc((p.likes || []).join(', '))}</div></span><button class="round" data-a="pfdel" data-id="${i}" aria-label="Odebrat">${ic('close', 15)}</button></div>`).join('')}
@@ -507,7 +547,7 @@ function profileSheet(){
    <div><span class="lb">Moje auto</span><div class="card" style="margin-top:8px;gap:8px;padding:12px"><input id="pcn" class="input" placeholder="Auto (např. Škoda Octavia)" value="${esc(f.car.name || '')}"><input id="pcs" class="input" placeholder="STK (měsíc/rok, např. 4/2027)" value="${esc(f.car.stk || '')}"><input id="pct" class="input" placeholder="Pneumatiky (letní / zimní)" value="${esc(f.car.tyres || '')}"></div></div>
    <button class="btn primary full" data-a="pfsave">${ic('check', 18)}Uložit profil</button>`);
 }
-const pfRead = () => { const f = S.pf; f.name = $('#pn').value; f.birthday = $('#pb').value; f.car = {name:$('#pcn').value.trim(), stk:$('#pcs').value.trim(), tyres:$('#pct').value.trim()}; };
+const pfRead = () => { const f = S.pf; f.first = $('#pn').value; f.last = $('#pln').value; f.birthday = $('#pb').value; f.car = {name:$('#pcn').value.trim(), stk:$('#pcs').value.trim(), tyres:$('#pct').value.trim()}; };
 
 /* detail podniku */
 function vPlace(id){
@@ -638,7 +678,7 @@ function offerSheet(oid){
 
 /* =================== PODNIK =================== */
 function bizPick(){
-  openSheet(`${sheetHead('Režim podniku', 'Vyberte podnik, za který budete testovat')}${PL().map(p => `<button class="listrow" data-a="setbiz" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)}</span></span>${ic('chev', 16)}</button>`).join('')}
+  const own = S.me.type === 'biz' && S.me.bizId; openSheet(`${sheetHead('Režim podniku', own ? 'Váš podnik' : 'Vyberte podnik, za který budete testovat')}${PL().filter(p => !own || p.id === own).map(p => `<button class="listrow" data-a="setbiz" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)}</span></span>${ic('chev', 16)}</button>`).join('')}
    ${S.mode === 'biz' ? `<button class="btn full" data-a="touser">${ic('user', 18)}Zpět do zákaznické aplikace</button>` : ''}`);
 }
 const B = () => P(S.biz);
@@ -728,6 +768,12 @@ function bMore(){
   let qr = ''; try { const q = qrcode(0, 'M'); q.addData(link); q.make(); qr = q.createSvgTag({cellSize:5, margin:2}); } catch (e) { qr = `<span class="hint">QR kód se načte online.</span>`; }
   return `<div class="view">${bHeader()}
    <div class="card" style="padding:0;overflow:hidden">${photo(b.img, b.ic, '', 'height:150px;border-radius:0')}<div style="padding:14px;display:flex;flex-direction:column;gap:6px"><b style="font-size:18px">${esc(b.name)}</b><span class="small muted">${esc(b.addr)} · ${esc(b.hours)}</span><span class="hint">V ostré verzi se údaje načtou z Google profilu.</span></div></div>
+   <div class="card"><h3>Údaje podniku</h3>${b.ico ? `<div class="between small"><span class="muted">IČO</span><b>${esc(b.ico)}</b></div>` : ''}${b.contact ? `<div class="between small"><span class="muted">Kontaktní osoba</span><b>${esc(b.contact)}${b.tel ? ' · ' + esc(b.tel) : ''}</b></div>` : ''}
+    <label class="lb" for="ename">Název</label><input id="ename" class="input" value="${esc(b.name || '')}">
+    <label class="lb" for="eaddr">Adresa</label><input id="eaddr" class="input" value="${esc(b.addr || '')}">
+    <label class="lb" for="ehours">Otevírací doba</label><input id="ehours" class="input" placeholder="Po–Pá 8:00–18:00" value="${esc(b.hours || '')}">
+    <label class="lb" for="edesc">Popis</label><textarea id="edesc" class="input" rows="3" placeholder="Co nabízíte">${esc(b.desc || '')}</textarea>
+    <button class="btn primary" data-a="bizsave">Uložit údaje</button></div>
    <div class="card"><div class="between"><h3>Věrnostní program</h3></div>
     <div><span class="lb">Počet razítek do odměny</span><div class="seg" style="margin-top:6px">${[4,5,6,8,10].map(n => `<button data-a="ofn" data-id="${n}" aria-pressed="${n === b.of}">${n}</button>`).join('')}</div></div>
     <div><label class="lb" for="rw">Odměna</label><div class="row" style="margin-top:6px"><input id="rw" class="input" value="${esc(b.reward || '')}"><button class="btn sm primary" data-a="rwsave">Uložit</button></div></div></div>
@@ -740,7 +786,9 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id, uid = S.auth?.uid;
   try { switch (a){
-    case 'am': authMode = id; vAuth(); break;
+    case 'am': afRead(); authMode = id; vAuth(); break;
+    case 'at': afRead(); authType = id; vAuth(); break;
+    case 'ares': await aresLoad(); break;
     case 'forgot': { const em = $('#ae').value.trim(); if (!em){ vAuth('Napište e-mail a klikněte znovu na Zapomenuté heslo.'); break; } await API.reset(em); toast('Odkaz na nové heslo jsme poslali e-mailem', 'check'); break; }
     case 'close': closeSheet(); break;
     case 'tab': closeSheet(); S.tab = id; S.stack = []; draw(); break;
@@ -753,7 +801,7 @@ document.addEventListener('click', async e => {
     case 'pfint': pfRead(); { const L = S.pf.interests; L.includes(id) ? L.splice(L.indexOf(id), 1) : L.push(id); } profileSheet(); break;
     case 'pfadd': { pfRead(); const n = $('#ppn').value.trim(), d = $('#ppd').value.trim(); if (!n || !d){ toast('Vyplňte jméno a datum', 'close'); break; } S.pf.people.push({name:n, date:d, likes:$('#ppl').value.split(',').map(x => x.trim()).filter(Boolean)}); profileSheet(); break; }
     case 'pfdel': pfRead(); S.pf.people.splice(+id, 1); profileSheet(); break;
-    case 'pfsave': pfRead(); await API.upd('users', uid, {name:S.pf.name.trim() || S.me.name, birthday:S.pf.birthday.trim(), interests:S.pf.interests, people:S.pf.people, car:S.pf.car}); S.pf = null; closeSheet(); toast('Profil uložen', 'check'); break;
+    case 'pfsave': pfRead(); await API.upd('users', uid, {name:(S.pf.first.trim() + ' ' + S.pf.last.trim()).trim() || S.me.name, firstName:S.pf.first.trim(), lastName:S.pf.last.trim(), birthday:S.pf.birthday.trim(), interests:S.pf.interests, people:S.pf.people, car:S.pf.car}); S.pf = null; closeSheet(); toast('Profil uložen', 'check'); break;
     case 'offer': offerSheet(id); break;
     case 'redeem': { const o = S.offers.find(x => x.id === id); await visit(o.place, o); break; }
     case 'tapsheet': tapSheet(); break;
@@ -811,6 +859,7 @@ document.addEventListener('click', async e => {
     case 'bkitem': bkItem(id); break;
     case 'bkst': { const s = el.dataset.s, x = S.b.bookings.find(b => b.id === id); await API.upd('bookings', id, {status:s, by:uid}); if (s === 'done') await giveStamp(x.uid, x.userName, x.placeId); closeSheet(); toast('Stav změněn, zákazník to vidí', 'check'); break; }
     case 'ofn': await API.upd('places', S.biz, {of:+id}); break;
+    case 'bizsave': { const h = $('#ehours').value.trim(); await API.upd('places', S.biz, {name:$('#ename').value.trim() || B().name, addr:$('#eaddr').value.trim(), hours:h, open:h ? 'dnes ' + h.replace(/^[^0-9]*/, '') : '', desc:$('#edesc').value.trim()}); toast('Údaje uloženy, zákazníci je vidí', 'check'); break; }
     case 'rwsave': await API.upd('places', S.biz, {reward:$('#rw').value.trim()}); toast('Uloženo', 'check'); break;
     case 'print': window.print(); break;
   } } catch (x) { err(x); }
