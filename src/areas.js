@@ -11,7 +11,7 @@ function areaSheet(q){
   S.arq = q ?? S.arq ?? ''; const n = norm(S.arq.trim());
   const sug = n ? CITIES.filter(c => norm(c[0]).includes(n)).slice(0, 6) : [];
   const opt = (k, icn, t, d, on) => `<button class="listrow" data-a="arset" data-id="${k}" style="padding:12px">${'<span class="ico" style="background:var(--card2);color:var(--accentT)">' + ic(icn, 19) + '</span>'}<span class="tx"><b>${t}</b><span class="small muted">${d}</span></span>${on ? ic('check', 18) : ''}</button>`;
-  const hc = cityFind(me.home), wc = cityFind(me.work);
+  const hc = me.homeLL ? [me.home] : cityFind(me.home), wc = me.workLL ? [me.work] : cityFind(me.work);
   openSheet(`${sheetHead('Kde hledat?', 'Akce a podniky jen z vybrané oblasti')}
    ${opt('any', 'globe', 'Kdekoli', 'Bez omezení oblasti', !cur)}
    ${opt('loc', 'nav', 'Moje poloha', 'Podle GPS v telefonu', cur && cur.k === 'loc')}
@@ -26,7 +26,27 @@ function areaSet(k, name){
   const r = S.area ? S.area.r : (S.arR || 10), done = a => { S.area = a; S.arq = ''; closeSheet(); draw(true); if (a) toast(`Oblast: ${a.name} · ${a.r} km`, 'pin'); };
   if (k === 'any') return done(null);
   if (k === 'city'){ const c = cityFind(name); return c ? done({k, name:c[0], ll:[c[1], c[2]], r}) : toast('Město jsme nenašli', 'close'); }
-  if (k === 'home' || k === 'work'){ const c = cityFind(S.me[k]); return c ? done({k, name:(k === 'home' ? 'Domov · ' : 'Práce · ') + c[0], ll:[c[1], c[2]], r}) : toast('Doplňte v profilu město, např. Mladá Boleslav', 'close'); }
+  if (k === 'home' || k === 'work'){ const ll = S.me[k + 'LL'], c = cityFind(S.me[k]); if (ll) return done({k, name:(k === 'home' ? 'Domov' : 'Práce'), ll, r}); return c ? done({k, name:(k === 'home' ? 'Domov · ' : 'Práce · ') + c[0], ll:[c[1], c[2]], r}) : toast('Doplňte v profilu adresu nebo město', 'close'); }
   if (k === 'loc'){ if (!navigator.geolocation) return toast('Poloha není dostupná', 'close');
     navigator.geolocation.getCurrentPosition(p => done({k, name:'Moje poloha', ll:[p.coords.latitude, p.coords.longitude], r}), () => toast('Povolte přístup k poloze v Nastavení → Soukromí → Polohové služby → Safari', 'close'), {enableHighAccuracy:true, timeout:10000}); }
+}
+
+/* našeptávač adres (Photon / OpenStreetMap, bez klíče) */
+let ADR_T = 0, ADR_Q = '';
+function addrLabel(f){ const p = f.properties || {}; const st = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : (p.housenumber ? (p.name || '') + ' ' + p.housenumber : '');
+  const town = p.city || p.town || p.village || p.district || p.county || ''; const first = st || (['city', 'town', 'village', 'district'].includes(p.type) ? '' : p.name || '');
+  return [first, [p.postcode, town !== first ? town : ''].filter(Boolean).join(' ')].filter(Boolean).join(', ') || p.name || ''; }
+function addrSuggest(inp){
+  const q = inp.value.trim(), box = inp.parentNode; let dd = box.querySelector('.addrdd');
+  if (S.ob && S.ob.d){ S.ob.d[inp.id === 'obHome' ? 'homeLL' : 'workLL'] = null; }
+  if (q.length < 3){ if (dd) dd.remove(); return; }
+  clearTimeout(ADR_T); ADR_T = setTimeout(async () => {
+    ADR_Q = q;
+    try { const r = await fetch('https://photon.komoot.io/api/?limit=6&lang=de&lat=50.08&lon=14.43&bbox=12.0,47.7,22.6,51.1&q=' + encodeURIComponent(q)); const j = await r.json(); if (ADR_Q !== q) return;
+      const L = (j.features || []).filter(f => ['CZ', 'SK'].includes((f.properties || {}).countrycode)).map(f => ({t:addrLabel(f), ll:[f.geometry.coordinates[1], f.geometry.coordinates[0]]})).filter((x, i, a) => x.t && a.findIndex(y => y.t === x.t) === i);
+      dd = box.querySelector('.addrdd') || box.appendChild(Object.assign(document.createElement('div'), {className:'addrdd'}));
+      dd.innerHTML = L.length ? L.map((x, i) => `<button type="button" data-adr="${i}">${ic('pin', 15)}<span>${esc(x.t)}</span></button>`).join('') : '<div class="addrnone">Adresu jsme nenašli, zkuste ji napsat jinak</div>';
+      dd.onclick = e => { const b = e.target.closest('[data-adr]'); if (!b) return; const x = L[+b.dataset.adr]; inp.value = x.t; if (S.ob && S.ob.d){ const k = inp.id === 'obHome' ? 'home' : 'work'; S.ob.d[k] = x.t; S.ob.d[k + 'LL'] = x.ll; } dd.remove(); inp.blur(); };
+    } catch (e) { /* bez sítě – adresa se uloží jako text */ }
+  }, 280);
 }

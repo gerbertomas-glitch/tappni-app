@@ -15,7 +15,7 @@ const OB_WHY = {where:'Polohu používáme jen k výběru akcí. Podniky ji nikd
 function obStart(step = 0, single = false){
   const m = S.me;
   S.ob = {step, single, done:false, d:{
-    home:m.home || '', work:m.work || '', useLoc:m.useLoc !== false, radius:m.radius || 10,
+    home:m.home || '', work:m.work || '', homeLL:m.homeLL || null, workLL:m.workLL || null, useLoc:m.useLoc !== false, radius:m.radius || 10,
     interests:[...(m.interests || []).filter(i => OB_INT.includes(i))], priority:m.priority || 'Kvalita',
     household:m.household || '', kids:[...(m.kids || [])],
     car:{has:!!(m.car && m.car.name), name:m.car?.name || '', stk:m.car?.stk || '', tyres:m.car?.tyres || 'letní'},
@@ -32,7 +32,7 @@ const obIn = (id, ph, v, extra = '') => `<input id="${id}" class="input" placeho
 const sep = '<div style="height:1px;background:var(--line)"></div>';
 
 function obBody(k, d){
-  if (k === 'where') return obCard(obRow('home', 'Domov', 'Město nebo PSČ') + obIn('obHome', 'Např. Mladá Boleslav nebo 293 01', d.home) + sep + obRow('store', 'Práce nebo škola', 'Nepovinné') + obIn('obWork', 'Např. Praha 4', d.work) + sep + obRow('nav', 'Kde jsem právě teď', 'Akce podle polohy na cestách', obSw(d.useLoc, 'obLoc')))
+  if (k === 'where') return obCard(obRow('home', 'Domov', 'Ulice a číslo, město nebo PSČ') + `<div class="addrw">${obIn('obHome', 'Např. Rašovská 302 nebo 293 01', d.home, 'autocomplete="off"')}</div>` + sep + obRow('store', 'Práce nebo škola', 'Nepovinné') + `<div class="addrw">${obIn('obWork', 'Např. Jičínská 1350, Mladá Boleslav', d.work, 'autocomplete="off"')}</div>` + sep + obRow('nav', 'Kde jsem právě teď', 'Akce podle polohy na cestách', obSw(d.useLoc, 'obLoc')))
     + `<div><span class="lb">Jak daleko vám to nevadí?</span><div style="display:flex;gap:6px;margin-top:8px">${[2,5,10,25,50].map(r => `<button type="button" data-a="obRad" data-id="${r}" style="flex:1;height:40px;border-radius:12px;border:${d.radius === r ? '1.5px solid var(--accent);background:var(--soft);color:var(--accentT)' : '1px solid var(--line);background:var(--card)'};font:800 13.5px Manrope,sans-serif">${r} km</button>`).join('')}</div></div>`;
   if (k === 'interests') return `<div style="display:flex;flex-wrap:wrap;gap:8px">${OB_INT.map(i => obOpt(d.interests.includes(i), i, 'obInt', i)).join('')}</div>
     <div><span class="lb">Na co se nejčastěji díváte?</span><div style="display:flex;gap:6px;margin-top:8px">${['Cena','Kvalita','Blízkost'].map(v => `<button type="button" data-a="obPri" data-id="${v}" style="flex:1;height:40px;border-radius:12px;border:${d.priority === v ? '1.5px solid var(--accent);background:var(--soft);color:var(--accentT)' : '1px solid var(--line);background:var(--card)'};font:800 13.5px Manrope,sans-serif">${v}</button>`).join('')}</div></div>
@@ -53,7 +53,7 @@ function obRender(){
   if (o.done) return obSummary();
   const k = OB_STEPS[o.step], [t, sub] = OB_TITLE[k];
   const bars = o.single ? '' : OB_STEPS.map((_, i) => `<i style="flex:1;height:5px;border-radius:9px;background:${i <= o.step ? 'var(--accent)' : '#362B5E'}"></i>`).join('');
-  $('#view').innerHTML = `<div class="view" style="min-height:100vh;box-sizing:border-box;padding-bottom:calc(24px + env(safe-area-inset-bottom));gap:16px">
+  $('#view').innerHTML = `<div class="view" style="min-height:100vh;min-height:100dvh;box-sizing:border-box;padding-bottom:calc(24px + env(safe-area-inset-bottom));gap:16px">
    <div style="display:flex;align-items:center;gap:12px"><button type="button" class="round" data-a="obBack" aria-label="Zpět" style="background:var(--card);${!o.single && o.step === 0 ? 'visibility:hidden' : ''}">${ic(o.single ? 'close' : 'back')}</button><div style="flex:1;display:flex;gap:5px">${bars}</div>${o.single ? '' : `<button type="button" class="link" data-a="obLater" style="color:var(--muted)">Později</button>`}</div>
    <div>${o.single ? '' : `<div style="font:800 12.5px Manrope,sans-serif;color:var(--accentT);letter-spacing:.02em">KROK ${o.step + 1} Z ${OB_STEPS.length}</div>`}<h1 style="margin-top:6px;font-size:26px;line-height:1.12">${t}</h1><p class="muted" style="margin-top:8px;font-size:14.5px;line-height:1.45">${sub}</p></div>
    ${obBody(k, o.d)}
@@ -70,14 +70,14 @@ function obRead(){
 }
 async function obSave(){
   const d = S.ob.d;
-  await API.upd('users', S.auth.uid, {home:d.home, work:d.work, useLoc:d.useLoc, radius:d.radius, interests:d.interests, priority:d.priority, household:d.household, kids:d.household === 'family' ? d.kids : [],
+  await API.upd('users', S.auth.uid, {home:d.home, work:d.work, homeLL:d.homeLL || null, workLL:d.workLL || null, useLoc:d.useLoc, radius:d.radius, interests:d.interests, priority:d.priority, household:d.household, kids:d.household === 'family' ? d.kids : [],
     car:d.car.has ? {name:d.car.name || 'Moje auto', stk:d.car.stk, tyres:d.car.tyres} : null, pet:d.pet, routines:d.routines, birthday:d.birthday, people:d.people, notify:d.notify, quiet:d.quiet, onboarded:true});
 }
 function obSummary(){
   const R = reminders().slice(0, 4), d = S.ob.d;
   const n = myOffers().length;
   const tags = [d.home ? `${d.home} + ${d.radius} km` : '', d.interests.length ? `${d.interests.length} zájmů` : '', {single:'Sám/sama', pair:'Pár', family:'Rodina'}[d.household] || '', d.car.has ? 'Auto' : '', d.pet || '', d.people.length ? `${d.people.length} blízcí` : ''].filter(Boolean);
-  $('#view').innerHTML = `<div class="view" style="min-height:100vh;box-sizing:border-box;gap:14px;padding-bottom:calc(24px + env(safe-area-inset-bottom))">
+  $('#view').innerHTML = `<div class="view" style="min-height:100vh;min-height:100dvh;box-sizing:border-box;gap:14px;padding-bottom:calc(24px + env(safe-area-inset-bottom))">
    <div style="width:64px;height:64px;border-radius:50%;background:var(--okSoft);color:var(--ok);display:flex;align-items:center;justify-content:center;margin-top:12px">${ic('check', 32)}</div>
    ${S.ob.bonus ? `<div class="wl-bonus" style="align-self:flex-start">${ic('gift', 15)} Připsali jsme vám <b>+100 bodů</b></div>` : ''}<div><h1 style="font-size:28px">Hotovo, ${esc(first(S.me.name))}</h1><p class="muted" style="margin-top:8px;font-size:14.5px">Tohle pro vás teď hlídám:</p></div>
    ${obCard((R.length ? R.map(r => obRow(r.ic, esc(r.t), r.s)).join(sep) + sep : '') + obRow('tag', `${n} ${n === 1 ? 'nabídka' : n < 5 ? 'nabídky' : 'nabídek'} pro vás`, d.interests.length ? 'Seřazené podle vašich zájmů' : 'Vyberte zájmy pro lepší výběr') + (d.household === 'family' ? sep + obRow('users', 'Akce pro rodiny s dětmi', 'Ukážu je na úvodní obrazovce') : ''))}
