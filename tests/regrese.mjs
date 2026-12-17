@@ -60,7 +60,11 @@ await check('Profil: našeptávač druhů podniků (kad → Kadeřnictví, bar �
 await check('Profil: STK a narozeniny blízkých přes kalendář, připomínky fungují', async () => { await E(() => obStart('home', true)); await W(300); await E(() => { S.ob.d.car.has = true; obRender(); }); await W(200); const t = 'month'; const dd0 = new Date(Date.now() + 20 * 864e5); await pickDate('stk', dd0.getFullYear(), dd0.getMonth() + 1); await C('[data-a=obNext]'); await W(400);
   await E(() => obStart('dates', true)); await W(300); const t2 = 'date'; const dd = new Date(Date.now() + 5 * 864e5);
   await p.fill('#obPn', 'Mamka'); await pickDate('pd', 1960, dd.getMonth() + 1, dd.getDate()); const keptName = await p.$eval('#obPn', e => e.value); if (keptName !== 'Mamka') return 'jméno se ztratilo'; await C('[data-a=obPadd]'); await C('[data-a=obNext]'); await W(500);
-  const R = await E(() => reminders().map(r => r.k)); return t === 'month' && t2 === 'date' && R.includes('stk') && R.includes('person') || `${t} ${t2} ${R}`; });
+  const R = await E(() => reminders().map(r => r.k)); if (!(t === 'month' && t2 === 'date' && R.includes('stk') && R.includes('person'))) return `${t} ${t2} ${R}`;
+  await E(() => obStart('dates', true)); await W(300); const nm = await E(() => { const t = new Date(Date.now() + 4 * 864e5); return Object.keys(SVATKY).find(k => SVATKY[k][0] === t.getMonth() + 1 && SVATKY[k][1] === t.getDate()); });
+  await p.fill('#obPn', nm); await C('[data-a=obRel][data-id=Teta]'); const kept = await p.$eval('#obPn', e => e.value); await C('[data-a=obNext]'); await W(500);
+  const pp = await E(() => S.me.people); const last = pp[pp.length - 1]; const sv = await E(() => reminders().some(r => /svátek/.test(r.t)));
+  return kept === nm && last.name === nm && last.rel === 'Teta' && Array.isArray(last.nd) && sv || JSON.stringify(last) + ' sv ' + sv; });
 await check('Profil: preference podle oblastí (ubytování, auto) + připomínka servisu', async () => { await E(() => { S.me.interests = ['Ubytování a wellness', 'Jídlo a káva', 'Auto a servis']; obStart('prefs', true); }); await W(400);
   const secs = await E(() => document.body.innerText); await C('[data-a=obPref][data-id="stay|Typ ubytování|Wellness hotel"]'); await C('[data-a=obPref][data-id="stay|Typ ubytování|All inclusive"]');
   await C('[data-a=obPref][data-id="stay|Rozpočet na noc|Do 1 500 Kč"]'); await C('[data-a=obPref][data-id="stay|Rozpočet na noc|3 000–6 000 Kč"]'); await C('[data-a=obPref][data-id="car|Přezouvání|Mám pneuhotel"]'); await C('[data-a=obNext]'); await W(500);

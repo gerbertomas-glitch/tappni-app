@@ -830,3 +830,12 @@ button.obdate{width:100%;text-align:left;font-family:inherit;cursor:pointer}
 .wh::-webkit-scrollbar{display:none}
 .wi{height:40px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font:700 19px inherit;font-family:inherit;color:var(--text)}
 .wsel{position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:var(--soft);border:1px solid var(--accent);pointer-events:none;z-index:-1}
+/* řádky s výběrem data (STK, servis, narozeniny) */
+.obrows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+.obpick{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 12px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.obpick+.obpick{border-top:1px solid var(--line)}
+.obpick-i{width:32px;height:32px;flex:none;border-radius:10px;background:var(--soft);color:var(--accentT);display:grid;place-items:center}
+.obpick-t{flex:1;min-width:0;font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obpick b{font-size:14.5px;white-space:nowrap}.obpick b.muted{color:var(--muted);font-weight:600}
+.obpick .ic:last-child{color:var(--muted);flex:none}
+.obnew{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
