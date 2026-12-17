@@ -649,3 +649,6 @@ input:autofill{background:transparent!important}
 .evc-why{display:inline-flex;align-items:center;gap:5px;margin-top:3px;padding:4px 9px;border-radius:9px;background:rgba(76,125,255,.16);color:var(--accentT);font:800 11px var(--f);align-self:flex-start}
 .evc-tag{font:700 11px var(--f);color:var(--muted);margin-top:3px}
 .evs-ph{position:relative}
+.listrow.whint{background:transparent;border-style:dashed;border-color:#33416A}
+.listrow.whint .ico{opacity:.85}
+.wset{flex:none;padding:6px 11px;border-radius:10px;background:var(--soft);color:var(--accentT);font:800 12px var(--f)}
