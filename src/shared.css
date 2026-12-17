@@ -220,3 +220,23 @@ select.input option{background:var(--card);color:var(--text)}
 .choice:active{transform:scale(.97)}
 .choice .ph{width:100%;height:96px;border-radius:0}
 @media (prefers-reduced-motion:reduce){.pop,.fup,.bnc{animation:none;opacity:1}.lcard::after,.stage .ringfx,.bub>span.fl{animation:none}.lcard .st i b{animation:none;transform:scale(1)}}
+/* ---- jako aplikace: celá obrazovka bez rolování ---- */
+html,body{overscroll-behavior:none}
+.app{min-height:100vh;min-height:100dvh}
+.auth{padding-left:20px;padding-right:20px}
+.stage{height:clamp(150px,28dvh,290px);flex:none}
+.stage .lcard{margin:0 34px}
+.stage .ringfx{width:clamp(130px,19dvh,170px);height:clamp(130px,19dvh,170px);left:50%;top:50%;margin:calc(clamp(130px,19dvh,170px) / -2) 0 0 calc(clamp(130px,19dvh,170px) / -2)}
+.lcard{width:210px;padding:13px;gap:9px;transform-origin:center}
+.lcard .st{gap:6px}.lcard .st i{width:24px;height:24px}
+.shop{width:clamp(96px,14dvh,124px);height:clamp(96px,14dvh,124px);border-radius:32px}
+.bub{padding:6px 10px;font-size:12px;border-radius:12px;z-index:2}
+.ih{font-size:clamp(21px,2.9dvh,25px);line-height:1.12}
+.isub{margin-top:6px;font-size:13px;line-height:1.4;color:var(--muted);font-weight:600}
+.fgrid{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left}
+.ftile{display:grid;grid-template-columns:34px 1fr;column-gap:9px;row-gap:1px;align-items:center;padding:9px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.ftile>span:first-child{grid-row:span 2}
+.ftile b{font-size:13px;line-height:1.2}
+.ftile>span:last-child{font:600 11px/1.3 var(--f);color:var(--muted)}
+.icta{margin-top:auto;width:100%;padding-top:4px}
+@media (max-height:700px){.ftile>span:last-child{display:none}.ftile{padding:8px}.isub{display:none}}

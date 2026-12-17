@@ -40,42 +40,49 @@ const steps = i => `<div class="steps">${[0, 1].map(k => `<i class="${k <= i ? '
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
   const reg = authMode === 'reg', biz = authType === 'biz', keep = id => esc(S.af?.[id] || '');
-  const wrap = (body, gap = 14, c = false) => `<div class="auth${c ? ' ctr' : ''}" style="justify-content:flex-start;gap:${gap}px;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));min-height:100vh;box-sizing:border-box">${body}</div>`;
+  const wrap = (body, gap = 14, c = false) => `<div class="auth${c ? ' ctr' : ''}" style="justify-content:flex-start;gap:${gap}px;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;box-sizing:border-box">${body}</div>`;
   if (authMode === 'welcome'){
     const ch = (type, i, col, img, t, d, dl) => `<button class="choice pop" data-a="intro" data-id="${type}" style="animation-delay:${dl}s">${photo(img, 'store')}<span style="margin-top:-30px;position:relative">${icoBox(i, col, 48, 16, 22).replace('background:', 'box-shadow:0 0 0 4px var(--card);background:var(--card2);background-image:linear-gradient(' + tint(col, 22) + ',' + tint(col, 22) + ');')}</span><b style="font-size:16px">${t}</b><span class="small muted" style="padding:0 10px;line-height:1.35">${d}</span></button>`;
-    $('#view').innerHTML = wrap(`<div class="bnc" style="margin-top:10px">${keyLogo(64)}</div>
+    $('#view').innerHTML = wrap(`<div class="bnc" style="margin-top:auto">${keyLogo(64)}</div>
      <b class="fup" style="font-size:22px;animation-delay:.15s">tapps</b>
      <h1 class="fup" style="font-size:28px;line-height:1.1;animation-delay:.25s">Věrnostní klub<br>a nabídky na míru.<br><span style="color:var(--gold)">Pro vás i váš podnik.</span></h1>
      <p class="muted fup" style="font-size:14.5px;font-weight:600;animation-delay:.35s">Kdo jste?</p>
-     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%">${ch('user', 'user', '#4C7DFF', 'coffee', 'Jsem zákazník', 'Jedna karta do všech klubů a akce na míru', .45)}${ch('biz', 'store', '#3DDC97', 'bistro', 'Mám podnik', 'Vlastní věrnostní klub a noví zákazníci', .6)}</div>
+     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%">${ch('user', 'user', '#4C7DFF', 'bags', 'Jsem zákazník', 'Věrnostní kluby a VIP nabídky v jedné kartě', .45)}${ch('biz', 'store', '#3DDC97', 'bistro', 'Mám podnik', 'Vlastní věrnostní klub a noví zákazníci', .6)}</div>
      <div class="fup" style="margin-top:auto;width:100%;animation-delay:.8s"><button class="btn full" data-a="am" data-id="login" style="min-height:54px;background:transparent;border:1.5px solid var(--line)">Už mám účet – přihlásit se</button></div>`, 14, true);
     return;
   }
   if (authMode === 'introU' || authMode === 'introB'){
     const u = authMode === 'introU';
-    const B = (i, col, t, d, dl) => `<div class="benefit pop" style="animation-delay:${dl}s">${icoBox(i, col)}<span style="min-width:0"><b style="display:block;font-size:15px">${t}</b><span class="small muted" style="line-height:1.35">${d}</span></span></div>`;
+    const T = (i, col, t, d, dl) => `<div class="ftile pop" style="animation-delay:${dl}s">${icoBox(i, col, 34, 11, 17)}<b>${t}</b><span>${d}</span></div>`;
     const bub = (html, pos, dl, fd = 0) => `<span class="bub pop" style="${pos};animation-delay:${dl}s"><span class="fl" style="animation-delay:${fd}s">${html}</span></span>`;
+    const rings = col => `<span class="ringfx" style="border-color:${tint(col, 45)}"></span><span class="ringfx" style="border-color:${tint(col, 30)};animation-delay:1.2s"></span>`;
     const stage = u
-      ? `<div class="stage"><div class="lcard bnc" style="animation-delay:.1s"><div class="between">${wordmark(24)}<span class="pill" style="background:var(--gold);color:#1A1400;padding:4px 9px">ČLEN</span></div>
-          <span class="small muted" style="font-weight:700">Kavárna Na Rohu · 10. káva zdarma</span>
-          <div class="st">${Array.from({length:10}, (_, k) => `<i>${k < 7 ? `<b style="animation-delay:${(.55 + k * .12).toFixed(2)}s">${ic('check', 14)}</b>` : ''}</i>`).join('')}</div></div>
-         ${bub(`<span style="color:#E5484D">−40 %</span> poslední svíčková`, 'left:0;top:14px', 1.45)}
-         ${bub(`${ic('gift', 15)}Odměna čeká`, 'right:-6px;top:118px;color:var(--gold)', 1.7, .8)}
-         ${bub(`⚡ Jen dnes do 15:00`, 'left:6px;bottom:20px;color:var(--gold)', 1.95, 1.6)}
-         ${bub(`${ic('bolt', 15)}Fixace končí za 62 dní`, 'right:0;bottom:2px', 2.2, .4)}</div>`
-      : `<div class="stage"><span class="ringfx" style="border-color:rgba(61,220,151,.45)"></span><span class="ringfx" style="border-color:rgba(61,220,151,.3);animation-delay:1.2s"></span>
-         <div class="shop bnc" style="animation-delay:.1s">${ic('store', 64)}</div>
-         ${bub(`${ic('users', 15)}<b data-count="38" style="color:var(--ok)">+0</b> nových zákazníků`, 'left:0;top:10px', .7)}
-         ${bub(`${ic('star', 15)}<b data-count="148" style="color:var(--gold)">0</b> členů klubu`, 'right:0;top:58px', 1.0, .8)}
-         ${bub(`⚡ Svíčková vyprodána`, 'left:0;bottom:30px;color:var(--gold)', 1.3, 1.6)}
-         ${bub(`${ic('send', 15)}Akce poslána 244 lidem`, 'right:4px;bottom:0', 1.6, .4)}</div>`;
+      ? `<div class="stage">${rings('#4C7DFF')}<div class="lcard bnc" style="animation-delay:.1s"><div class="between">${wordmark(22)}<span class="pill" style="background:var(--gold);color:#1A1400;padding:3px 8px;font-size:11px">VIP ČLEN</span></div>
+          <span style="font:700 11.5px var(--f);color:var(--muted)">Kavárna Na Rohu · 10. káva zdarma</span>
+          <div class="st">${Array.from({length:10}, (_, k) => `<i>${k < 7 ? `<b style="animation-delay:${(.55 + k * .12).toFixed(2)}s">${ic('check', 12)}</b>` : ''}</i>`).join('')}</div></div>
+         ${bub(`<span style="color:#E5484D">−40 %</span> jen pro členy`, 'left:0;top:0', 1.45)}
+         ${bub(`${ic('gift', 14)}Mamka: narozeniny za 10 dní`, 'right:0;top:12%;color:var(--pink)', 1.7, .8)}
+         ${bub(`⚡ Akce v okolí dnes`, 'left:0;bottom:10%;color:var(--gold)', 1.95, 1.6)}
+         ${bub(`${ic('bolt', 14)}Končí smlouva za 62 dní`, 'right:0;bottom:0', 2.2, .4)}</div>`
+      : `<div class="stage">${rings('#3DDC97')}
+         <div class="shop bnc" style="animation-delay:.1s">${ic('store', 56)}</div>
+         ${bub(`${ic('heart', 14)}<b data-count="212" style="color:var(--pink)">0</b> fanoušků`, 'left:0;top:4%', .7)}
+         ${bub(`${ic('star', 14)}<b data-count="148" style="color:var(--gold)">0</b> členů klubu`, 'right:0;top:26%', 1.0, .8)}
+         ${bub(`${ic('chart', 14)}<b data-count="38" style="color:var(--ok)">+0</b> nových za měsíc`, 'left:0;bottom:22%', 1.3, 1.6)}
+         ${bub(`${ic('send', 14)}Akce poslána 1 240 lidem v okolí`, 'right:0;bottom:-2%', 1.6, .4)}</div>`;
+    const d0 = u ? 2.3 : 1.8;
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn('welcome')}<b class="fup" style="font-size:16px;color:var(--muted)">${u ? 'Pro zákazníky' : 'Pro podniky'}</b></div>
      ${stage}
-     <h1 class="fup" style="font-size:26px;line-height:1.12;animation-delay:${u ? 2.3 : 1.8}s">${u ? 'Sbírejte odměny všude,<br><span style="color:var(--gold)">kam rádi chodíte</span>' : 'Váš vlastní věrnostní klub<br><span style="color:var(--ok)">bez papírků a bez aplikace</span>'}</h1>
-     <div class="blist">${u
-       ? B('star', '#F2C14E', 'Jedna karta do všech klubů', 'Razítka a odměny v kavárně, u kadeřníka i v servisu', 2.5) + B('tag', '#E5484D', 'Nabídky na míru z okolí', 'Jen to, co vás zajímá – i bleskové akce na dnešek', 2.7) + B('wallet', '#4C7DFF', 'Pohlídá termíny a platby', 'STK, smlouvy, narozeniny blízkých – ozve se včas', 2.9)
-       : B('star', '#F2C14E', 'Věrnostní klub za pár minut', 'Razítka a odměny načtete u pokladny přes QR nebo NFC', 2.0) + B('users', '#4C7DFF', 'Oslovte přesně své lidi', 'Členy klubu, stálé hosty i lidi v okolí se zájmem o váš obor', 2.2) + B('bolt', '#E5484D', 'Bleskové i pravidelné akce', 'Zbylo jídlo nebo zboží? Akce na dnešek během minuty', 2.4)}</div>
-     <div class="fup" style="margin-top:auto;width:100%;animation-delay:${u ? 3.1 : 2.6}s"><button class="btn primary full" style="min-height:56px;font-size:16.5px" data-a="regas" data-id="${u ? 'user' : 'biz'}">${u ? 'Chci kartu zdarma' : 'Chci svůj věrnostní klub'} ${ic('chev', 17)}</button><span class="small muted" style="display:block;margin-top:8px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div>`, 12, true);
+     <div class="fup" style="animation-delay:${d0}s"><h1 class="ih">${u ? 'Vaše věrnostní kluby<br><span style="color:var(--gold)">a VIP nabídky v jedné aplikaci</span>' : 'Vaši věrní zákazníci<br><span style="color:var(--ok)">i celé okolí na jednom místě</span>'}</h1>
+      <p class="isub">${u ? 'Podniky, které máte rádi, vám posílají nabídky jen pro členy. A objevíte i nové akce kolem sebe.' : 'Posílejte nabídky svým fanouškům a členům klubu – nebo oslovte nové lidi ve vašem okolí.'}</p></div>
+     <div class="fgrid">${u
+       ? T('star', '#F2C14E', 'Věrnostní kluby', 'Razítka a odměny všech podniků v jedné kartě', d0 + .2) + T('tag', '#E5484D', 'VIP nabídky', 'Jen pro členy a fanoušky podniku', d0 + .3)
+         + T('pin', '#4C7DFF', 'Akce v okolí', 'Bleskové slevy na dnešek i mimo vaše oblíbené', d0 + .4) + T('gift', '#FF7EA8', 'Narozeniny blízkých', 'Připomene mamku i tátu a poradí dárek', d0 + .5)
+         + T('doc', '#F2C14E', 'Hlídá smlouvy', 'Konec fixace, pojištění, STK – ozve se včas', d0 + .6) + T('cal', '#3DDC97', 'Rezervace', 'Stůl, termín i jídlo s sebou jedním klikem', d0 + .7)
+       : T('star', '#F2C14E', 'Věrnostní klub', 'Razítka a odměny přes QR nebo NFC, bez papírků', d0 + .2) + T('heart', '#FF7EA8', 'Nabídky pro fanoušky', 'Cíleně těm, kdo vás mají v oblíbených', d0 + .3)
+         + T('pin', '#4C7DFF', 'Celé okolí', 'Oslovte nové lidi ve vaší lokalitě', d0 + .4) + T('bolt', '#E5484D', 'Bleskové akce', 'Zbylo jídlo nebo zboží? Prodejte ho ještě dnes', d0 + .5)
+         + T('chart', '#3DDC97', 'Statistiky', 'Návštěvy, noví a vracející se zákazníci, úspěšnost akcí', d0 + .6) + T('cal', '#4C7DFF', 'Rezervace', 'Stoly, termíny, objednávky a poukazy', d0 + .7)}</div>
+     <div class="fup icta" style="animation-delay:${d0 + .9}s"><button class="btn primary full" style="min-height:54px;font-size:16.5px" data-a="regas" data-id="${u ? 'user' : 'biz'}">${u ? 'Chci kartu zdarma' : 'Chci svůj věrnostní klub'} ${ic('chev', 17)}</button><span class="small muted" style="display:block;margin-top:6px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div>`, 10, true);
     document.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count, plus = el.textContent.startsWith('+'), dl = parseFloat(el.closest('.bub').style.animationDelay) * 1000 || 0; setTimeout(() => { const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1100), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = (plus ? '+' : '') + v; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, dl); });
     return;
   }
