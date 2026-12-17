@@ -53,7 +53,27 @@ const toISO = v => { v = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(
 const fmtDate = (v, year = true) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[3]}. ${+m[2]}.${year && m[1] !== '2000' ? ' ' + m[1] : ''}` : (v || ''); };
 const fmtMonth = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})$/); return m ? `${+m[2]}/${m[1]}` : (v || ''); };
 const ageOf = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m || m[1] === '2000') return null; const t = new Date(), b = new Date(+m[1], +m[2] - 1, +m[3]); let a = t.getFullYear() - b.getFullYear(); if (t < new Date(t.getFullYear(), b.getMonth(), b.getDate())) a--; return a; };
-const obDate = (id, v, extra = '') => `<label class="obdate">${ic('cal', 18)}<input id="${id}" type="date" value="${esc(v || '')}" max="${new Date().toISOString().slice(0, 10)}" min="1920-01-01" ${extra}><span>${v ? fmtDate(v) : 'Vyberte datum'}</span>${ic('chev', 15)}</label>`;
+const obDateBtn = (f, v, mode, empty, pre = '') => `<button type="button" class="obdate" data-a="obDatePick" data-id="${f}">${ic(f === 'svc' ? 'wrench' : 'cal', 18)}<span>${v ? pre + (mode === 'month' ? fmtMonth(v) : fmtDate(v)) : empty}</span>${ic('chev', 15)}</button>`;
+const MONTHS = ['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const DP = {birthday:['date', 1920, 0, 'Datum narození'], pd:['date', 1920, 0, 'Datum narození'], stk:['month', 0, 6, 'Platnost STK'], svc:['month', -6, 0, 'Poslední servis']};
+const dpGet = (d, f) => f === 'birthday' ? d.birthday : f === 'pd' ? d.newPd : f === 'stk' ? toYM(d.car.stk) : d.car.svc;
+function obDatePicker(f){
+  const d = S.ob.d, [mode, y0, y1, title] = DP[f], Y = new Date().getFullYear(), from = y0 > 1000 ? y0 : Y + y0, to = Y + y1;
+  const v = dpGet(d, f) || '', m = v.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/) || [];
+  const years = []; for (let y = to; y >= from; y--) years.push([String(y), String(y)]); if (f === 'pd') years.unshift(['2000', 'neuvádím']);
+  const def = {d:+(m[3] || 1), m:+(m[2] || new Date().getMonth() + 1), y:m[1] || (f === 'birthday' ? '1990' : f === 'pd' ? '2000' : String(Y))};
+  const col = (k, items, sel) => `<div class="wh" data-w="${k}" data-sel="${Math.max(0, items.findIndex(x => x[0] === String(sel)))}">${items.map(x => `<div class="wi" data-v="${x[0]}">${x[1]}</div>`).join('')}</div>`;
+  const days = Array.from({length:31}, (_, i) => [String(i + 1), String(i + 1) + '.']), mons = MONTHS.map((n, i) => [String(i + 1), n]);
+  openSheet(`${sheetHead(title, 'Otočte kolečky a potvrďte')}
+   <div class="wheels">${mode === 'date' ? col('d', days, def.d) : ''}${col('m', mons, def.m)}${col('y', years, def.y)}<i class="wsel"></i></div>
+   <button type="button" class="btn primary full" data-a="obDateOk" data-id="${f}">${ic('check', 18)}Potvrdit</button>`);
+  requestAnimationFrame(() => document.querySelectorAll('.wh').forEach(c => { c.scrollTop = +c.dataset.sel * 40; }));
+}
+function obDateRead(f){
+  const g = k => { const c = document.querySelector(`.wh[data-w="${k}"]`); if (!c) return null; const it = c.querySelectorAll('.wi'); return it[Math.max(0, Math.min(it.length - 1, Math.round(c.scrollTop / 40)))].dataset.v; };
+  const y = g('y'), mo = String(g('m')).padStart(2, '0'); if (DP[f][0] === 'month') return `${y}-${mo}`;
+  const last = new Date(+y, +mo, 0).getDate(); return `${y}-${mo}-${String(Math.min(+g('d'), last)).padStart(2, '0')}`;
+}
 const GTYPE_CAT = {r:'Gastro', u:'Ubytování', o:'Obchody', m:'Nákupní centra'};
 function obCatList(q){ const n = norm(q.trim()); if (n.length < 2) return [];
   const have = new Set((S.ob?.d.likeCats || []).map(c => c.id));
@@ -70,7 +90,7 @@ function obBody(k, d){
       return obCard(obRow(p[2], p[1], n ? `Vybráno ${n}` : 'Klepněte, co platí') + p[4].map(([g, opts]) => `<div><span class="small muted" style="font-weight:800">${g}</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${opts.map(o => obOpt((v[g] || []).includes(o), o, 'obPref', p[0] + '|' + g + '|' + o, 'height:36px;padding:0 12px;font-size:13px')).join('')}</div></div>`).join('')); };
     return show.map(sec).join('') + (mine.length && rest.length && !S.ob.allPrefs ? `<button type="button" data-a="obPrefAll" class="btn ghost3d full">${ic('plus', 16)}Další oblasti (${rest.length})</button>` : '');
   }
-  if (k === 'about') return obCard(obRow('gift', 'Datum narození', d.birthday && ageOf(d.birthday) !== null ? `${ageOf(d.birthday)} let · přání a dárek k narozeninám` : 'Přání a dárek od podniků k narozeninám') + obDate('obBday', d.birthday))
+  if (k === 'about') return obCard(obRow('gift', 'Datum narození', d.birthday && ageOf(d.birthday) !== null ? `${ageOf(d.birthday)} let · přání a dárek k narozeninám` : 'Přání a dárek od podniků k narozeninám') + obDateBtn('birthday', d.birthday, 'date', 'Vyberte datum'))
     + obCard(`<b style="font-size:14.5px">Oslovení</b><div style="display:flex;gap:8px">${[['f','Paní'],['m','Pane'],['','Neuvádět']].map(([v, t]) => obOpt(d.gender === v, t, 'obGen', v, 'flex:1')).join('')}</div>`)
     + obCard(`<b style="font-size:14.5px">Momentálně</b><div style="display:flex;flex-wrap:wrap;gap:8px">${OB_LIFE.map(([v, t]) => obOpt(d.life === v, t, 'obLife', v)).join('')}</div><span class="small muted">Studentské a seniorské slevy, akce pro rodiče na rodičovské.</span>`)
     + obCard(`<b style="font-size:14.5px">Stravování</b><div style="display:flex;flex-wrap:wrap;gap:8px">${OB_DIET.map(v => obOpt(d.diet.includes(v), v, 'obDiet', v)).join('')}</div>`)
@@ -84,11 +104,11 @@ function obBody(k, d){
   if (k === 'home') return `<div style="display:flex;gap:8px">${[['single','user','Sám/sama'],['pair','heart','Pár'],['family','home','Rodina']].map(([v, i, t]) => `<button type="button" data-a="obHh" data-id="${v}" style="flex:1;padding:12px 6px;border-radius:16px;border:${d.household === v ? '1.5px solid var(--accent);background:var(--soft)' : '1px solid var(--line);background:var(--card)'};display:flex;flex-direction:column;align-items:center;gap:6px;font:800 13px Manrope,sans-serif;color:var(--text)">${ic(i, 22)}${t}</button>`).join('')}</div>
     ${d.household === 'family' ? obCard(`<b style="font-size:14.5px">Věk dětí</b><div style="display:flex;flex-wrap:wrap;gap:8px">${['do 3 let','3–6 let','6–12 let','13+'].map(v => obOpt(d.kids.includes(v), v, 'obKid', v)).join('')}</div>`) : ''}
     ${obCard(`<b style="font-size:14.5px">Bydlím</b><div style="display:flex;flex-wrap:wrap;gap:8px">${[['flat','V bytě'],['house','V domě'],['garden','V domě se zahradou']].map(([v, t]) => obOpt(d.dwelling === v, t, 'obDw', v)).join('')}</div><span class="small muted">Úklid, zahrada a opravy ve správnou sezónu.</span>`)}
-    ${obCard(obRow('car', 'Mám auto', '', obSw(d.car.has, 'obCar')) + (d.car.has ? obIn('obCarN', 'Značka a model, např. Škoda Octavia', d.car.name) + `<div class="row">${`<label class="obdate" style="flex:1">${ic('cal', 18)}<input id="obCarS" type="month" value="${esc(toYM(d.car.stk))}"><span>${d.car.stk ? 'STK do ' + fmtMonth(toYM(d.car.stk)) : 'Platnost STK (měsíc a rok)'}</span>${ic('chev', 15)}</label>` + `<label class="obdate">${ic('wrench', 18)}<input id="obCarSvc" type="month" value="${esc(d.car.svc || '')}" max="${new Date().toISOString().slice(0, 7)}"><span>${d.car.svc ? 'Poslední servis ' + fmtMonth(d.car.svc) : 'Kdy byl poslední servis'}</span>${ic('chev', 15)}</label>`}</div><div style="display:flex;flex-wrap:wrap;gap:8px"><span class="small muted" style="align-self:center">Teď mám:</span>${['letní','zimní','celoroční'].map(v => obOpt(d.car.tyres === v, v + ' pneu', 'obTyre', v, 'height:34px')).join('')}</div>` : '')
+    ${obCard(obRow('car', 'Mám auto', '', obSw(d.car.has, 'obCar')) + (d.car.has ? obIn('obCarN', 'Značka a model, např. Škoda Octavia', d.car.name) + `<div class="row">${obDateBtn('stk', toYM(d.car.stk), 'month', 'Platnost STK (měsíc a rok)', 'STK do ') + obDateBtn('svc', d.car.svc, 'month', 'Kdy byl poslední servis', 'Poslední servis ')}</div><div style="display:flex;flex-wrap:wrap;gap:8px"><span class="small muted" style="align-self:center">Teď mám:</span>${['letní','zimní','celoroční'].map(v => obOpt(d.car.tyres === v, v + ' pneu', 'obTyre', v, 'height:34px')).join('')}</div>` : '')
       + sep + obRow('heart', 'Mám zvíře', '', obSw(!!d.pet, 'obPet')) + (d.pet ? `<div style="display:flex;gap:8px">${['Pes','Kočka','Jiné'].map(v => obOpt(d.pet === v, v, 'obPetK', v)).join('')}</div>` : ''))}`;
   if (k === 'routine') return obCard(ROUT.filter(r => r.cat !== 'Auto' || d.car.has).map((r, i) => `<div style="display:flex;align-items:center;gap:12px;${i ? 'border-top:1px solid var(--line);padding-top:10px' : ''}"><span style="width:38px;height:38px;flex:none;border-radius:12px;background:var(--soft);color:var(--accent);display:flex;align-items:center;justify-content:center">${ic(r.ic, 18)}</span><b style="flex:1;font-size:14px">${r.t}</b><select data-r="${r.id}" aria-label="${r.t}" style="height:36px;max-width:150px;padding:0 8px;border-radius:10px;border:0;font:800 12.5px Manrope,sans-serif;${(d.routines[r.id] || '0') !== '0' ? 'background:var(--soft);color:var(--accentT)' : 'background:var(--card2);color:var(--muted)'}">${r.opt.map(([v, l]) => `<option value="${v}" ${(d.routines[r.id] || '0') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')) + (d.car.has ? '' : '<span class="hint">Přezutí a STK se ukáží, když v předchozím kroku zapnete „Mám auto“.</span>');
   if (k === 'dates') return obCard(`<b style="font-size:14.5px">Blízcí</b>${d.people.map((p, i) => `<div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px"><span style="width:36px;height:36px;flex:none;border-radius:50%;background:var(--pinkSoft);color:var(--pink);display:flex;align-items:center;justify-content:center;font-weight:800">${esc((p.name || '?')[0])}</span><span style="flex:1;min-width:0"><b style="display:block;font-size:14px">${esc(p.name)}</b><span class="small muted">${esc(fmtDate(p.date, false))}${(p.likes || []).length ? ' · ' + esc(p.likes.join(', ')) : ''}</span></span><button type="button" class="round" data-a="obPdel" data-id="${i}" aria-label="Odebrat" style="width:34px;height:34px">${ic('close', 14)}</button></div>`).join('')}
-      <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px">${obIn('obPn', 'Jméno (např. Mamka)', '')}<div class="row">${`<label class="obdate" style="flex:1">${ic('cal', 18)}<input id="obPd" type="date" max="${new Date().toISOString().slice(0, 10)}" min="1920-01-01"><span>Datum narození</span>${ic('chev', 15)}</label>`}</div>${obIn('obPl', 'Co má rád(a) (kosmetika, květiny)', '')}<button type="button" data-a="obPadd" style="height:44px;border-radius:12px;border:1.5px dashed #3A4766;background:var(--card);font:800 14px Manrope,sans-serif;color:var(--accentT)">+ Přidat blízkého</button></div>`);
+      <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px">${obIn('obPn', 'Jméno (např. Mamka)', d.newPn || '')}<div class="row">${obDateBtn('pd', d.newPd, 'date', 'Datum narození (rok nepovinný)')}</div>${obIn('obPl', 'Co má rád(a) (kosmetika, květiny)', d.newPl || '')}<button type="button" data-a="obPadd" style="height:44px;border-radius:12px;border:1.5px dashed #3A4766;background:var(--card);font:800 14px Manrope,sans-serif;color:var(--accentT)">+ Přidat blízkého</button></div>`);
   if (k === 'notify') return [['reminders','Jen připomínky','Termíny, narozeniny, STK'],['best','Připomínky + nejlepší akce','Nejvýš 3 upozornění týdně'],['all','Všechno zajímavé','Denní tipy z okolí']].map(([v, t, s]) => `<button type="button" data-a="obNot" data-id="${v}" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;border:${d.notify === v ? '1.5px solid var(--accent);background:var(--soft)' : '1px solid var(--line);background:var(--card)'};text-align:left;font-family:Manrope,sans-serif"><span style="flex:1"><b style="display:block;font-size:15px;color:var(--text)">${t}</b><span class="small muted">${s}</span></span><span style="width:20px;height:20px;flex:none;border-radius:50%;box-sizing:border-box;border:${d.notify === v ? '6px solid var(--accent)' : '2px solid #3A4766'}"></span></button>`).join('')
     + obCard(obRow('bell', 'Tichý režim', '22:00–8:00 bez upozornění', obSw(d.quiet, 'obQuiet')));
 }
@@ -103,7 +123,7 @@ function obRender(){
    ${obBody(k, o.d)}
    <div style="display:flex;gap:10px;padding:12px 14px;border-radius:14px;background:var(--soft);color:var(--accentT);font-weight:600;font-size:13px;line-height:1.4">${ic('spark', 18)}<span>${OB_WHY[k]}</span></div>
    <div style="margin-top:auto;padding-top:6px"><button type="button" class="btn primary full" data-a="obNext">${o.single ? 'Uložit' : o.step === OB_STEPS.length - 1 ? 'Dokončit a získat +100 bodů' : 'Pokračovat'}</button>${o.single ? '' : `<button type="button" class="link" data-a="obSkip" style="display:block;margin:14px auto 0;color:var(--muted)">Tento krok přeskočit</button>`}</div></div>`;
-  window.scrollTo(0, 0);
+  const keepY = S.ob._ls === S.ob.step + (S.ob.done ? 100 : 0) ? S.ob._y || 0 : 0; window.scrollTo(0, keepY); S.ob._ls = S.ob.step + (S.ob.done ? 100 : 0);
 }
 function obRead(){
   const d = S.ob?.d; if (!d) return; const v = id => $('#' + id)?.value;
@@ -112,6 +132,7 @@ function obRead(){
   if ($('#obBday')) d.birthday = v('obBday').trim();
   if ($('#obCarS')) d.car.stk = v('obCarS');
   if ($('#obCarSvc')) d.car.svc = v('obCarSvc');
+  if ($('#obPn')) d.newPn = v('obPn'); if ($('#obPl')) d.newPl = v('obPl');
   document.querySelectorAll('select[data-r]').forEach(s => d.routines[s.dataset.r] = s.value);
 }
 async function obSave(){
@@ -130,10 +151,10 @@ function obSummary(){
    ${obCard((R.length ? R.map(r => obRow(r.ic, esc(r.t), r.s)).join(sep) + sep : '') + obRow('tag', `${n} ${n === 1 ? 'nabídka' : n < 5 ? 'nabídky' : 'nabídek'} pro vás`, d.interests.length ? 'Seřazené podle vašich zájmů' : 'Vyberte zájmy pro lepší výběr') + (d.household === 'family' ? sep + obRow('users', 'Akce pro rodiny s dětmi', 'Ukážu je na úvodní obrazovce') : ''))}
    ${tags.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${tags.map(t => `<span style="padding:7px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:12.5px">${esc(t)}</span>`).join('')}</div>` : ''}
    <div style="margin-top:auto"><button type="button" class="btn primary full" data-a="obFinish">Ukázat moje akce ${ic('chev', 16)}</button></div></div>`;
-  window.scrollTo(0, 0);
+  const keepY = S.ob._ls === S.ob.step + (S.ob.done ? 100 : 0) ? S.ob._y || 0 : 0; window.scrollTo(0, keepY); S.ob._ls = S.ob.step + (S.ob.done ? 100 : 0);
 }
 async function obAction(a, id){
-  const o = S.ob, d = o.d; obRead();
+  const o = S.ob, d = o.d; o._y = window.scrollY; obRead();
   switch (a){
     case 'obLoc': d.useLoc = !d.useLoc; break;
     case 'obRad': d.radius = +id; break;
@@ -154,12 +175,14 @@ async function obAction(a, id){
     case 'obCatAdd': { const c = GCATS.find(x => x[0] === id); if (c && !d.likeCats.some(x => x.id === id)) d.likeCats.push({id:c[0], name:c[1], t:c[2]}); break; }
     case 'obPref': { const [sk, g, val] = id.split('|'), def = PREFS.find(p => p[0] === sk), grp = def[4].find(x => x[0] === g), single = grp[2] === 1;
       const v = d.prefs[sk] = d.prefs[sk] || {}; const L = v[g] = v[g] || []; if (L.includes(val)) L.splice(L.indexOf(val), 1); else { if (single) L.length = 0; L.push(val); } if (!L.length) delete v[g]; if (!Object.keys(v).length) delete d.prefs[sk]; break; }
+    case 'obDatePick': obDatePicker(id); return;
+    case 'obDateOk': { const v = obDateRead(id); if (id === 'birthday') d.birthday = v; else if (id === 'pd') d.newPd = v; else if (id === 'stk') d.car.stk = v; else d.car.svc = v; closeSheet(); break; }
     case 'obPrefAll': o.allPrefs = true; break;
     case 'obCatDel': d.likeCats = d.likeCats.filter(x => x.id !== id); break;
     case 'obNot': d.notify = id; break;
     case 'obPdel': d.people.splice(+id, 1); break;
-    case 'obPadd': { const n = $('#obPn').value.trim(), dt = $('#obPd').value.trim(); if (!n || !dt){ toast('Vyplňte jméno a datum narozenin', 'close'); return; }
-      d.people.push({name:n, date:toISO(dt), likes:$('#obPl').value.split(',').map(x => x.trim()).filter(Boolean)}); break; }
+    case 'obPadd': { const n = $('#obPn').value.trim(), dt = d.newPd || ''; if (!n || !dt){ toast('Vyplňte jméno a datum narozenin', 'close'); return; }
+      d.people.push({name:n, date:toISO(dt), likes:$('#obPl').value.split(',').map(x => x.trim()).filter(Boolean)}); d.newPd = ''; d.newPn = ''; d.newPl = ''; break; }
     case 'obBack': if (o.single){ S.ob = null; draw(); return; } o.step = Math.max(0, o.step - 1); break;
     case 'obSkip': if (o.step < OB_STEPS.length - 1) o.step++; else { await obSave(); o.done = true; } break;
     case 'obNext':
