@@ -241,7 +241,7 @@ html,body{overscroll-behavior:none}
 .icta{margin-top:auto;width:100%;padding-top:4px}
 @media (max-height:700px){.ftile>span:last-child{display:none}.ftile{padding:8px}.isub{display:none}}
 /* ---- plastické „mačkací“ prvky ---- */
-.key3d{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;background:linear-gradient(160deg,#6A8BFF 0%,#3B5BEA 45%,#2A3FB8 100%);box-shadow:0 var(--e,4px) 0 #101A4A,0 calc(var(--e,4px) * 3) calc(var(--e,4px) * 4) rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -4px 10px rgba(10,20,80,.35);overflow:visible}
+.key3d{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;background:linear-gradient(165deg,#3A4E9E 0%,#22306A 40%,#141D45 80%,#0C1330 100%);box-shadow:0 var(--e,4px) 0 #050816,0 calc(var(--e,4px) * 3) calc(var(--e,4px) * 4) rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -4px 10px rgba(10,20,80,.35);overflow:visible}
 .key3d::before{content:"";position:absolute;left:10%;right:10%;top:5%;height:38%;border-radius:40% 40% 30% 30%;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));pointer-events:none}
 .ikey{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:17px;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 50%,color-mix(in srgb,var(--c) 75%,#000));box-shadow:0 5px 0 color-mix(in srgb,var(--c) 45%,#000),0 12px 18px -6px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.4),0 0 0 4px var(--card)}
 .ikey::before{content:"";position:absolute;left:12%;right:12%;top:6%;height:36%;border-radius:12px 12px 8px 8px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0))}
