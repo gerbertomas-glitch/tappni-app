@@ -13,7 +13,7 @@ const ago = t => { const m = Math.round((now() - t) / 6e4); return m < 1 ? 'prá
 const fmtD = t => { const d = new Date(t); return `${DN[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`; };
 const err = e => { console.error(e); S.lastErr = (e.code || '') + ' ' + (e.message || e); toast('Chyba: ' + (e.code === 'timeout' ? e.message : (e.code || e.message || e)), 'close'); if (!S.me || !Object.keys(S.places).length) draw(); };
 const stars = r => `<span class="stars">${'★'.repeat(Math.round(r || 0))}</span>`;
-const STAT = {new:['Čeká na potvrzení','wait'], ok:['Potvrzeno','ok'], prep:['Připravuje se','plus'], done:['Hotovo','ok'], deny:['Zamítnuto',''], pending:['Čeká na potvrzení','wait'], cancel:['Zrušeno','']};
+const STAT = {new:['Čeká na potvrzení','wait'], ok:['Potvrzeno','ok'], prep:['Připravuje se','plus'], done:['Hotovo','ok'], deny:['Zamítnuto',''], pending:['Čeká na potvrzení','wait'], cancel:['Zrušeno zákazníkem','']};
 
 /* ---------- přihlášení ---------- */
 let authMode = 'welcome', authType = 'user';
@@ -650,9 +650,9 @@ const INQ_Q = {'Pojištění auta':[['Auto','Značka a model, např. Škoda Octa
  'Životní pojištění':[['Pro koho','Já, partner, děti']],'Energie':[['Co','Elektřina / plyn / obojí'],['Konec fixace','Např. 3/2027'],['Měsíční záloha','Kč']],'Hypotéka a úvěr':[['Typ','Nová / refinancování / úvěr'],['Částka','Kč'],['Konec fixace','Nepovinné']],
  'Oslava a catering':[['Kdy','Datum'],['Počet lidí','Např. 20'],['Rozpočet','Kč na osobu']],'Řemeslník a opravy':[['Co je potřeba','Např. výměna baterie v koupelně'],['Kdy','Co nejdřív / termín']],'Úklid a služby':[['Co a jak často','Např. úklid 1× týdně']],'Něco jiného':[]};
 const ISTAT = {new:['Odesláno','wait'], offers:['Nabídky','ok'], done:['Vyřízeno','ok'], cancel:['Zrušeno','']};
-const actSplit = () => { const B = S.bookings || [];
+const actSplit = () => { const B = (S.bookings || []).filter(b => b.status !== 'cancel');
   const res = B.filter(b => b.kind === 'book' || b.kind === 'table'), buy = B.filter(b => b.kind === 'order' || b.kind === 'voucher'), inq = B.filter(b => b.kind === 'inquiry');
-  const red = (S.visits || []).filter(v => v.offerTitle).map(v => ({id:'v' + v.id, kind:'offer', placeId:v.placeId, what:v.offerTitle, status:v.status === 'ok' ? 'done' : v.status === 'deny' ? 'deny' : 'new', created:v.created}));
+  const red = (S.visits || []).filter(v => v.offerTitle && v.status !== 'cancel').map(v => ({id:'v' + v.id, kind:'offer', placeId:v.placeId, what:v.offerTitle, status:v.status === 'ok' ? 'done' : v.status === 'deny' ? 'deny' : 'new', created:v.created}));
   return {res, buy:[...buy, ...red].sort((a, b) => b.created - a.created), inq}; };
 const isOpen = b => !['done','deny','cancel'].includes(b.status);
 function actItem(b){
@@ -660,11 +660,11 @@ function actItem(b){
   const [l, c] = b.kind === 'inquiry' ? (ISTAT[b.status] || ISTAT.new) : (STAT[b.status] || ['Zrušeno', '']);
   const title = b.kind === 'inquiry' ? esc(b.cat || 'Poptávka') : esc(p?.name || '');
   const sub = b.kind === 'inquiry' ? esc((b.what || '').slice(0, 70)) : `${esc(b.what || '')}${b.when ? ' · ' + esc(b.when) : ''}${b.total ? ' · ' + kc(b.total) + ' Kč' : ''}`;
-  const acts = b.kind === 'offer' ? '' : isOpen(b) && b.status !== 'prep' ? `<button class="btn sm" data-a="actcancel" data-id="${b.id}">${ic('close', 14)}Zrušit</button>` : '';
+  const acts = isOpen(b) ? `<button class="btn sm" data-a="actcancel" data-id="${b.id}">${ic('close', 14)}Zrušit</button>` : '';
   const link = b.kind !== 'inquiry' && p;
   const head = `<span class="small muted">${K[1]} · ${ago(b.created)}</span><b style="display:flex;align-items:center;gap:4px;font-size:14.5px">${title}${link ? `<span style="color:var(--muted);display:inline-flex">${ic('chev', 14)}</span>` : ''}</b><span class="small muted" style="display:block">${sub}</span>`;
   return `<div class="actit">${link ? `<button class="actpl" data-a="place" data-id="${b.placeId}" aria-label="Otevřít ${title}">` : ''}<span class="qa2-i" style="--t:${K[2]};width:42px;height:42px;margin:0;flex:none">${ic(K[0], 19)}</span>${link ? '' : ''}<span style="flex:1;min-width:0">${link ? head + '</span></button><span class="actbtns">' : head}
-   <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="badge ${c}">${l}</span>${link ? `<button class="btn sm" data-a="place" data-id="${b.placeId}">${ic('store', 14)}Podnik</button><button class="btn sm" data-a="route" data-id="${b.placeId}">${ic('nav', 14)}Trasa</button>` : ''}${acts}</span></span></div>`;
+   <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="badge ${c}">${l}</span>${link ? `<button class="btn sm" data-a="route" data-id="${b.placeId}">${ic('nav', 14)}Trasa</button>` : ''}${acts}</span></span></div>`;
 }
 function actCard(){
   const A = actSplit(), t = S.actTab || 'res', L = {res:A.res, buy:A.buy, inq:A.inq}[t], open = L.filter(isOpen);
@@ -961,6 +961,7 @@ function bHome(){
    ${pend.length ? `<div class="card" style="border-color:var(--accent)"><div class="between"><h3>Potvrďte návštěvy</h3><span class="badge acc">${pend.length}</span></div>
     ${pend.map(v => `<div class="between" style="border-top:1px solid var(--line);padding-top:10px;gap:8px"><span style="min-width:0"><b style="font-size:14.5px">${esc(first(v.userName))} ${esc((v.userName || '').split(' ')[1]?.[0] || '')}.</b><div class="small muted">kód ${esc(v.code || '')} · ${ago(v.created)}${v.offerTitle ? `<br><b style="color:var(--accentT)">Uplatňuje: ${esc(v.offerTitle)}</b>` : ''}</div></span><span class="row" style="gap:6px;flex:none"><button class="btn sm" data-a="vdeny" data-id="${v.id}" aria-label="Zamítnout">${ic('close', 15)}</button><button class="btn sm primary" data-a="vok" data-id="${v.id}">${ic('check', 15)}Potvrdit</button></span></div>`).join('')}</div>` : ''}
    ${ready.length ? `<div class="card" style="border-color:var(--ok)"><h3>${ic('gift', 18)} Odměna k vydání</h3>${ready.map(s => `<div class="between" style="border-top:1px solid var(--line);padding-top:10px"><span><b>${esc(first(s.userName))}</b><div class="small muted">${s.count} / ${b.of} · ${esc(b.reward)}</div></span><button class="btn sm primary" data-a="reward" data-id="${s.id}">Vydat</button></div>`).join('')}</div>` : ''}
+   ${(() => { const cx = S.b.bookings.filter(x => x.status === 'cancel' && x.cancelledBy === 'user' && !x.ackCancel && now() - (x.cancelledAt || 0) < 3 * DAY); return cx.length ? `<div class="card" style="border-color:rgba(229,72,77,.55)"><div class="between"><h3>${ic('close', 17)} Zrušeno zákazníkem</h3><span class="badge acc">${cx.length}</span></div>${cx.map(x => `<div class="between" style="border-top:1px solid var(--line);padding-top:10px;gap:8px"><span style="min-width:0"><b style="font-size:14px">${esc(KIND[x.kind] || '')} · ${esc(first(x.userName))}</b><div class="small muted">${esc(x.what || '')}${x.when ? ' · ' + esc(x.when) : ''} · ${ago(x.cancelledAt)}</div></span><button class="btn sm" data-a="ackcancel" data-id="${x.id}">${ic('check', 14)}Beru na vědomí</button></div>`).join('')}</div>` : ''; })()}
    <button class="listrow" data-a="btab" data-id="agenda" style="padding:12px">${icoBox('cal', '#4C7DFF', 42, 12, 20)}<span class="tx"><b>Rezervace a objednávky</b><span class="small muted">${newBk ? `${newBk} nové čekají na potvrzení` : 'Nic nového nečeká'}</span></span>${newBk ? `<span class="badge acc">${newBk}</span>` : ic('chev', 16)}</button>
    <div class="sec"><h2>Běžící akce</h2><button class="link" data-a="btab" data-id="offers">Všechny</button></div>
    ${mine.length ? `<div class="card" style="gap:0;padding:4px 14px">${mine.map(bOfferRow).join('')}</div>` : `<div class="empty">Zatím žádná akce. Zkuste bleskovou nahoře.</div>`}
@@ -1050,8 +1051,9 @@ document.addEventListener('click', async e => {
     case 'ben': benToggle(id); break;
     case 'avatar': avatarSheet(); break;
     case 'acttab': S.actTab = id; draw(true); break;
+    case 'ackcancel': await API.upd('bookings', id, {ackCancel:true}); break;
     case 'actall': closeSheet(); S.stack.push('#act'); draw(); break;
-    case 'actcancel': { if (!el.classList.contains('sure')){ el.classList.add('sure'); el.innerHTML = `${ic('close', 14)}Opravdu zrušit?`; break; } await API.upd('bookings', id, {status:'cancel'}); toast('Zrušeno, podnik to uvidí', 'check'); break; }
+    case 'actcancel': { if (!el.classList.contains('sure')){ el.classList.add('sure'); el.innerHTML = `${ic('close', 14)}Opravdu zrušit?`; break; } if (id.startsWith('v') && !S.bookings.find(x => x.id === id)) await API.upd('visits', id.slice(1), {status:'cancel', cancelledBy:'user', cancelledAt:now()}); else await API.upd('bookings', id, {status:'cancel', cancelledBy:'user', cancelledAt:now()}); toast('Zrušeno – podnik dostal upozornění', 'check'); break; }
     case 'inqnew': S.inq = {step:0}; inqSheet(); break;
     case 'inqcat': S.inq = {step:1, cat:id}; inqSheet(); break;
     case 'inqvia': inqRead(); S.inq.via = id; inqSheet(); break;
