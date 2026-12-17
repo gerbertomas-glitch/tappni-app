@@ -260,7 +260,7 @@ function startData(user){
     if (!S.me && d.type === 'biz' && d.bizId){ S.mode = 'biz'; S.biz = d.bizId; save(); startBiz(d.bizId); }
     else if (!S.me && S.loginType === 'user' && d.type !== 'biz' && S.mode === 'biz'){ S.mode = 'user'; save(); }
     S.loginType = null;
-    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && d.type !== 'biz' && !d.onboarded && !d.welcomed){ S.welcome = true; draw(); } checkTag(); } else draw(true);
+    const isNew = !S.me; S.me = d; setTimeout(clubSync, 0); if (isNew){ draw(); if (!S.pendingPlace && d.type !== 'biz' && !d.onboarded && !d.welcomed){ S.welcome = true; draw(); } checkTag(); } else draw(true);
   }, err));
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
@@ -268,7 +268,7 @@ function startData(user){
     S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); draw(true); checkTag();
   }, err));
   S.subs.push(API.subCol('offers', null, list => { S.offers = list.sort((a, b) => b.created - a.created); draw(true); }, err));
-  S.subs.push(API.subCol('stamps', ['uid', '==', uid], list => { S.stamps = Object.fromEntries(list.map(s => [s.placeId, s])); draw(true); }, err));
+  S.subs.push(API.subCol('stamps', ['uid', '==', uid], list => { S.stamps = Object.fromEntries(list.map(s => [s.placeId, s])); clubSync(); draw(true); }, err));
   S.subs.push(API.subCol('bookings', ['uid', '==', uid], list => { S.bookings = list.sort((a, b) => b.created - a.created); draw(true); }, err));
   S.subs.push(API.subCol('visits', ['uid', '==', uid], list => {
     S.visits = list.sort((a, b) => b.created - a.created);
@@ -306,6 +306,12 @@ function draw(keep){
 
 /* =================== ZÁKAZNÍK =================== */
 const myFavs = () => new Set(S.me.favs || []);
+const myClubs = () => { const f = myFavs(); return PL().filter(p => f.has(p.id)).sort((x, y) => stampCount(y.id) - stampCount(x.id)); };
+let clubBusy = false;
+async function clubSync(){
+  if (!S.me || S.me.type === 'biz' || clubBusy) return; const f = myFavs(), left = new Set(S.me.leftClubs || []);
+  const add = Object.keys(S.stamps).filter(id => P(id) && !f.has(id) && !left.has(id)); if (!add.length) return;
+  clubBusy = true; add.forEach(id => f.add(id)); S.me.favs = [...f]; try { await API.upd('users', S.auth.uid, {favs:[...f]}); } catch (e) {} clubBusy = false; }
 const stampCount = id => S.stamps[id]?.count || 0;
 function seesOffer(o){
   if (!o.active || (o.until && o.until < now())) return false;
@@ -353,7 +359,7 @@ function oc2(o){
 }
 function club(p){
   const c = stampCount(p.id), of = p.of || 10;
-  return `<button class="club" data-a="place" data-id="${p.id}"><span class="row" style="gap:10px">${photo(p.img, p.ic, '', 'width:38px;height:38px;border-radius:12px;flex:none')}<span style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</b><span style="font:700 11.5px Manrope,sans-serif;color:var(--muted)">${Math.min(c, of)}/${of} · ${c >= of ? '<b style="color:var(--ok)">odměna čeká</b>' : esc(p.reward || 'odměna')}</span></span></span><span class="dots">${Array.from({length:of}, (_, k) => `<i class="${k < c ? 'f' : ''}"></i>`).join('')}</span></button>`;
+  return `<button class="club" data-a="place" data-id="${p.id}"><span class="row" style="gap:10px">${photo(p.img, p.ic, '', 'width:38px;height:38px;border-radius:12px;flex:none')}<span style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</b><span style="font:700 11.5px Manrope,sans-serif;color:var(--muted)">${Math.min(c, of)}/${of} · ${c >= of ? '<b style="color:var(--ok)">odměna čeká</b>' : esc(p.reward || 'odměna')}</span></span><span style="margin-left:auto;color:var(--pink);flex:none">${ic('heart', 15)}</span></span><span class="dots">${Array.from({length:of}, (_, k) => `<i class="${k < c ? 'f' : ''}"></i>`).join('')}</span></button>`;
 }
 function uRender(){
   const top = S.stack[S.stack.length - 1];
@@ -619,7 +625,7 @@ function vWelcome(){
 function vHome(){
   const m = S.me, R = reminders(), favs = myFavs(), offers = myOffers(), pts = m.points || 0, pd = profileDone();
   const cats = new Set((m.interests || []).flatMap(i => INT_CAT[i] || [])); const score = o => (o.type === 'flash' ? 2 : 0) + (o.aud !== 'all' ? 1 : 0) + (cats.has(P(o.place)?.cat) ? 1 : 0) + (favs.has(o.place) ? 1 : 0);
-  const list = [...offers].sort((x, y) => score(y) - score(x)), clubs = PL().filter(p => S.stamps[p.id]);
+  const list = [...offers].sort((x, y) => score(y) - score(x)), clubs = myClubs();
   const up = S.bookings.filter(b => !['done','deny'].includes(b.status)).slice(0, 3);
   const hr = new Date().getHours(), hi = hr < 10 ? 'Dobré ráno' : hr < 18 ? 'Dobrý den' : 'Dobrý večer';
   const qa2 = (i, col, t, d, a, id = '') => `<button class="qa2" data-a="${a}" data-id="${id}" style="--t:${col}"><span class="qa2-i">${ic(i, 21)}</span><b>${t}</b><small>${d}</small></button>`;
@@ -633,7 +639,7 @@ function vHome(){
    ${pd.pct < 100 ? `<button class="pcard" data-a="profile"><span class="pring" style="--p:${pd.pct}"><b>${pd.pct} %</b></span><span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:15px">Dokončete profil</b><span class="small muted">${pd.it.filter(x => !x[2]).map(x => x[1]).slice(0, 3).join(' · ')}</span><span class="pc-chips">${pd.it.map(x => `<i class="${x[2] ? 'ok' : ''}"></i>`).join('')}</span></span>${m.profileBonus ? ic('chev', 16) : '<span class="wl-bonus sm">+100 b.</span>'}</button>` : ''}
    ${actCard()}
    <div class="sec"><h2>Moje věrnostní kluby</h2>${clubs.length ? `<button class="link" data-a="tab" data-id="card">Vše</button>` : ''}</div>
-   ${clubs.length ? `<div class="hscroll">${clubs.map(club).join('')}</div>` : `<button class="empty" data-a="tab" data-id="discover" style="background:none;color:var(--muted)">Zatím žádný klub. Ukažte v podniku svou kartu Tappni a sbírejte razítka.<br><b style="color:var(--accentT)">Najít podniky v okolí</b></button>`}
+   ${clubs.length ? `<div class="hscroll">${clubs.map(club).join('')}</div>` : `<button class="empty" data-a="tab" data-id="discover" style="background:none;color:var(--muted)">Zatím žádný klub. Dejte podniku srdíčko nebo u něj sbírejte razítka.<br><b style="color:var(--accentT)">Najít podniky v okolí</b></button>`}
    <div class="sec"><h2>Nabídky na míru z okolí</h2><button class="link" data-a="tab" data-id="discover">Vše</button></div>
    ${list.length ? `<div class="hscroll">${list.map(oc2).join('')}</div>` : `<div class="empty">Zatím žádné nabídky.</div>`}
    <div class="sec"><h2>Hlídám za vás</h2>${R.length ? `<span class="small" style="color:var(--gold);font-weight:800">${R.length}</span>` : ''}</div>
@@ -714,7 +720,7 @@ function mapBox(list){
    ${list.filter(p => MAPPOS[p.id]).map(p => `<button data-a="place" data-id="${p.id}" style="position:absolute;left:${MAPPOS[p.id][0]}%;top:${MAPPOS[p.id][1]}%;transform:translate(-50%,-100%);border:0;background:${myFavs().has(p.id) ? 'var(--pink)' : 'var(--ink)'};color:#fff;border-radius:99px;padding:4px 8px 4px 5px;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;box-shadow:0 4px 10px rgba(0,0,0,.2)">${ic(p.ic, 14)}${esc(p.name.split(' ')[0])}</button>`).join('')}</div>`;
 }
 function vCard(){
-  const list = PL().filter(p => S.stamps[p.id]);
+  const list = myClubs();
   let qr = ''; try { const q = qrcode(0, 'M'); q.addData('TAPPS:' + (S.me.code || '')); q.make(); qr = q.createSvgTag({cellSize:5, margin:1}); } catch (e) { qr = ic('qr', 120); }
   const lvl = (S.me.points || 0) >= 1000 ? 'ZLATÝ VIP' : (S.me.points || 0) >= 300 ? 'STŘÍBRNÝ' : 'ČLEN';
   const ready = list.filter(p => stampCount(p.id) >= (p.of || 10));
@@ -727,7 +733,7 @@ function vCard(){
      : `<button class="xempty" data-a="xadd"><span class="xe-stack"><i style="--xt:#FFD200"></i><i style="--xt:#0A5296"></i><i style="--xt:#D7261E"></i></span><b>Všechny karty v jedné aplikaci</b><span class="small muted">Přidejte Billa, Tesco, Penny, MOL Move a další. Kód naskenujete fotoaparátem.</span><span class="btn primary sm" style="margin-top:6px">${ic('plus', 15)}Přidat první kartu</span></button>`}
    ${ready.map(p => `<button class="listrow" data-a="place" data-id="${p.id}" style="padding:12px;background:var(--card2);border:0"><span class="ico" style="background:rgba(229,72,77,.15);color:#E5484D">${ic('gift', 20)}</span><span class="tx"><b>Odměna čeká: ${esc(p.reward || 'odměna')}</b><span class="small muted">${esc(p.name)} · řekněte si o ni u pokladny</span></span>${ic('chev', 16)}</button>`).join('')}
    <div class="sec"><h2>Moje věrnostní kluby</h2><span class="small muted">${kc(totalStamps())} razítek</span></div>
-   ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px">${list.map(p => club(p).replace('class="club"', 'class="club" style="width:100%"')).join('')}</div>` : '<div class="empty">Zatím žádná razítka. Ukažte kartu v podniku zapojeném do Tappni.</div>'}
+   ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px">${list.map(p => club(p).replace('class="club"', 'class="club" style="width:100%"')).join('')}</div>` : '<div class="empty">Zatím žádný klub. Dejte podniku srdíčko nebo u něj ukažte kartu Tappni.</div>'}
    <h2>Historie návštěv</h2>
    ${S.visits.length ? `<div class="card" style="gap:0">${S.visits.slice(0, 12).map((v, i) => { const [l, c] = STAT[v.status]; return `<div class="between" style="padding:9px 0;${i ? 'border-top:1px solid var(--line)' : ''}"><span><b style="font-size:14px">${esc(P(v.placeId)?.name || '')}</b><div class="small muted">${ago(v.created)}${v.offerTitle ? ' · ' + esc(v.offerTitle) : ''}</div></span><span class="badge ${c}">${l}</span></div>`; }).join('')}</div>` : '<div class="empty">Žádné návštěvy.</div>'}</div>`;
 }
@@ -1084,7 +1090,9 @@ document.addEventListener('click', async e => {
     case 'place': closeSheet(); S.stack.push(id); draw(); break;
     case 'back': S.stack.pop(); draw(); break;
     case 'cat': S.cat = id; draw(true); break;
-    case 'fav': { const f = myFavs(); f.has(id) ? f.delete(id) : f.add(id); await API.upd('users', uid, {favs:[...f]}); toast(f.has(id) ? `${P(id).name} v oblíbených – dostanete nabídky pro fanoušky` : 'Odebráno z oblíbených', 'heart'); break; }
+    case 'fav': { const f = myFavs(), left = new Set(S.me.leftClubs || []); const on = !f.has(id); on ? (f.add(id), left.delete(id)) : (f.delete(id), left.add(id));
+      S.me.favs = [...f]; S.me.leftClubs = [...left]; draw(true); await API.upd('users', uid, {favs:[...f], leftClubs:[...left]});
+      toast(on ? `${P(id).name} je ve vašich klubech – dostanete nabídky pro členy` : `${P(id).name} odebrán z vašich klubů`, 'heart'); break; }
     case 'rem': remSheet(id, el.dataset.i); break;
     case 'profile': obStart(0); break;
     case 'obEdit': obStart(+id, true); break;
