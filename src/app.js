@@ -336,7 +336,7 @@ function offerCard(o){
     <div class="bd"><span class="small muted">${esc(p.name)} · ${p.dist}</span><b style="font-size:14.5px;line-height:1.25">${esc(o.title)}</b><div class="price"><b>${kc(o.price)} Kč</b>${o.old ? `<s>${kc(o.old)} Kč</s>` : ''}</div></div></button>`;
 }
 function placeRow(p){
-  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${[esc(p.cat), p.mall ? 'OC Olympia' : p.dist, p.open].filter(Boolean).join(' · ')}</span>${p.rating ? `<span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span>` : `<span class="badge ok" style="align-self:flex-start">Nově v Tappni</span>`}</span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18, 'fill')}</span>` : ic('chev', 16)}</button>`;
+  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${[esc(p.cat), p.mall ? 'OC Olympia' + (areaDist(p) ? ' · ' + areaDist(p) : '') : (areaDist(p) || p.dist), p.open].filter(Boolean).join(' · ')}</span>${p.rating ? `<span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span>` : `<span class="badge ok" style="align-self:flex-start">Nově v Tappni</span>`}</span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18, 'fill')}</span>` : ic('chev', 16)}</button>`;
 }
 const totalStamps = () => Object.values(S.stamps).reduce((a, s) => a + (s.count || 0), 0);
 const walletCard = () => `<div style="border-radius:22px;padding:18px;background:linear-gradient(135deg,#0B0D12 0%,#2A1A63 100%);color:#fff;display:flex;flex-direction:column;gap:22px">
@@ -794,7 +794,7 @@ function dMatchCat(p, c){ if (c === 'Vše') return true; if (p.cat === c) return
   if (!p.mall) return false; const m = p.mcat; return c === 'Gastro' ? m === 'gastro' : c === 'Zdraví' ? m === 'pharm' : c === 'Krása' ? (m === 'beauty' || m === 'drug') : c === 'Obchody' ? !['gastro', 'pharm', 'beauty'].includes(m) : false; }
 function dPlaces(){
   const f = S.df || {}, q = norm((S.q || '').trim()), offs = myOffers();
-  let L = PL().filter(p => !p.vacant).filter(p => dMatchCat(p, S.cat || 'Vše'));
+  let L = PL().filter(p => !p.vacant).filter(p => dMatchCat(p, S.cat || 'Vše')).filter(inArea);
   if (q) L = L.filter(p => norm([p.name, p.cat, p.gcat, p.desc, p.addr, p.deal, (p.services || []).map(x => x[0] || x).join(' '), (p.menu || []).map(x => x[0] || x).join(' ')].join(' ')).includes(q));
   if (f.open) L = L.filter(p => /otevřeno|nonstop/i.test(p.open || ''));
   if (f.club) L = L.filter(p => (p.of || 0) > 0);
@@ -802,22 +802,25 @@ function dPlaces(){
   if (f.fav) L = L.filter(p => myFavs().has(p.id));
   if (f.mall) L = L.filter(p => p.mall || p.id === 'oc');
   const so = S.dsort || 'near';
-  L.sort(so === 'top' ? (a, b) => (b.rating || 0) - (a.rating || 0) : so === 'az' ? (a, b) => a.name.localeCompare(b.name, 'cs') : (a, b) => distM(a) - distM(b) || a.name.localeCompare(b.name, 'cs'));
+  L.sort(so === 'top' ? (a, b) => (b.rating || 0) - (a.rating || 0) : so === 'az' ? (a, b) => a.name.localeCompare(b.name, 'cs') : (a, b) => (S.area && placeLL(a) && placeLL(b) ? kmBetween(S.area.ll, placeLL(a)) - kmBetween(S.area.ll, placeLL(b)) : distM(a) - distM(b)) || a.name.localeCompare(b.name, 'cs'));
   return L;
 }
 function vDiscover(){
   const seg = S.dseg || 'offers', offs = myOffers().sort((x, y) => (y.type === 'flash') - (x.type === 'flash'));
   const segBtn = (k, l, n) => `<button class="dseg-b" data-a="dseg" data-id="${k}" aria-pressed="${seg === k}">${l}<i>${n}</i></button>`;
   const head = `<div style="padding-top:8px"><h1>Nabídky a podniky</h1></div>
-   <div class="dseg">${segBtn('offers', 'Akce', offs.length + PL().filter(p => p.mall && p.deal).length)}${segBtn('places', 'Podniky', PL().filter(p => !p.vacant).length)}</div>`;
+   <div class="dseg">${segBtn('offers', 'Akce', offs.length + PL().filter(p => p.mall && p.deal).length)}${segBtn('places', 'Podniky', PL().filter(p => !p.vacant).length)}</div>
+   <button class="areachip${S.area ? ' on' : ''}" data-a="area">${ic('pin', 16)}<span>Oblast: <b>${S.area ? esc(S.area.name) + ' · ' + S.area.r + ' km' : 'Kdekoli'}</b></span>${ic('chev', 15)}</button>`;
   if (seg === 'offers'){
     const of = S.of || 'all';
     const OF = [['all','Vše'],['flash','Bleskové'],['me','Jen pro vás'],['club','Pro členy klubu']];
-    const TD = of === 'all' ? PL().filter(p => p.mall && p.deal) : [];
-    const L = offs.filter(o => of === 'all' || (of === 'flash' && o.type === 'flash') || (of === 'me' && o.aud !== 'all') || (of === 'club' && o.type === 'club'));
+    const cat = S.cat || 'Vše', okP = p => p && dMatchCat(p, cat) && inArea(p);
+    const TD = of === 'all' ? PL().filter(p => p.mall && p.deal && okP(p)) : [];
+    const L = offs.filter(o => okP(P(o.place))).filter(o => of === 'all' || (of === 'flash' && o.type === 'flash') || (of === 'me' && o.aud !== 'all') || (of === 'club' && o.type === 'club'));
     return `<div class="view">${head}<p class="muted" style="margin:-4px 0 0">Akce podniků v okolí, některé jen pro vás</p>
-     <div class="chips">${OF.map(([k, l]) => `<button class="chip" data-a="dof" data-id="${k}" aria-pressed="${k === of}">${l}</button>`).join('')}</div>
-     ${L.length || TD.length ? `<div class="dgrid">${L.map(oc2).join('')}${TD.map(p => `<button class="oc2" data-a="place" data-id="${p.id}"><span style="position:relative;display:block">${photo(p.img, p.ic)}</span><span class="bd"><b style="font-size:14px;line-height:1.3">${esc(p.deal)}</b><span class="small muted">${esc(p.name)} · OC Olympia</span><span class="small" style="color:var(--accentT);font-weight:800">Akce v prodejně</span></span></button>`).join('')}</div>` : '<div class="empty">Teď tu žádná akce není. Mrkněte do záložky Podniky.</div>'}
+     <div class="chips">${DCATS.map(k => `<button class="chip" data-a="cat" data-id="${k}" aria-pressed="${k === cat}">${k}</button>`).join('')}</div>
+     <div class="chips dflt">${OF.map(([k, l]) => `<button class="chip sm" data-a="dof" data-id="${k}" aria-pressed="${k === of}">${l}</button>`).join('')}</div>
+     ${L.length || TD.length ? `<div class="dgrid">${L.map(oc2).join('')}${TD.map(p => `<button class="oc2" data-a="place" data-id="${p.id}"><span style="position:relative;display:block">${photo(p.img, p.ic)}</span><span class="bd"><b style="font-size:14px;line-height:1.3">${esc(p.deal)}</b><span class="small muted">${esc(p.name)} · OC Olympia</span><span class="small" style="color:var(--accentT);font-weight:800">Akce v prodejně</span></span></button>`).join('')}</div>` : `<div class="empty">${cat !== 'Vše' || S.area ? `Pro ${cat !== 'Vše' ? cat.toLowerCase() : 'tuto oblast'}${S.area && cat !== 'Vše' ? ' v oblasti ' + esc(S.area.name) : ''} teď žádné akce nejsou.` : 'Teď tu žádná akce není. Mrkněte do záložky Podniky.'}</div>`}
      <button class="btn ghost3d full" data-a="dseg" data-id="places">${ic('store', 17)}Procházet všechny podniky</button></div>`;
   }
   const L = dPlaces(), f = S.df || {}, nf = Object.values(f).filter(Boolean).length;
@@ -1341,6 +1344,10 @@ document.addEventListener('click', async e => {
     case 'place': closeSheet(); S.stack.push(id); draw(); break;
     case 'back': S.stack.pop(); draw(); break;
     case 'cat': S.cat = id; draw(true); break;
+    case 'area': S.arq = ''; areaSheet(); break;
+    case 'arset': areaSet(id); break;
+    case 'arcity': areaSet('city', id); break;
+    case 'arr': if (S.area){ S.area.r = +id; } else S.arR = +id; document.querySelectorAll('[data-a=arr]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); draw(true); break;
     case 'dseg': S.dseg = id; S.stack = []; S.tab = 'discover'; draw(true); window.scrollTo(0, 0); break;
     case 'dof': S.of = id; draw(true); break;
     case 'dfl': S.df = S.df || {}; S.df[id] = !S.df[id]; draw(true); break;
@@ -1442,7 +1449,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => { if (e.target.id === 'xphoto'){ xPhoto(e.target.files[0]); e.target.value = ''; return; } if (e.target.id === 'avfile'){ openCropper(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
 document.addEventListener('change', e => { if (e.target.id === 'dsort'){ S.dsort = e.target.value; draw(true); } });
-document.addEventListener('input', e => { if (e.target.id === 'tapq'){ const v = e.target.value, pos = e.target.selectionStart; tapSheet(v); const n = $('#tapq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } });
+document.addEventListener('input', e => { if (e.target.id === 'arq'){ const v = e.target.value, pos = e.target.selectionStart; areaSheet(v); const n = $('#arq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } if (e.target.id === 'tapq'){ const v = e.target.value, pos = e.target.selectionStart; tapSheet(v); const n = $('#tapq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } });
 document.addEventListener('input', e => { if (e.target.id === 'xq' && S.xf){ S.xf.q = e.target.value; const pos = e.target.selectionStart; xAddSheet(0); const n = $('#xq'); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});

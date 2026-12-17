@@ -796,3 +796,6 @@ body.m3open{overflow:hidden}
 .hm.fs .hm-seg,.hm.fs .hm-tools{top:calc(env(safe-area-inset-top) + 10px)}
 .hm.fs .hm-card{bottom:calc(env(safe-area-inset-bottom) + 14px)}
 .hm .hm-tiles{filter:saturate(.85) brightness(1.03)}
+.areachip{display:flex;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:14px;padding:11px 14px;font:600 14px inherit;font-family:inherit;text-align:left}
+.areachip span{flex:1}.areachip b{color:var(--text)}
+.areachip.on{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(110deg,#4F5CFF,#6A3CF5 60%,#A040E8) border-box;border:1.5px solid transparent;color:var(--accentT)}
