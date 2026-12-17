@@ -258,3 +258,79 @@ html,body{overscroll-behavior:none}
 .choice{background:linear-gradient(180deg,#1E2846,#161E36);border:1px solid #2C385A;box-shadow:0 6px 0 #0A0F1F,0 18px 26px -14px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .09s ease,box-shadow .09s ease;padding-bottom:16px}
 .choice:active{transform:translateY(5px);box-shadow:0 1px 0 #0A0F1F,inset 0 1px 0 rgba(255,255,255,.08)}
 .tabs .mid i{background:linear-gradient(180deg,#6E95FF,#3A63E3);box-shadow:0 0 0 6px var(--bg),0 5px 0 6px #0A0F1F,0 4px 0 #2241B0,inset 0 2px 0 rgba(255,255,255,.4)}
+/* ---- rozklikávací výhody ---- */
+@keyframes lineDraw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes slideGlow{0%{opacity:0;transform:translateX(-18px);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes keyLight{0%{box-shadow:0 5px 0 color-mix(in srgb,var(--c) 45%,#000),0 0 0 4px var(--card),0 0 0 4px var(--card)}50%{box-shadow:0 5px 0 color-mix(in srgb,var(--c) 45%,#000),0 0 0 4px var(--card),0 0 26px 8px color-mix(in srgb,var(--c) 60%,transparent)}100%{box-shadow:0 5px 0 color-mix(in srgb,var(--c) 45%,#000),0 0 0 4px var(--card),0 0 0 0 transparent}}
+.blist2{position:relative;width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;text-align:left;padding:2px 2px 8px;scrollbar-width:none;-webkit-mask:linear-gradient(#000 calc(100% - 14px),transparent)}
+.blist2::-webkit-scrollbar{display:none}
+.blist2::before{content:"";position:absolute;left:21px;top:20px;bottom:20px;width:2px;border-radius:2px;background:linear-gradient(180deg,#4C7DFF,#F2C14E,#3DDC97);transform-origin:top;transform:scaleY(0);animation:lineDraw 1.3s ease-out var(--d0) forwards;opacity:.6}
+.bx{position:relative;opacity:0;animation:slideGlow .55s ease-out forwards;border-radius:16px;transition:background .25s}
+.bx .ikey{border-radius:12px;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 45%,#000),0 0 0 4px var(--card)}
+.bx .ikey{animation:keyLight 1s ease-out var(--dl) both}
+.bx-h{width:100%;display:flex;align-items:center;gap:12px;padding:7px 8px 9px 4px;border:0;background:none;color:var(--text);text-align:left}
+.bx-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.bx-t b{font-size:14.5px}
+.bx-t span{font:600 12px/1.3 var(--f);color:var(--muted)}
+.bx-c{color:var(--muted);transition:transform .3s}
+.bx.open{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.bx.open .bx-c{transform:rotate(90deg);color:var(--text)}
+.bx-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}
+.bx.open .bx-b{grid-template-rows:1fr}
+.bx-in{overflow:hidden;padding:0 12px;opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .3s}
+.bx.open .bx-in{opacity:1;transform:none;transition-delay:.1s}
+.bx-in ul{list-style:none;margin:10px 0 12px;padding:0;display:flex;flex-direction:column;gap:7px}
+.bx-in li{display:flex;gap:8px;font:600 13px/1.4 var(--f);color:var(--text)}
+.bx-in li>span{flex:none;margin-top:2px}
+.has-open .stage{height:clamp(96px,13dvh,130px)}
+.stage{transition:height .4s cubic-bezier(.2,.8,.2,1)}
+.has-open .stage .lcard,.has-open .stage .shop{scale:.55}
+.stage .lcard,.stage .shop,.stage .bub{transition:scale .4s cubic-bezier(.2,.8,.2,1)}
+.has-open .stage .bub{scale:0}
+.has-open .isub{display:none}
+/* náhledy */
+.pv{position:relative;margin-top:4px;border-radius:14px;background:var(--card2);padding:12px;min-height:64px;overflow:hidden}
+.pv-tag{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:9px;background:rgba(12,18,34,.85);font:800 11.5px var(--f);color:var(--text);opacity:0;animation:fadeUp .4s ease-out forwards;margin-top:8px;align-self:flex-start}
+.pv-st{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:40px}
+.pv-st i{width:26px;height:26px;border-radius:50%;border:2px solid #3A4766;position:relative}
+.pv-st i b{position:absolute;inset:-2px;border-radius:50%;background:var(--gold);color:#1A1400;display:flex;align-items:center;justify-content:center;transform:scale(0);animation:stamp .4s cubic-bezier(.2,.9,.3,1.4) forwards}
+.pv-of{display:flex;align-items:center;gap:10px}
+.pv-oc{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.pv-oc b{display:flex;align-items:center;gap:6px}
+.pv-oc span{font:600 11.5px var(--f);color:var(--muted)}
+.pv-pct{padding:8px 12px;border-radius:12px;background:var(--red);font:800 18px var(--f);color:#fff;animation:bounceIn .7s cubic-bezier(.2,.9,.3,1.2) .2s both;box-shadow:0 4px 0 #8E1F23}
+.pv-of::after{content:"";position:absolute;top:0;bottom:0;width:35%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);animation:shine 1.1s .5s ease-in-out forwards}
+.pv-map{height:96px;background:radial-gradient(circle at 50% 50%,#1E2B4D,#141C33);background-image:linear-gradient(#22305A 1px,transparent 1px),linear-gradient(90deg,#22305A 1px,transparent 1px);background-size:24px 24px}
+.pv-map .pin,.pv-rd .pin{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(242,193,78,.7);animation:popIn .5s both,pinPing 1.6s ease-out .5s infinite}
+@keyframes pinPing{0%{box-shadow:0 0 0 0 rgba(242,193,78,.6)}100%{box-shadow:0 0 0 14px rgba(242,193,78,0)}}
+.pv-map .me{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:#4C7DFF;border:3px solid #fff}
+.pv-bd{display:flex;flex-direction:column;gap:10px}
+.chipline{display:flex;gap:6px;flex-wrap:wrap}
+.chipline i{font:800 11.5px var(--f);font-style:normal;padding:5px 9px;border-radius:9px;background:rgba(255,126,168,.15);color:var(--pink);opacity:0;animation:slideGlow .4s ease-out forwards}
+.chipline i:nth-child(1){animation-delay:.3s}.chipline i:nth-child(2){animation-delay:.45s}.chipline i:nth-child(3){animation-delay:.6s}
+.pv-tm{display:flex;flex-direction:column;gap:9px;font-size:13px}
+.bar2{height:10px;border-radius:9px;background:#2A3554;overflow:hidden}
+.bar2 i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#F2C14E,#E5484D);animation:fillTo 1.1s cubic-bezier(.2,.8,.2,1) .15s forwards}
+@keyframes fillTo{to{width:82%}}
+.bar2.drain i{width:100%;background:linear-gradient(90deg,#E5484D,#F2C14E);animation:drainTo 1.4s ease-out .2s forwards}
+@keyframes drainTo{to{width:28%}}
+.pv-sl{display:flex;flex-wrap:wrap;gap:6px}
+.pv-sl i{font:800 13px var(--f);font-style:normal;padding:8px 11px;border-radius:10px;background:var(--card);border:1px solid var(--line);opacity:0;animation:popIn .4s forwards}
+.pv-sl i.on{background:linear-gradient(180deg,#6E95FF,#3A63E3);border-color:transparent;box-shadow:0 3px 0 #2241B0}
+.pv-sl .pv-tag{flex-basis:100%;width:max-content}
+.pv-ht{display:flex;align-items:center;gap:14px;font-size:13px}
+.pv-ht .hb{color:var(--pink);animation:beat 1s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
+.pv-ht b{font-size:18px;color:var(--pink)}
+.pv-rd{height:100px}
+.pv-rd .rr{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;border:2px solid rgba(76,125,255,.6);opacity:0;animation:ring 1.8s ease-out infinite}
+.pv-rd .c{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:11px;background:linear-gradient(180deg,#6E95FF,#3A63E3);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #2241B0}
+.pv-br{display:flex;align-items:flex-end;gap:7px;height:96px;padding-bottom:12px}
+.pv-br i{flex:1;height:0;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#3DDC97,#1E8F60);animation:barUp .7s cubic-bezier(.2,.8,.2,1.2) forwards}
+@keyframes barUp{to{height:var(--h)}}
+.pv-br .pv-tag{left:auto;right:8px;top:8px;bottom:auto}
+@media (prefers-reduced-motion:reduce){.bx,.blist2::before{animation:none;opacity:1;transform:none}}
+.auth.ctr:has(.blist2){height:100vh;height:100dvh;min-height:0!important;overflow:hidden}
+.taphint{display:inline-flex;align-items:center;gap:6px;font:700 12px var(--f);color:var(--accentT);margin:-2px 0 -4px}
+.taphint svg{animation:beat 1.6s ease-in-out infinite}
+.has-open .taphint{display:none}

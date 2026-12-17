@@ -38,6 +38,50 @@ function gauge(top, big, sub, pct = .6, w = 280){
    <div class="gt" style="top:${Math.round(w * .24)}px"><small>${top}</small><b>${big}</b><span>${sub}</span></div></div>`;
 }
 const steps = i => `<div class="steps">${[0, 1].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>`;
+const BEN = {
+  user: [
+    ['star', '#F2C14E', 'Věrnostní kluby', 'Razítka a odměny všech podniků v jedné kartě', 'stamps', ['Jedna karta Tappni (QR nebo NFC) platí ve všech zapojených podnicích', 'Razítka a body se připíšou samy při každé návštěvě', 'Odměnu vidíte hned – káva zdarma, sleva, dárek', 'Čím víc chodíte, tím vyšší členství: Člen → Stříbrný → Zlatý VIP']],
+    ['tag', '#E5484D', 'VIP nabídky', 'Akce jen pro členy a fanoušky', 'offer', ['Podniky, které máte v oblíbených, vám posílají nabídky jen pro vás', 'Speciální akce pro členy klubu a stálé hosty', 'Vy rozhodujete, které podniky vás mohou oslovit']],
+    ['pin', '#4C7DFF', 'Akce v okolí', 'Bleskové slevy na dnešek kolem vás', 'map', ['Bleskové akce na dnešek – poslední jídla, výprodeje zboží', 'Vybíráme podle toho, kde jste a co vás zajímá', 'Objevíte i podniky, které ještě neznáte']],
+    ['gift', '#FF7EA8', 'Narozeniny blízkých', 'Připomene a poradí dárek', 'bday', ['Uložíte si mamku, tátu, partnera, kamarády', 'Včas vám připomene narozeniny a svátky', 'Navrhne dárek podle toho, co mají rádi – i poukaz z podniku v okolí']],
+    ['doc', '#F2C14E', 'Hlídá smlouvy a termíny', 'Fixace, pojištění, STK, servis', 'timer', ['Konec fixace energií, výročí pojištění, STK i servis auta', 'Upozorní s dostatečným předstihem', 'Pomůže najít výhodnější nabídku, než se smlouva sama prodlouží']],
+    ['cal', '#3DDC97', 'Rezervace jedním klepnutím', 'Stůl, kadeřník, jídlo s sebou', 'slots', ['Stůl v restauraci, termín u kadeřníka nebo v servisu', 'Objednávka jídla s sebou i dárkové poukazy', 'Potvrzení přímo v aplikaci – a za návštěvu razítko']],
+  ],
+  biz: [
+    ['star', '#F2C14E', 'Vlastní věrnostní klub', 'Bez kartiček, papírků a vlastní aplikace', 'stamps', ['Věrnostní program spustíte za pár minut, bez tisku a vývoje', 'Razítka načtete u pokladny přes QR kód nebo NFC na pultu', 'Odměnu si nastavíte sami – třeba 10. káva zdarma', 'Přehled členů a vydaných odměn']],
+    ['heart', '#FF7EA8', 'Nabídky pro vaše lidi', 'Fanoušci, členové klubu, stálí hosté', 'heart', ['Oslovte ty, kdo vás mají v oblíbených', 'Zvlášť členy klubu nebo stálé hosty (2 a více návštěv)', 'VIP akce, které uvidí jen vaši zákazníci']],
+    ['pin', '#4C7DFF', 'Celé okolí', 'Noví zákazníci z vaší lokality', 'radius', ['Nabídky i lidem, kteří vás ještě neznají', 'Cílení podle místa a zájmů – třeba gastro nebo krása', 'Kdo akci využije, může se stát vaším stálým hostem']],
+    ['bolt', '#E5484D', 'Bleskové a pravidelné akce', 'Vyprodat ještě dnes', 'flash', ['Zbylo jídlo nebo zboží? Akce na pár hodin během minuty', 'Upozornění dostanou lidé okamžitě do telefonu', 'Pravidelné akce – třeba každé úterý polední menu']],
+    ['chart', '#3DDC97', 'Statistiky', 'Návštěvy, noví a vracející se hosté', 'bars', ['Návštěvy po dnech a týdnech', 'Kolik je nových a kolik se vrací', 'Kolik lidí kterou akci využilo']],
+    ['cal', '#4C7DFF', 'Rezervace a objednávky', 'Stoly, termíny, poukazy', 'slots', ['Rezervace stolů a termínů, objednávky s sebou, poukazy', 'Potvrzujete jedním klepnutím, zákazník to vidí hned', 'Vše na jednom místě místo telefonu a sešitu']],
+  ]
+};
+function benPrev(k, col){
+  if (k === 'stamps') return `<div class="pv pv-st">${Array.from({length:8}, (_, i) => `<i>${i < 5 ? `<b style="animation-delay:${(.15 + i * .13).toFixed(2)}s">${ic('check', 11)}</b>` : ''}</i>`).join('')}<span class="pv-tag" style="animation-delay:.9s">5/8 · odměna za 3 návštěvy</span></div>`;
+  if (k === 'offer') return `<div class="pv pv-of"><span class="pv-oc"><b>Polední menu + káva</b><span>Bistro U Lípy · jen pro členy</span></span><span class="pv-pct">−40 %</span></div>`;
+  if (k === 'map') return `<div class="pv pv-map">${[[22, 40], [55, 25], [76, 62], [40, 72]].map(([x, y], i) => `<span class="pin" style="left:${x}%;top:${y}%;animation-delay:${(i * .2).toFixed(1)}s"></span>`).join('')}<span class="me"></span><span class="pv-tag" style="right:8px;left:auto;animation-delay:.8s">⚡ 4 akce dnes do 1 km</span></div>`;
+  if (k === 'bday') return `<div class="pv pv-bd"><span class="pv-oc"><b>${ic('gift', 14)} Mamka má za 10 dní narozeniny</b><span>Má ráda: květiny, kosmetiku</span></span><span class="chipline"><i>Kytice −20 %</i><i>Poukaz na masáž</i><i>Dort na objednávku</i></span></div>`;
+  if (k === 'timer') return `<div class="pv pv-tm"><div class="between"><b>Fixace elektřiny</b><span style="color:var(--gold)">končí za 62 dní</span></div><div class="bar2"><i></i></div><span class="pv-tag" style="position:static;animation-delay:1.1s">Našli jsme výhodnější tarif</span></div>`;
+  if (k === 'slots') return `<div class="pv pv-sl">${['11:30', '12:00', '12:30', '13:00'].map((t, i) => `<i class="${i === 2 ? 'on' : ''}" style="animation-delay:${(i * .1).toFixed(1)}s">${t}</i>`).join('')}<span class="pv-tag" style="position:static;animation-delay:.9s">${ic('check', 12)} Potvrzeno · Stůl pro 2</span></div>`;
+  if (k === 'heart') return `<div class="pv pv-ht"><span class="hb">${ic('heart', 30)}</span><span><b class="cnt" data-to="212">0</b> fanoušků · <b class="cnt" data-to="148" style="color:var(--gold)">0</b> členů klubu</span></div>`;
+  if (k === 'radius') return `<div class="pv pv-rd"><span class="rr"></span><span class="rr" style="animation-delay:.6s"></span><span class="rr" style="animation-delay:1.2s"></span><span class="c">${ic('store', 18)}</span>${[[18, 30], [80, 28], [70, 75], [26, 72], [50, 14]].map(([x, y], i) => `<span class="pin" style="left:${x}%;top:${y}%;animation-delay:${(.3 + i * .15).toFixed(2)}s"></span>`).join('')}<span class="pv-tag" style="right:8px;left:auto;animation-delay:1s">1 240 lidí do 2 km</span></div>`;
+  if (k === 'flash') return `<div class="pv pv-tm"><div class="between"><b>⚡ Poslední 4 porce svíčkové −40 %</b><span style="color:var(--gold)">do 15:00</span></div><div class="bar2 drain"><i></i></div><span class="pv-tag" style="position:static;animation-delay:1s">Odesláno 244 lidem · 9 už je na cestě</span></div>`;
+  if (k === 'bars') return `<div class="pv pv-br">${[35, 52, 44, 70, 62, 95, 80].map((h, i) => `<i style="--h:${h}%;animation-delay:${(i * .08).toFixed(2)}s"></i>`).join('')}<span class="pv-tag" style="animation-delay:.9s">+18 % návštěv</span></div>`;
+  return '';
+}
+function benList(u, d0){
+  return `<div class="blist2" style="--d0:${d0}s">${BEN[u ? 'user' : 'biz'].map(([i, col, t, d, pv, pts], n) => `<div class="bx" style="--dl:${(d0 + .25 + n * .16).toFixed(2)}s;animation-delay:var(--dl)">
+    <button class="bx-h" data-a="ben" data-id="${n}" aria-expanded="false">${key3d(i, col, 36)}<span class="bx-t"><b>${t}</b><span>${d}</span></span><span class="bx-c">${ic('chev', 16)}</span></button>
+    <div class="bx-b"><div class="bx-in"><div class="bx-pv" data-pv="${pv}" data-col="${col}"></div><ul>${pts.map(p => `<li><span style="color:${col}">${ic('check', 14)}</span>${p}</li>`).join('')}</ul></div></div></div>`).join('')}</div>`;
+}
+function benToggle(n){
+  const list = $('.blist2'); if (!list) return; const items = [...list.querySelectorAll('.bx')]; const it = items[+n]; const open = !it.classList.contains('open');
+  items.forEach(x => { x.classList.remove('open'); x.querySelector('.bx-h').setAttribute('aria-expanded', 'false'); });
+  if (open){ it.classList.add('open'); it.querySelector('.bx-h').setAttribute('aria-expanded', 'true'); const pv = it.querySelector('.bx-pv'); pv.innerHTML = benPrev(pv.dataset.pv, pv.dataset.col);
+    pv.querySelectorAll('.cnt').forEach(el => { const to = +el.dataset.to, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
+    setTimeout(() => it.scrollIntoView({block:'nearest', behavior:'smooth'}), 280); }
+  $('.auth')?.classList.toggle('has-open', open);
+}
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
   const reg = authMode === 'reg', biz = authType === 'biz', keep = id => esc(S.af?.[id] || '');
@@ -76,13 +120,8 @@ function vAuth(msg = ''){
      ${stage}
      <div class="fup" style="animation-delay:${d0}s"><h1 class="ih">${u ? 'Vaše věrnostní kluby<br><span style="color:var(--gold)">a VIP nabídky v jedné aplikaci</span>' : 'Vaši věrní zákazníci<br><span style="color:var(--ok)">i celé okolí na jednom místě</span>'}</h1>
       <p class="isub">${u ? 'Podniky, které máte rádi, vám posílají nabídky jen pro členy. A objevíte i nové akce kolem sebe.' : 'Posílejte nabídky svým fanouškům a členům klubu – nebo oslovte nové lidi ve vašem okolí.'}</p></div>
-     <div class="fgrid">${u
-       ? T('star', '#F2C14E', 'Věrnostní kluby', 'Razítka a odměny všech podniků v jedné kartě', d0 + .2) + T('tag', '#E5484D', 'VIP nabídky', 'Jen pro členy a fanoušky podniku', d0 + .3)
-         + T('pin', '#4C7DFF', 'Akce v okolí', 'Bleskové slevy na dnešek i mimo vaše oblíbené', d0 + .4) + T('gift', '#FF7EA8', 'Narozeniny blízkých', 'Připomene mamku i tátu a poradí dárek', d0 + .5)
-         + T('doc', '#F2C14E', 'Hlídá smlouvy', 'Konec fixace, pojištění, STK – ozve se včas', d0 + .6) + T('cal', '#3DDC97', 'Rezervace', 'Stůl, termín i jídlo s sebou jedním klikem', d0 + .7)
-       : T('star', '#F2C14E', 'Věrnostní klub', 'Razítka a odměny přes QR nebo NFC, bez papírků', d0 + .2) + T('heart', '#FF7EA8', 'Nabídky pro fanoušky', 'Cíleně těm, kdo vás mají v oblíbených', d0 + .3)
-         + T('pin', '#4C7DFF', 'Celé okolí', 'Oslovte nové lidi ve vaší lokalitě', d0 + .4) + T('bolt', '#E5484D', 'Bleskové akce', 'Zbylo jídlo nebo zboží? Prodejte ho ještě dnes', d0 + .5)
-         + T('chart', '#3DDC97', 'Statistiky', 'Návštěvy, noví a vracející se zákazníci, úspěšnost akcí', d0 + .6) + T('cal', '#4C7DFF', 'Rezervace', 'Stoly, termíny, objednávky a poukazy', d0 + .7)}</div>
+     <span class="taphint fup" style="animation-delay:${d0 + 1.4}s">${ic('spark', 13)}Klepněte na výhodu a uvidíte detail</span>
+     ${benList(u, d0)}
      <div class="fup icta" style="animation-delay:${d0 + .9}s"><button class="btn primary full" style="min-height:54px;font-size:16.5px" data-a="regas" data-id="${u ? 'user' : 'biz'}">${u ? 'Chci kartu zdarma' : 'Chci svůj věrnostní klub'} ${ic('chev', 17)}</button><span class="small muted" style="display:block;margin-top:12px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div>`, 10, true);
     document.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count, plus = el.textContent.startsWith('+'), dl = parseFloat(el.closest('.bub').style.animationDelay) * 1000 || 0; setTimeout(() => { const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1100), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = (plus ? '+' : '') + v; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, dl); });
     return;
@@ -632,6 +671,7 @@ document.addEventListener('click', async e => {
   try { switch (a){
     case 'am': afRead(); authMode = id; vAuth(); break;
     case 'at': afRead(); authType = id; vAuth(); break;
+    case 'ben': benToggle(id); break;
     case 'intro': afRead(); authType = id; authMode = id === 'biz' ? 'introB' : 'introU'; vAuth(); break;
     case 'regas': afRead(); authType = id; authMode = 'reg'; vAuth(); break;
     case 'ares': await aresLoad(); break;
