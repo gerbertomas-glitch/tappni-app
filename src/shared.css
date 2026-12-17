@@ -190,3 +190,33 @@ select.input option{background:var(--card);color:var(--text)}
 .opt{display:flex;gap:12px;align-items:center;width:100%;padding:12px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);text-align:left;color:var(--text)}
 .aud{padding:9px 12px;border-radius:12px;font:800 13px var(--f);background:var(--card);color:var(--text);border:1px solid var(--line)}
 .aud[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+/* ---- animované intro ---- */
+.ctr{align-items:center;text-align:center}
+.ctr>*{max-width:100%}
+.ahead{position:relative;width:100%;display:flex;justify-content:center;align-items:center;min-height:42px}
+.ahead .round{position:absolute;left:0;top:0}
+@keyframes popIn{0%{opacity:0;transform:translateY(18px) scale(.6)}60%{opacity:1;transform:translateY(-4px) scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes bounceIn{0%{opacity:0;transform:scale(.3) rotate(-12deg)}55%{opacity:1;transform:scale(1.12) rotate(4deg)}75%{opacity:1;transform:scale(.95) rotate(-2deg)}100%{opacity:1;transform:none}}
+@keyframes ring{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+@keyframes stamp{0%{transform:scale(0);opacity:0}70%{transform:scale(1.35);opacity:1}100%{transform:scale(1)}}
+@keyframes shine{0%{left:-60%}100%{left:130%}}
+.pop{opacity:0;animation:popIn .6s cubic-bezier(.2,.9,.3,1.2) forwards}
+.fup{opacity:0;animation:fadeUp .55s ease-out forwards}
+.bnc{opacity:0;animation:bounceIn .8s cubic-bezier(.2,.9,.3,1.2) forwards}
+.stage{position:relative;width:100%;height:270px;display:flex;align-items:center;justify-content:center}
+.stage .ringfx{position:absolute;left:calc(50% - 85px);top:calc(50% - 85px);opacity:0;width:170px;height:170px;border-radius:50%;border:2px solid;animation:ring 2.4s ease-out infinite}
+.bub{position:absolute;padding:8px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font:800 13px var(--f);white-space:nowrap;box-shadow:0 12px 26px -10px rgba(0,0,0,.6);display:flex;align-items:center;gap:7px}
+.bub>span.fl{display:flex;align-items:center;gap:7px;animation:floaty 3.2s ease-in-out infinite}
+.lcard{position:relative;width:226px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#2B3A6E,#141C36 60%,#3A2E10);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px;overflow:hidden;text-align:left;box-shadow:0 24px 50px -18px rgba(0,0,0,.7)}
+.lcard::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);animation:shine 1.2s .9s ease-in-out forwards;left:-60%}
+.lcard .st{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lcard .st i{width:28px;height:28px;border-radius:50%;border:2px solid #3A4766;position:relative}
+.lcard .st i b{position:absolute;inset:-2px;border-radius:50%;background:var(--gold);transform:scale(0);animation:stamp .4s cubic-bezier(.2,.9,.3,1.4) forwards;display:flex;align-items:center;justify-content:center;color:#1A1400}
+.shop{position:relative;width:130px;height:130px;border-radius:36px;background:linear-gradient(150deg,#1B3B3A,#13202E);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ok);box-shadow:0 24px 50px -18px rgba(0,0,0,.7)}
+.blist{width:100%;display:flex;flex-direction:column;gap:10px;text-align:left}
+.choice{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 0 14px;border-radius:22px;background:var(--card);border:1px solid var(--line);overflow:hidden;color:var(--text);text-align:center;transition:transform .15s}
+.choice:active{transform:scale(.97)}
+.choice .ph{width:100%;height:96px;border-radius:0}
+@media (prefers-reduced-motion:reduce){.pop,.fup,.bnc{animation:none;opacity:1}.lcard::after,.stage .ringfx,.bub>span.fl{animation:none}.lcard .st i b{animation:none;transform:scale(1)}}
