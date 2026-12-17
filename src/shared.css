@@ -458,3 +458,16 @@ html,body{overscroll-behavior:none}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,select:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #151D33 inset!important;box-shadow:0 0 0 1000px #151D33 inset!important;-webkit-text-fill-color:#F4F6FB!important;caret-color:#F4F6FB;transition:background-color 99999s ease-out 0s}
 input:autofill{background:transparent!important}
 .tc-bot small{white-space:nowrap}
+/* našeptávač kategorií */
+.acwrap{position:relative;width:100%}
+.acl{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;max-height:300px;overflow-y:auto;border-radius:16px;background:#1B2440;border:1px solid #33416A;box-shadow:0 22px 40px -12px rgba(0,0,0,.85);padding:6px}
+.acl[hidden]{display:none}
+.acl button{width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:0;border-radius:11px;background:none;color:var(--text);font:600 14.5px var(--f);text-align:left}
+.acl button:active,.acl button:hover{background:rgba(76,125,255,.16)}
+.acl button svg{color:var(--muted);flex:none}
+.acl button b{color:var(--gold);font-weight:800}
+.acnone{display:block;padding:12px;font:600 13.5px var(--f);color:var(--muted)}
+/* karta podniku bez ikonky, štítky na dva řádky */
+.bc-tags{flex-wrap:wrap;max-height:48px}
+.bc-tags span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.bc-name{font-size:18px}

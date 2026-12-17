@@ -464,6 +464,19 @@ html,body{overscroll-behavior:none}
 input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,select:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #151D33 inset!important;box-shadow:0 0 0 1000px #151D33 inset!important;-webkit-text-fill-color:#F4F6FB!important;caret-color:#F4F6FB;transition:background-color 99999s ease-out 0s}
 input:autofill{background:transparent!important}
 .tc-bot small{white-space:nowrap}
+/* našeptávač kategorií */
+.acwrap{position:relative;width:100%}
+.acl{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;max-height:300px;overflow-y:auto;border-radius:16px;background:#1B2440;border:1px solid #33416A;box-shadow:0 22px 40px -12px rgba(0,0,0,.85);padding:6px}
+.acl[hidden]{display:none}
+.acl button{width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:0;border-radius:11px;background:none;color:var(--text);font:600 14.5px var(--f);text-align:left}
+.acl button:active,.acl button:hover{background:rgba(76,125,255,.16)}
+.acl button svg{color:var(--muted);flex:none}
+.acl button b{color:var(--gold);font-weight:800}
+.acnone{display:block;padding:12px;font:600 13.5px var(--f);color:var(--muted)}
+/* karta podniku bez ikonky, štítky na dva řádky */
+.bc-tags{flex-wrap:wrap;max-height:48px}
+.bc-tags span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.bc-name{font-size:18px}
 
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:radial-gradient(120% 80% at 50% 35%,#24326a 0%,#141c3d 45%,#0B0D12 100%);pointer-events:none;transition:opacity .6s ease,transform .6s ease;perspective:900px}
 #splash.out{opacity:0;transform:scale(1.06)}
@@ -612,6 +625,84 @@ const SHOPS = [['Parfumerie Iris','1. patro','Dárkové sady −20 %','Kosmetika
 const INTERESTS = ['Gastro','Káva','Krása','Wellness','Auto','Sport','Móda','Technika','Výlety s dětmi','Kultura','Zdraví','Dárky'];
 const MAPPOS = {bistro:[48,42],dvorek:[56,52],barber:[30,30],lea:[68,40],pneu:[82,70],servis:[18,74],hotel:[76,22],fyzio:[40,64],kvetiny:[42,20],boty:[88,48],oc:[90,44]};
 
+/* Kategorie podniků podle Google firemních profilů (výběr pro podniky se zákazníky).
+   [gcid, český název, typ: r=gastro, s=služby, o=obchod, u=ubytování, m=obchodní centrum]
+   České názvy jsou pracovní překlad; po napojení na Google Business Profile API se nahradí oficiálními (languageCode=cs). */
+const GCATS = [
+// gastro
+['restaurant','Restaurace','r'],['cafe','Kavárna','r'],['coffee_shop','Kavárna s kávou s sebou','r'],['espresso_bar','Espresso bar','r'],['bistro','Bistro','r'],
+['bar','Bar','r'],['pub','Hospoda','r'],['beer_hall','Pivnice','r'],['brewpub','Restaurace s pivovarem','r'],['brewery','Pivovar','r'],['wine_bar','Vinárna','r'],
+['cocktail_bar','Koktejlový bar','r'],['bar_and_grill','Bar a gril','r'],['pizza_restaurant','Pizzerie','r'],['pizza_delivery_service','Rozvoz pizzy','r'],
+['fast_food_restaurant','Rychlé občerstvení','r'],['snack_bar','Občerstvení','r'],['hamburger_restaurant','Hamburgerová restaurace','r'],['meal_takeaway','Jídlo s sebou','r'],
+['meal_delivery','Rozvoz jídla','r'],['family_restaurant','Rodinná restaurace','r'],['breakfast_restaurant','Snídaňová restaurace','r'],['brunch_restaurant','Restaurace s brunchem','r'],
+['czech_restaurant','Česká restaurace','r'],['italian_restaurant','Italská restaurace','r'],['asian_restaurant','Asijská restaurace','r'],['chinese_restaurant','Čínská restaurace','r'],
+['vietnamese_restaurant','Vietnamská restaurace','r'],['thai_restaurant','Thajská restaurace','r'],['japanese_restaurant','Japonská restaurace','r'],['sushi_restaurant','Sushi restaurace','r'],
+['indian_restaurant','Indická restaurace','r'],['mexican_restaurant','Mexická restaurace','r'],['greek_restaurant','Řecká restaurace','r'],['american_restaurant','Americká restaurace','r'],
+['seafood_restaurant','Restaurace s mořskými plody','r'],['steak_house','Steakhouse','r'],['barbecue_restaurant','Grilovací restaurace','r'],['chicken_restaurant','Restaurace s kuřecími specialitami','r'],
+['vegetarian_restaurant','Vegetariánská restaurace','r'],['vegan_restaurant','Veganská restaurace','r'],['kebab_shop','Kebab','r'],['sandwich_shop','Bageterie','r'],['buffet_restaurant','Bufet','r'],
+['canteen','Jídelna','r'],['catering_service','Catering','r'],['ice_cream_shop','Zmrzlinárna','r'],['dessert_shop','Dezerty','r'],['tea_house','Čajovna','r'],['bakery','Pekárna','r'],
+['pastry_shop','Cukrárna','r'],['cake_shop','Cukrárna s dorty na zakázku','r'],['donut_shop','Koblihárna','r'],['juice_shop','Džusový bar','r'],['winery','Vinařství','r'],['night_club','Noční klub','r'],
+['hookah_bar','Shisha bar','r'],['sports_bar','Sportovní bar','r'],['karaoke_bar','Karaoke bar','r'],['food_court','Food court','r'],
+// obchody – potraviny
+['grocery_store','Obchod s potravinami','o'],['supermarket','Supermarket','o'],['hypermarket','Hypermarket','o'],['convenience_store','Večerka','o'],['deli','Lahůdky','o'],
+['butcher_shop','Řeznictví','o'],['butcher_shop_deli','Řeznictví a uzenářství','o'],['fish_store','Rybárna','o'],['fruit_and_vegetable_store','Ovoce a zelenina','o'],['health_food_store','Zdravá výživa','o'],
+['organic_food_store','Bioprodukty','o'],['farm_shop','Farmářský obchod','o'],['farmers_market','Farmářské trhy','o'],['market','Tržnice','o'],['cheese_shop','Sýrárna','o'],
+['chocolate_shop','Čokoládovna','o'],['candy_store','Cukrovinky','o'],['coffee_store','Obchod s kávou','o'],['tea_store','Obchod s čajem','o'],['wine_store','Vinotéka','o'],
+['liquor_store','Obchod s alkoholem','o'],['beer_store','Obchod s pivem','o'],['tobacco_shop','Trafika','o'],['newsstand','Novinový stánek','o'],['kiosk','Kiosek','o'],['asian_grocery_store','Asijské potraviny','o'],
+// obchody – ostatní
+['store','Obchod','o'],['clothing_store','Obchod s oblečením','o'],['womens_clothing_store','Dámská móda','o'],['mens_clothing_store','Pánská móda','o'],['childrens_clothing_store','Dětské oblečení','o'],
+['boutique','Butik','o'],['fashion_accessories_store','Módní doplňky','o'],['lingerie_store','Spodní prádlo','o'],['shoe_store','Obuv','o'],['sportswear_store','Sportovní oblečení','o'],
+['sporting_goods_store','Sportovní potřeby','o'],['outdoor_sports_store','Outdoorové vybavení','o'],['bicycle_store','Prodejna kol','o'],['thrift_store','Second hand','o'],['used_clothing_store','Obchod s použitým oblečením','o'],
+['jewelry_store','Klenotnictví','o'],['jeweler','Zlatník','o'],['watch_store','Hodinářství','o'],['optician','Optika','o'],['cosmetics_store','Kosmetika','o'],['perfume_store','Parfumerie','o'],
+['drugstore','Drogerie','o'],['pharmacy','Lékárna','o'],['medical_supply_store','Zdravotnické potřeby','o'],['vitamin_and_supplements_store','Doplňky stravy','o'],['florist','Květinářství','o'],
+['garden_center','Zahradní centrum','o'],['plant_nursery','Zahradnictví','o'],['gift_shop','Dárky','o'],['souvenir_store','Suvenýry','o'],['toy_store','Hračkářství','o'],
+['baby_store','Potřeby pro miminka','o'],['book_store','Knihkupectví','o'],['stationery_store','Papírnictví','o'],['craft_store','Kreativní potřeby','o'],['art_supply_store','Výtvarné potřeby','o'],
+['music_store','Hudebniny','o'],['electronics_store','Elektro','o'],['cell_phone_store','Mobilní telefony','o'],['cell_phone_accessory_store','Příslušenství k mobilům','o'],['computer_store','Počítače','o'],
+['appliance_store','Domácí spotřebiče','o'],['furniture_store','Nábytek','o'],['home_goods_store','Bytové doplňky','o'],['mattress_store','Matrace','o'],['kitchen_supply_store','Kuchyňské potřeby','o'],
+['lighting_store','Svítidla','o'],['carpet_store','Koberce','o'],['flooring_store','Podlahy','o'],['hardware_store','Železářství','o'],['home_improvement_store','Hobby market','o'],
+['building_materials_store','Stavebniny','o'],['paint_store','Barvy a laky','o'],['tool_store','Nářadí','o'],['electrical_supply_store','Elektroinstalační materiál','o'],['pet_store','Zverimex','o'],
+['pet_supply_store','Chovatelské potřeby','o'],['feed_store','Krmiva','o'],['auto_parts_store','Autodíly','o'],['car_accessories_store','Autodoplňky','o'],['tire_shop','Pneuservis','s'],
+['department_store','Obchodní dům','o'],['discount_store','Diskontní prodejna','o'],['variety_store','Smíšené zboží','o'],['general_store','Smíšené zboží – venkovská prodejna','o'],['print_shop','Tiskárna a kopírovací centrum','o'],
+['photo_shop','Fotografické potřeby','o'],['video_game_store','Videohry','o'],['e_cigarette_store','Elektronické cigarety','o'],['cbd_store','CBD shop','o'],['bridal_shop','Svatební salon','o'],
+['fabric_store','Látky a galanterie','o'],['haberdashery','Galanterie','o'],['bag_shop','Kabelky a tašky','o'],['eyewear_store','Brýle','o'],['hearing_aid_store','Naslouchadla','o'],
+// služby – krása a zdraví
+['beauty_salon','Kosmetický salon','s'],['hair_salon','Kadeřnictví','s'],['unisex_hairdresser','Kadeřnictví dámské a pánské','s'],['barber_shop','Holičství','s'],['nail_salon','Nehtové studio','s'],
+['beautician','Kosmetička','s'],['eyelash_salon','Prodlužování řas','s'],['eyebrow_bar','Úprava obočí','s'],['makeup_artist','Vizážistka','s'],['tanning_studio','Solárium','s'],
+['massage_therapist','Masér','s'],['massage_spa','Masážní salon','s'],['thai_massage_therapist','Thajské masáže','s'],['spa','Lázně a spa','s'],['day_spa','Denní wellness','s'],['wellness_center','Wellness centrum','s'],
+['sauna','Sauna','s'],['tattoo_shop','Tetovací studio','s'],['piercing_shop','Piercing','s'],['skin_care_clinic','Péče o pleť','s'],['laser_hair_removal_service','Laserová epilace','s'],
+['pedicurist','Pedikúra','s'],['podiatrist','Podolog','s'],['physiotherapist','Fyzioterapeut','s'],['physiotherapy_center','Rehabilitace','s'],['chiropractor','Chiropraktik','s'],['osteopath','Osteopat','s'],
+['dentist','Zubař','s'],['dental_clinic','Zubní klinika','s'],['dental_hygienist','Dentální hygiena','s'],['orthodontist','Ortodontista','s'],['doctor','Lékař','s'],['general_practitioner','Praktický lékař','s'],
+['pediatrician','Dětský lékař','s'],['gynecologist','Gynekolog','s'],['dermatologist','Dermatolog','s'],['ophthalmologist','Oční lékař','s'],['optometrist','Optometrista','s'],['psychologist','Psycholog','s'],
+['psychotherapist','Psychoterapeut','s'],['nutritionist','Výživový poradce','s'],['medical_clinic','Poliklinika','s'],['medical_center','Zdravotní středisko','s'],['veterinarian','Veterinář','s'],
+['pet_groomer','Psí salon','s'],['dog_trainer','Výcvik psů','s'],['pet_boarding_service','Hlídání zvířat','s'],
+// služby – sport a volný čas
+['gym','Posilovna','s'],['fitness_center','Fitness centrum','s'],['personal_trainer','Osobní trenér','s'],['yoga_studio','Jóga studio','s'],['pilates_studio','Pilates studio','s'],
+['dance_school','Taneční škola','s'],['martial_arts_school','Bojová umění','s'],['swimming_pool','Bazén','s'],['bowling_alley','Bowling','s'],['climbing_gym','Lezecká stěna','s'],
+['escape_room_center','Úniková hra','s'],['amusement_center','Zábavní centrum','s'],['childrens_party_service','Dětské oslavy','s'],['indoor_playground','Dětský koutek','s'],['cinema','Kino','s'],
+['theater','Divadlo','s'],['museum','Muzeum','s'],['art_gallery','Galerie','s'],['tourist_attraction','Turistická atrakce','s'],['golf_course','Golfové hřiště','s'],['tennis_club','Tenisový klub','s'],
+['sports_club','Sportovní klub','s'],['ski_school','Lyžařská škola','s'],['equestrian_facility','Jezdecký areál','s'],['event_venue','Prostory pro akce','s'],['banquet_hall','Sál pro oslavy','s'],
+// služby – auto a doprava
+['auto_repair_shop','Autoservis','s'],['car_repair','Opravy a údržba aut','s'],['auto_body_shop','Karosárna','s'],['car_wash','Myčka aut','s'],['car_detailing_service','Čištění a detailing aut','s'],
+['car_inspection_station','Stanice technické kontroly','s'],['auto_electrical_service','Autoelektrikář','s'],['motorcycle_repair_shop','Motoservis','s'],['bicycle_repair_shop','Cykloservis','s'],
+['car_dealer','Autosalon','s'],['used_car_dealer','Ojeté vozy','s'],['car_rental_agency','Autopůjčovna','s'],['gas_station','Čerpací stanice','s'],['electric_vehicle_charging_station','Nabíjecí stanice','s'],
+['taxi_service','Taxi','s'],['towing_service','Odtahová služba','s'],['driving_school','Autoškola','s'],['parking_garage','Parkovací dům','s'],
+// služby – domácnost a ostatní
+['dry_cleaner','Čistírna','s'],['laundry','Prádelna','s'],['laundromat','Samoobslužná prádelna','s'],['tailor','Krejčovství','s'],['clothing_alteration_service','Úpravy oděvů','s'],
+['shoe_repair_shop','Opravna obuvi','s'],['key_duplication_service','Výroba klíčů','s'],['locksmith','Zámečnictví','s'],['watch_repair_service','Opravna hodinek','s'],['mobile_phone_repair_shop','Opravna mobilů','s'],
+['computer_repair_service','Opravna počítačů','s'],['appliance_repair_service','Opravna spotřebičů','s'],['house_cleaning_service','Úklidová služba','s'],['handyman','Hodinový manžel','s'],
+['electrician','Elektrikář','s'],['plumber','Instalatér','s'],['painter','Malíř pokojů','s'],['carpenter','Truhlář','s'],['gardener','Zahradník','s'],['landscaper','Zahradní architekt','s'],
+['photographer','Fotograf','s'],['photography_studio','Fotoateliér','s'],['wedding_photographer','Svatební fotograf','s'],['wedding_service','Svatební služby','s'],['event_planner','Organizátor akcí','s'],
+['travel_agency','Cestovní kancelář','s'],['real_estate_agency','Realitní kancelář','s'],['insurance_agency','Pojišťovna','s'],['bank','Banka','s'],['accountant','Účetní','s'],['lawyer','Advokát','s'],
+['notary_public','Notář','s'],['post_office','Pošta','s'],['shipping_and_mailing_service','Výdejní místo zásilek','s'],['copy_shop','Kopírovací centrum','s'],['language_school','Jazyková škola','s'],
+['tutoring_service','Doučování','s'],['music_school','Hudební škola','s'],['art_school','Výtvarná škola','s'],['day_care_center','Dětská skupina','s'],['kindergarten','Mateřská škola','s'],
+['funeral_home','Pohřební služba','s'],['coworking_space','Coworking','s'],['marketing_agency','Marketingová agentura','s'],['website_designer','Tvorba webových stránek','s'],
+// ubytování
+['hotel','Hotel','u'],['guest_house','Penzion','u'],['bed_and_breakfast','Penzion se snídaní','u'],['hostel','Hostel','u'],['motel','Motel','u'],['resort_hotel','Resort','u'],['spa_hotel','Lázeňský hotel','u'],
+['wellness_hotel','Wellness hotel','u'],['holiday_apartment','Apartmán','u'],['holiday_home','Rekreační dům','u'],['cottage','Chata','u'],['campground','Kemp','u'],['farmstay','Agroturistika','u'],['mountain_cabin','Horská chata','u'],
+// obchodní centra
+['shopping_center','Obchodní centrum','m'],['outlet_mall','Outletové centrum','m'],['market_hall','Tržnice (hala)','m']
+];
+
 /* ================= TAPPNI · TESTOVACÍ VERZE (živá data) ================= */
 const S = {auth:null, me:null, places:{}, offers:[], stamps:{}, bookings:[], visits:[], mode:'user', tab:'home', stack:[], cat:'Vše', chat:[],
   biz:null, b:{visits:[], bookings:[], stamps:[], fans:[]}, subs:[], bsubs:[], seeded:false, watch:null, pendingPlace:null};
@@ -711,18 +802,17 @@ function tcard(o = {}){
 }
 function bcard(o = {}){
   const d = new Date(), since = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, L = o.live;
-  const kind = (KINDS.find(k => k[0] === o.kind) || KINDS[0])[1];
   return `<div class="tcard-wrap ${o.cls || ''}"><div class="tcard bcard">
    <i class="tc-holo"></i><i class="tc-lines"></i>
    <div class="tc-top">${keyLogo(28)}<b class="tc-brand">tappni</b><span class="tc-lv bc-lv">${ic('check', 11)} PARTNER</span></div>
-   <div class="bc-mid"><span class="bc-shop">${ic('store', 22)}</span><span style="min-width:0;flex:1"><b class="bc-name" ${L ? 'id="bcName"' : ''}>${esc(o.name || 'Bistro U Lípy')}</b><small ${L ? 'id="bcAddr"' : ''}>${esc(o.addr || 'Hlavní 12, Brandýs nad Labem')}</small></span></div>
-   <div class="bc-tags"><span ${L ? 'id="bcKind"' : ''}>${esc(kind)}</span><span ${L ? 'id="bcIco"' : ''}>IČO ${esc(o.ico ?? '12345678')}</span><span>${ic('star', 11)} Klub</span></div>
+   <div class="bc-mid"><span style="min-width:0;flex:1"><b class="bc-name" ${L ? 'id="bcName"' : ''}>${esc(o.name || 'Bistro U Lípy')}</b><small ${L ? 'id="bcAddr"' : ''}>${esc(o.addr || 'Hlavní 12, Brandýs nad Labem')}</small></span></div>
+   <div class="bc-tags"><span ${L ? 'id="bcKind"' : ''}>${esc(o.cat ?? 'Bistro')}</span><span ${L ? 'id="bcIco"' : ''}>IČO ${esc(o.ico ?? '12345678')}</span></div>
    <div class="tc-bot"><span><small>Kontaktní osoba</small><b ${L ? 'id="bcContact"' : ''}>${esc(o.contact || 'JANA MALÁ')}</b></span><span style="text-align:right"><small>Partnerem od</small><b>${since}</b></span></div>
   </div></div>`;
 }
 const bcUpd = () => { const v = id => ($('#' + id)?.value || '').trim(), set = (id, t, ph) => { const el = $('#' + id); if (!el) return; const nv = t || ph; if (el.textContent !== nv){ el.textContent = nv; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } };
   set('bcName', v('fcomp'), 'Název podniku'); set('bcAddr', v('faddr'), 'Adresa provozovny'); set('bcIco', v('fico') ? 'IČO ' + v('fico') : '', 'IČO'); set('bcContact', (v('ffn') + ' ' + v('fln')).trim().toUpperCase(), 'KONTAKTNÍ OSOBA');
-  const k = KINDS.find(x => x[0] === $('#fkind')?.value); if (k) set('bcKind', k[1], ''); };
+  set('bcKind', v('fcat'), 'Kategorie'); };
 function slInit(cta, who){
   const box = $('#slides'); if (!box) return; let cur = -1;
   const upd = () => { const n = Math.round(box.scrollLeft / box.clientWidth), tot = box.children.length; if (n === cur) return; cur = n;
@@ -736,6 +826,16 @@ function slInit(cta, who){
   upd();
 }
 const slGo = n => { const box = $('#slides'); if (box) box.scrollTo({left: n * box.clientWidth, behavior:'smooth'}); };
+const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const GK = {r:'restaurant', s:'service', o:'shop', u:'stay', m:'mall'};
+function acShow(q){
+  const box = $('#acl'); if (!box) return; const n = norm(q).trim();
+  if (!n){ box.hidden = true; return; }
+  const hit = GCATS.map(c => { const nm = norm(c[1]), w = nm.split(/[\s–\-\/]+/); const sc = nm.startsWith(n) ? 0 : w.some(x => x.startsWith(n)) ? 1 : nm.includes(n) ? 2 : 9; return [sc, c]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1][1].localeCompare(b[1][1], 'cs')).slice(0, 8);
+  box.innerHTML = hit.length ? hit.map(([, c]) => { const nm = c[1], i = norm(nm).indexOf(n); const hl = i >= 0 ? esc(nm.slice(0, i)) + '<b>' + esc(nm.slice(i, i + n.length)) + '</b>' + esc(nm.slice(i + n.length)) : esc(nm); return `<button type="button" data-a="acpick" data-id="${c[0]}">${ic(GK[c[2]] === 'restaurant' ? 'food' : GK[c[2]] === 'stay' ? 'bed' : GK[c[2]] === 'service' ? 'cut' : 'store', 16)}<span>${hl}</span></button>`; }).join('') : `<span class="acnone">Nic nenalezeno – zkuste jiné slovo</span>`;
+  box.hidden = false;
+}
+function acPick(gcid){ const c = GCATS.find(x => x[0] === gcid); if (!c) return; $('#fcat').value = c[1]; $('#fkind').value = GK[c[2]]; S.af = S.af || {}; S.af.fgcid = gcid; $('#acl').hidden = true; bcUpd(); }
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
   const reg = authMode === 'reg', biz = authType === 'biz', keep = id => esc(S.af?.[id] || '');
@@ -806,12 +906,12 @@ function vAuth(msg = ''){
      <p class="muted" style="margin-top:auto;width:100%;text-align:center;font-size:14px">Nemáte účet? <button type="button" class="link" data-a="am" data-id="welcome">Zaregistrujte se</button></p>`, 14, true);
   } else {
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn(biz ? 'introB' : 'introU')}<b style="font-size:16px;color:var(--muted)">${biz ? 'Účet podniku' : 'Účet zákazníka'}</b></div><div style="width:100%">${steps(0)}</div>
-     ${biz ? bcard({live:true, cls:'reg', name:S.af?.fcomp || 'Název podniku', addr:S.af?.faddr || 'Adresa provozovny', ico:S.af?.fico || '', kind:S.af?.fkind, contact:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'KONTAKTNÍ OSOBA'}).replace('IČO </span>', 'IČO</span>') : tcard({live:true, cls:'reg', level:'ČLEN', pts:'0', num:'Číslo přidělíme po registraci', name:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'VAŠE JMÉNO'})}
+     ${biz ? bcard({live:true, cls:'reg', name:S.af?.fcomp || 'Název podniku', addr:S.af?.faddr || 'Adresa provozovny', ico:S.af?.fico || '', cat:S.af?.fcat || 'Kategorie', contact:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'KONTAKTNÍ OSOBA'}).replace('IČO </span>', 'IČO</span>') : tcard({live:true, cls:'reg', level:'ČLEN', pts:'0', num:'Číslo přidělíme po registraci', name:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'VAŠE JMÉNO'})}
      <div class="fup" style="animation-delay:.15s"><h1 style="font-size:${biz ? 26 : 22}px">${biz ? 'Začneme IČO' : 'Vyplňte údaje na kartu'}</h1><p class="muted" style="margin-top:6px;font-weight:600;font-size:14px">${biz ? 'Údaje se rovnou propíšou na kartu vašeho podniku.' : 'Jméno se rovnou propíše na vaši kartu.'}</p></div>
      <form id="af" class="fup" style="width:100%;display:flex;flex-direction:column;gap:12px;text-align:left;animation-delay:.25s" novalidate>
       ${biz ? `<div style="display:flex;gap:8px;align-items:flex-end">${afield('fico', 'IČO', '12345678', 'store', {row:true, mode:'numeric', max:8, v:keep('fico')})}<button type="button" data-a="ares" style="height:50px;padding:0 14px;border-radius:14px;border:0;background:var(--soft);color:var(--accentT);font:800 14px Manrope,sans-serif;flex:none">Načíst z ARES</button></div>
        ${afield('fcomp', 'Název podniku', 'Doplní se z ARES', null, {v:keep('fcomp')})}${afield('faddr', 'Adresa provozovny', 'Ulice, město', 'pin', {v:keep('faddr')})}
-       <label for="fkind" style="display:flex;flex-direction:column;gap:6px"><span style="font:700 12.5px/1 Manrope,sans-serif;color:var(--muted)">Obor</span><select id="fkind" class="input" style="height:50px">${KINDS.map(k => `<option value="${k[0]}" ${S.af?.fkind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></label>
+       <div class="acwrap">${afield('fcat', 'Kategorie podniku', 'Začněte psát, např. lahůdky', 'search', {v:keep('fcat')})}<input type="hidden" id="fkind" value="${keep('fkind') || 'restaurant'}"><div class="acl" id="acl" hidden></div></div>
        <span class="lb" style="margin-top:4px">Kontaktní osoba</span>` : ''}
       <div style="display:flex;gap:10px">${afield('ffn', 'Jméno', biz ? 'Jana' : 'Petr', null, {row:true, ac:'given-name', v:keep('ffn')})}${afield('fln', 'Příjmení', biz ? 'Malá' : 'Novák', null, {row:true, ac:'family-name', v:keep('fln')})}</div>
       ${biz ? afield('ftel', 'Telefon', '777 123 456', 'phone', {type:'tel', ac:'tel', v:keep('ftel')}) : ''}
@@ -825,20 +925,20 @@ function vAuth(msg = ''){
   $('#af').addEventListener('submit', async e => {
     e.preventDefault(); afRead();
     const v = id => (S.af[id] || '').trim(), em = v('ae'), pw = $('#ap').value;
-    if (reg && biz){ if (!icoOk(v('fico'))) return vAuth('IČO není platné. Zkontrolujte 8 číslic.'); if (!v('fcomp')) return vAuth('Vyplňte název podniku.'); }
+    if (reg && biz){ if (!icoOk(v('fico'))) return vAuth('IČO není platné. Zkontrolujte 8 číslic.'); if (!v('fcomp')) return vAuth('Vyplňte název podniku.'); if (!v('fcat')) return vAuth('Vyberte kategorii podniku.'); }
     if (reg && (!v('ffn') || !v('fln'))) return vAuth(biz ? 'Vyplňte jméno a příjmení kontaktní osoby.' : 'Vyplňte jméno a příjmení.');
     if (!/^\S+@\S+\.\S+$/.test(em)) return vAuth('Zadejte platný e-mail.');
     if (pw.length < 6) return vAuth('Heslo musí mít aspoň 6 znaků.');
     if (reg && pw !== $('#ap2').value) return vAuth('Hesla se neshodují.');
     const b = e.target.querySelector('button.primary'); b.disabled = true; b.textContent = 'Moment…';
     try {
-      if (reg){ S.regData = {type:authType, firstName:v('ffn'), lastName:v('fln'), ico:v('fico'), company:v('fcomp'), addr:v('faddr'), kind:v('fkind') || 'restaurant', tel:v('ftel')}; await API.register(em, pw, v('ffn') + ' ' + v('fln')); }
+      if (reg){ S.regData = {type:authType, firstName:v('ffn'), lastName:v('fln'), ico:v('fico'), company:v('fcomp'), addr:v('faddr'), kind:v('fkind') || 'restaurant', gcat:v('fcat'), gcid:S.af?.fgcid || '', tel:v('ftel')}; await API.register(em, pw, v('ffn') + ' ' + v('fln')); }
       else { S.loginType = authType; await API.login(em, pw); }
       S.af = null;
     } catch (x) { S.regData = null; vAuth(({'auth/invalid-credential':'Špatný e-mail nebo heslo.','auth/wrong-password':'Špatné heslo.','auth/user-not-found':'Účet s tímto e-mailem neexistuje.','auth/email-already-in-use':'Tento e-mail už má účet, přihlaste se.','auth/weak-password':'Heslo musí mít aspoň 6 znaků.','auth/invalid-email':'Neplatný e-mail.'})[x.code] || 'Nepovedlo se: ' + (x.code || x.message)); }
   });
 }
-function afRead(){ S.af = S.af || {}; ['fico','fcomp','faddr','fkind','ffn','fln','ftel','ae'].forEach(id => { const el = $('#' + id); if (el) S.af[id] = el.value; }); }
+function afRead(){ S.af = S.af || {}; ['fico','fcomp','faddr','fkind','fcat','ffn','fln','ftel','ae'].forEach(id => { const el = $('#' + id); if (el) S.af[id] = el.value; }); }
 async function aresLoad(){
   afRead(); const ico = (S.af.fico || '').trim(); if (!icoOk(ico)){ toast('Zadejte platné IČO (8 číslic)', 'close'); return; }
   try {
@@ -858,7 +958,7 @@ function startData(user){
       const base = {name:nm, firstName:R.firstName || nm.split(' ')[0], lastName:R.lastName || nm.split(' ').slice(1).join(' '), email:user.email, code:uid.slice(0, 6).toUpperCase(), points:0, favs:[], interests:[], people:[], car:null, plus:false, created:now(), type:R.type || 'user'};
       try {
         if (R.type === 'biz'){ const K = KINDS.find(k => k[0] === R.kind) || KINDS[0]; const pid = 'b_' + uid.slice(0, 10);
-          await API.set('places', pid, {id:pid, name:R.company, ico:R.ico, cat:K[2], kind:K[0], ic:K[3], img:K[4], addr:R.addr || '', dist:'', hours:'', open:'', rating:0, reviews:0, of:6, reward:'Odměna za věrnost', desc:'', owner:uid, contact:nm, tel:R.tel || '', created:now()}, false);
+          await API.set('places', pid, {id:pid, name:R.company, ico:R.ico, cat:K[2], gcat:R.gcat || '', gcid:R.gcid || '', kind:K[0], ic:K[3], img:K[4], addr:R.addr || '', dist:'', hours:'', open:'', rating:0, reviews:0, of:6, reward:'Odměna za věrnost', desc:'', owner:uid, contact:nm, tel:R.tel || '', created:now()}, false);
           Object.assign(base, {bizId:pid, ico:R.ico, company:R.company, tel:R.tel || ''}); S.mode = 'biz'; S.biz = pid; S.btab = 'more'; save(); startBiz(pid); }
         await API.set('users', uid, base, false);
       } catch (x) { err(x); } return; }
@@ -1337,6 +1437,7 @@ document.addEventListener('click', async e => {
     case 'am': afRead(); authMode = id; vAuth(); break;
     case 'at': afRead(); authType = id; vAuth(); break;
     case 'ben': benToggle(id); break;
+    case 'acpick': acPick(id); break;
     case 'slnext': { const box = $('#slides'); slGo(Math.round(box.scrollLeft / box.clientWidth) + 1); break; }
     case 'slgo': slGo(+id); break;
     case 'intro': afRead(); authType = id; authMode = id === 'biz' ? 'introB' : 'introU'; vAuth(); break;
@@ -1421,8 +1522,8 @@ document.addEventListener('click', async e => {
     case 'print': window.print(); break;
   } } catch (x) { err(x); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'fkind') bcUpd(); });
-document.addEventListener('input', e => { if (['fcomp','faddr','fico','ffn','fln'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
+document.addEventListener('input', e => { if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
   await API.upd('users', u, {points:API.inc(20)});

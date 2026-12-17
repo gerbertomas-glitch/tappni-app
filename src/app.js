@@ -97,18 +97,17 @@ function tcard(o = {}){
 }
 function bcard(o = {}){
   const d = new Date(), since = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, L = o.live;
-  const kind = (KINDS.find(k => k[0] === o.kind) || KINDS[0])[1];
   return `<div class="tcard-wrap ${o.cls || ''}"><div class="tcard bcard">
    <i class="tc-holo"></i><i class="tc-lines"></i>
    <div class="tc-top">${keyLogo(28)}<b class="tc-brand">tappni</b><span class="tc-lv bc-lv">${ic('check', 11)} PARTNER</span></div>
-   <div class="bc-mid"><span class="bc-shop">${ic('store', 22)}</span><span style="min-width:0;flex:1"><b class="bc-name" ${L ? 'id="bcName"' : ''}>${esc(o.name || 'Bistro U Lípy')}</b><small ${L ? 'id="bcAddr"' : ''}>${esc(o.addr || 'Hlavní 12, Brandýs nad Labem')}</small></span></div>
-   <div class="bc-tags"><span ${L ? 'id="bcKind"' : ''}>${esc(kind)}</span><span ${L ? 'id="bcIco"' : ''}>IČO ${esc(o.ico ?? '12345678')}</span><span>${ic('star', 11)} Klub</span></div>
+   <div class="bc-mid"><span style="min-width:0;flex:1"><b class="bc-name" ${L ? 'id="bcName"' : ''}>${esc(o.name || 'Bistro U Lípy')}</b><small ${L ? 'id="bcAddr"' : ''}>${esc(o.addr || 'Hlavní 12, Brandýs nad Labem')}</small></span></div>
+   <div class="bc-tags"><span ${L ? 'id="bcKind"' : ''}>${esc(o.cat ?? 'Bistro')}</span><span ${L ? 'id="bcIco"' : ''}>IČO ${esc(o.ico ?? '12345678')}</span></div>
    <div class="tc-bot"><span><small>Kontaktní osoba</small><b ${L ? 'id="bcContact"' : ''}>${esc(o.contact || 'JANA MALÁ')}</b></span><span style="text-align:right"><small>Partnerem od</small><b>${since}</b></span></div>
   </div></div>`;
 }
 const bcUpd = () => { const v = id => ($('#' + id)?.value || '').trim(), set = (id, t, ph) => { const el = $('#' + id); if (!el) return; const nv = t || ph; if (el.textContent !== nv){ el.textContent = nv; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } };
   set('bcName', v('fcomp'), 'Název podniku'); set('bcAddr', v('faddr'), 'Adresa provozovny'); set('bcIco', v('fico') ? 'IČO ' + v('fico') : '', 'IČO'); set('bcContact', (v('ffn') + ' ' + v('fln')).trim().toUpperCase(), 'KONTAKTNÍ OSOBA');
-  const k = KINDS.find(x => x[0] === $('#fkind')?.value); if (k) set('bcKind', k[1], ''); };
+  set('bcKind', v('fcat'), 'Kategorie'); };
 function slInit(cta, who){
   const box = $('#slides'); if (!box) return; let cur = -1;
   const upd = () => { const n = Math.round(box.scrollLeft / box.clientWidth), tot = box.children.length; if (n === cur) return; cur = n;
@@ -122,6 +121,16 @@ function slInit(cta, who){
   upd();
 }
 const slGo = n => { const box = $('#slides'); if (box) box.scrollTo({left: n * box.clientWidth, behavior:'smooth'}); };
+const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const GK = {r:'restaurant', s:'service', o:'shop', u:'stay', m:'mall'};
+function acShow(q){
+  const box = $('#acl'); if (!box) return; const n = norm(q).trim();
+  if (!n){ box.hidden = true; return; }
+  const hit = GCATS.map(c => { const nm = norm(c[1]), w = nm.split(/[\s–\-\/]+/); const sc = nm.startsWith(n) ? 0 : w.some(x => x.startsWith(n)) ? 1 : nm.includes(n) ? 2 : 9; return [sc, c]; }).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1][1].localeCompare(b[1][1], 'cs')).slice(0, 8);
+  box.innerHTML = hit.length ? hit.map(([, c]) => { const nm = c[1], i = norm(nm).indexOf(n); const hl = i >= 0 ? esc(nm.slice(0, i)) + '<b>' + esc(nm.slice(i, i + n.length)) + '</b>' + esc(nm.slice(i + n.length)) : esc(nm); return `<button type="button" data-a="acpick" data-id="${c[0]}">${ic(GK[c[2]] === 'restaurant' ? 'food' : GK[c[2]] === 'stay' ? 'bed' : GK[c[2]] === 'service' ? 'cut' : 'store', 16)}<span>${hl}</span></button>`; }).join('') : `<span class="acnone">Nic nenalezeno – zkuste jiné slovo</span>`;
+  box.hidden = false;
+}
+function acPick(gcid){ const c = GCATS.find(x => x[0] === gcid); if (!c) return; $('#fcat').value = c[1]; $('#fkind').value = GK[c[2]]; S.af = S.af || {}; S.af.fgcid = gcid; $('#acl').hidden = true; bcUpd(); }
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
   const reg = authMode === 'reg', biz = authType === 'biz', keep = id => esc(S.af?.[id] || '');
@@ -192,12 +201,12 @@ function vAuth(msg = ''){
      <p class="muted" style="margin-top:auto;width:100%;text-align:center;font-size:14px">Nemáte účet? <button type="button" class="link" data-a="am" data-id="welcome">Zaregistrujte se</button></p>`, 14, true);
   } else {
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn(biz ? 'introB' : 'introU')}<b style="font-size:16px;color:var(--muted)">${biz ? 'Účet podniku' : 'Účet zákazníka'}</b></div><div style="width:100%">${steps(0)}</div>
-     ${biz ? bcard({live:true, cls:'reg', name:S.af?.fcomp || 'Název podniku', addr:S.af?.faddr || 'Adresa provozovny', ico:S.af?.fico || '', kind:S.af?.fkind, contact:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'KONTAKTNÍ OSOBA'}).replace('IČO </span>', 'IČO</span>') : tcard({live:true, cls:'reg', level:'ČLEN', pts:'0', num:'Číslo přidělíme po registraci', name:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'VAŠE JMÉNO'})}
+     ${biz ? bcard({live:true, cls:'reg', name:S.af?.fcomp || 'Název podniku', addr:S.af?.faddr || 'Adresa provozovny', ico:S.af?.fico || '', cat:S.af?.fcat || 'Kategorie', contact:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'KONTAKTNÍ OSOBA'}).replace('IČO </span>', 'IČO</span>') : tcard({live:true, cls:'reg', level:'ČLEN', pts:'0', num:'Číslo přidělíme po registraci', name:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'VAŠE JMÉNO'})}
      <div class="fup" style="animation-delay:.15s"><h1 style="font-size:${biz ? 26 : 22}px">${biz ? 'Začneme IČO' : 'Vyplňte údaje na kartu'}</h1><p class="muted" style="margin-top:6px;font-weight:600;font-size:14px">${biz ? 'Údaje se rovnou propíšou na kartu vašeho podniku.' : 'Jméno se rovnou propíše na vaši kartu.'}</p></div>
      <form id="af" class="fup" style="width:100%;display:flex;flex-direction:column;gap:12px;text-align:left;animation-delay:.25s" novalidate>
       ${biz ? `<div style="display:flex;gap:8px;align-items:flex-end">${afield('fico', 'IČO', '12345678', 'store', {row:true, mode:'numeric', max:8, v:keep('fico')})}<button type="button" data-a="ares" style="height:50px;padding:0 14px;border-radius:14px;border:0;background:var(--soft);color:var(--accentT);font:800 14px Manrope,sans-serif;flex:none">Načíst z ARES</button></div>
        ${afield('fcomp', 'Název podniku', 'Doplní se z ARES', null, {v:keep('fcomp')})}${afield('faddr', 'Adresa provozovny', 'Ulice, město', 'pin', {v:keep('faddr')})}
-       <label for="fkind" style="display:flex;flex-direction:column;gap:6px"><span style="font:700 12.5px/1 Manrope,sans-serif;color:var(--muted)">Obor</span><select id="fkind" class="input" style="height:50px">${KINDS.map(k => `<option value="${k[0]}" ${S.af?.fkind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></label>
+       <div class="acwrap">${afield('fcat', 'Kategorie podniku', 'Začněte psát, např. lahůdky', 'search', {v:keep('fcat')})}<input type="hidden" id="fkind" value="${keep('fkind') || 'restaurant'}"><div class="acl" id="acl" hidden></div></div>
        <span class="lb" style="margin-top:4px">Kontaktní osoba</span>` : ''}
       <div style="display:flex;gap:10px">${afield('ffn', 'Jméno', biz ? 'Jana' : 'Petr', null, {row:true, ac:'given-name', v:keep('ffn')})}${afield('fln', 'Příjmení', biz ? 'Malá' : 'Novák', null, {row:true, ac:'family-name', v:keep('fln')})}</div>
       ${biz ? afield('ftel', 'Telefon', '777 123 456', 'phone', {type:'tel', ac:'tel', v:keep('ftel')}) : ''}
@@ -211,20 +220,20 @@ function vAuth(msg = ''){
   $('#af').addEventListener('submit', async e => {
     e.preventDefault(); afRead();
     const v = id => (S.af[id] || '').trim(), em = v('ae'), pw = $('#ap').value;
-    if (reg && biz){ if (!icoOk(v('fico'))) return vAuth('IČO není platné. Zkontrolujte 8 číslic.'); if (!v('fcomp')) return vAuth('Vyplňte název podniku.'); }
+    if (reg && biz){ if (!icoOk(v('fico'))) return vAuth('IČO není platné. Zkontrolujte 8 číslic.'); if (!v('fcomp')) return vAuth('Vyplňte název podniku.'); if (!v('fcat')) return vAuth('Vyberte kategorii podniku.'); }
     if (reg && (!v('ffn') || !v('fln'))) return vAuth(biz ? 'Vyplňte jméno a příjmení kontaktní osoby.' : 'Vyplňte jméno a příjmení.');
     if (!/^\S+@\S+\.\S+$/.test(em)) return vAuth('Zadejte platný e-mail.');
     if (pw.length < 6) return vAuth('Heslo musí mít aspoň 6 znaků.');
     if (reg && pw !== $('#ap2').value) return vAuth('Hesla se neshodují.');
     const b = e.target.querySelector('button.primary'); b.disabled = true; b.textContent = 'Moment…';
     try {
-      if (reg){ S.regData = {type:authType, firstName:v('ffn'), lastName:v('fln'), ico:v('fico'), company:v('fcomp'), addr:v('faddr'), kind:v('fkind') || 'restaurant', tel:v('ftel')}; await API.register(em, pw, v('ffn') + ' ' + v('fln')); }
+      if (reg){ S.regData = {type:authType, firstName:v('ffn'), lastName:v('fln'), ico:v('fico'), company:v('fcomp'), addr:v('faddr'), kind:v('fkind') || 'restaurant', gcat:v('fcat'), gcid:S.af?.fgcid || '', tel:v('ftel')}; await API.register(em, pw, v('ffn') + ' ' + v('fln')); }
       else { S.loginType = authType; await API.login(em, pw); }
       S.af = null;
     } catch (x) { S.regData = null; vAuth(({'auth/invalid-credential':'Špatný e-mail nebo heslo.','auth/wrong-password':'Špatné heslo.','auth/user-not-found':'Účet s tímto e-mailem neexistuje.','auth/email-already-in-use':'Tento e-mail už má účet, přihlaste se.','auth/weak-password':'Heslo musí mít aspoň 6 znaků.','auth/invalid-email':'Neplatný e-mail.'})[x.code] || 'Nepovedlo se: ' + (x.code || x.message)); }
   });
 }
-function afRead(){ S.af = S.af || {}; ['fico','fcomp','faddr','fkind','ffn','fln','ftel','ae'].forEach(id => { const el = $('#' + id); if (el) S.af[id] = el.value; }); }
+function afRead(){ S.af = S.af || {}; ['fico','fcomp','faddr','fkind','fcat','ffn','fln','ftel','ae'].forEach(id => { const el = $('#' + id); if (el) S.af[id] = el.value; }); }
 async function aresLoad(){
   afRead(); const ico = (S.af.fico || '').trim(); if (!icoOk(ico)){ toast('Zadejte platné IČO (8 číslic)', 'close'); return; }
   try {
@@ -244,7 +253,7 @@ function startData(user){
       const base = {name:nm, firstName:R.firstName || nm.split(' ')[0], lastName:R.lastName || nm.split(' ').slice(1).join(' '), email:user.email, code:uid.slice(0, 6).toUpperCase(), points:0, favs:[], interests:[], people:[], car:null, plus:false, created:now(), type:R.type || 'user'};
       try {
         if (R.type === 'biz'){ const K = KINDS.find(k => k[0] === R.kind) || KINDS[0]; const pid = 'b_' + uid.slice(0, 10);
-          await API.set('places', pid, {id:pid, name:R.company, ico:R.ico, cat:K[2], kind:K[0], ic:K[3], img:K[4], addr:R.addr || '', dist:'', hours:'', open:'', rating:0, reviews:0, of:6, reward:'Odměna za věrnost', desc:'', owner:uid, contact:nm, tel:R.tel || '', created:now()}, false);
+          await API.set('places', pid, {id:pid, name:R.company, ico:R.ico, cat:K[2], gcat:R.gcat || '', gcid:R.gcid || '', kind:K[0], ic:K[3], img:K[4], addr:R.addr || '', dist:'', hours:'', open:'', rating:0, reviews:0, of:6, reward:'Odměna za věrnost', desc:'', owner:uid, contact:nm, tel:R.tel || '', created:now()}, false);
           Object.assign(base, {bizId:pid, ico:R.ico, company:R.company, tel:R.tel || ''}); S.mode = 'biz'; S.biz = pid; S.btab = 'more'; save(); startBiz(pid); }
         await API.set('users', uid, base, false);
       } catch (x) { err(x); } return; }
@@ -723,6 +732,7 @@ document.addEventListener('click', async e => {
     case 'am': afRead(); authMode = id; vAuth(); break;
     case 'at': afRead(); authType = id; vAuth(); break;
     case 'ben': benToggle(id); break;
+    case 'acpick': acPick(id); break;
     case 'slnext': { const box = $('#slides'); slGo(Math.round(box.scrollLeft / box.clientWidth) + 1); break; }
     case 'slgo': slGo(+id); break;
     case 'intro': afRead(); authType = id; authMode = id === 'biz' ? 'introB' : 'introU'; vAuth(); break;
@@ -807,8 +817,8 @@ document.addEventListener('click', async e => {
     case 'print': window.print(); break;
   } } catch (x) { err(x); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'fkind') bcUpd(); });
-document.addEventListener('input', e => { if (['fcomp','faddr','fico','ffn','fln'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
+document.addEventListener('input', e => { if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
   await API.upd('users', u, {points:API.inc(20)});
