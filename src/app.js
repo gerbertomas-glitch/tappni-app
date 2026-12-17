@@ -144,7 +144,7 @@ function vAuth(msg = ''){
      <h1 class="fup" style="font-size:27px;line-height:1.18;margin-top:18px;animation-delay:.25s">Věrnostní klub<br>a nabídky na míru.<br><span style="color:var(--gold)">Pro vás i váš podnik.</span></h1>
      <p class="muted fup" style="font-size:15px;font-weight:700;margin-top:20px;animation-delay:.35s">Kdo jste?</p>
      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin-top:4px">${ch('user', 'user', '#7B5CFF', 'bags', 'Jsem zákazník', 'Věrnostní kluby a VIP nabídky v jedné kartě', .45)}${ch('biz', 'store', '#3DDC97', 'bistro', 'Mám podnik', 'Vlastní věrnostní klub a noví zákazníci', .6)}</div>
-     <div class="fup" style="margin-top:auto;width:100%;padding-top:18px;animation-delay:.8s"><button class="btn ghost3d full" data-a="am" data-id="login">Už mám účet – přihlásit se</button></div>`, 8, true);
+     <div class="fup" style="margin-top:auto;width:100%;padding-top:18px;animation-delay:.8s"><button class="btn primary full" data-a="am" data-id="login">Už mám účet – přihlásit se</button></div>`, 8, true);
     return;
   }
   if (authMode === 'introU' || authMode === 'introB'){
@@ -267,7 +267,7 @@ function startData(user){
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
     const arr = L => L ? L.map(x => Array.isArray(x) ? x : [x.n, x.c]) : undefined;
-    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); m3Apply(); draw(true); checkTag();
+    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); Object.entries(PLACE_FIX).forEach(([k, v]) => { if (S.places[k]) Object.assign(S.places[k], v); }); m3Apply(); draw(true); checkTag();
   }, err));
   S.subs.push(API.subCol('offers', null, list => { const had = S.offersLoaded ? new Set(S.offers.map(o => o.id)) : null; S.offers = list.sort((a, b) => b.created - a.created); S.offersLoaded = true;
     if (had && S.me){ const nw = myOffers().filter(o => !had.has(o.id)); if (nw.length) toast(`Nová akce: ${nw[0].title} · ${P(nw[0].place).name}`, 'bell'); }
@@ -867,9 +867,9 @@ function answer(q){
   const has = (...w) => w.some(x => n.includes(x));
   const offerFor = id => myOffers().find(o => o.place === id);
   if (has('obed','jidl','menu','najist')){ const o = offerFor('bistro'); return {html:`Nejblíž máte <b>Bistro Na Rynku</b> (350 m)${o ? `: ${esc(o.title)} za ${kc(o.price)} Kč` : ''}. Razítek tam máte ${stampCount('bistro')} z ${P('bistro')?.of || 6}.`, acts:[[ic('cal', 15) + 'Rezervovat stůl','table','bistro','primary'],[ic('bag', 15) + 'Objednat s sebou','order','bistro']]}; }
-  if (has('darek','narozen','mamk')){ const p = (S.me.people || [])[0]; return {html:`${p ? `<b>${esc(p.name)}</b> má narozeniny ${esc(p.date)}. ` : ''}Do 500 Kč doporučuji poukaz do <b>Studia Lea</b>, kytici z <b>Květin Rosa</b> nebo dárkovou sadu v parfumerii v OC Chomutovka.`, acts:[[ic('gift', 15) + 'Poukaz Studio Lea','voucher','lea','primary'],[ic('bag', 15) + 'Kytice','order','kvetiny']]}; }
+  if (has('darek','narozen','mamk')){ const p = (S.me.people || [])[0]; return {html:`${p ? `<b>${esc(p.name)}</b> má narozeniny ${esc(p.date)}. ` : ''}Do 500 Kč doporučuji poukaz do <b>Studia Lea</b>, kytici z <b>Květin Rosa</b> nebo dárkovou sadu v parfumerii v Bondy Centru.`, acts:[[ic('gift', 15) + 'Poukaz Studio Lea','voucher','lea','primary'],[ic('bag', 15) + 'Kytice','order','kvetiny']]}; }
   if (has('prezu','pneu','gumy')) return {html:`V zimě je potřeba mít zimní pneu při teplotách pod 7 °C. <b>Pneuservis Král</b> má volné termíny${offerFor('pneu') ? ' a akci pro fanoušky' : ''}.`, acts:[[ic('cal', 15) + 'Objednat přezutí','book','pneu','primary']]};
-  if (has('boty','obuv')) return {html:`Zimní boty má <b>Obuv Krok</b> v OC Chomutovka${offerFor('boty') ? ' se slevou 25 %' : ''}. Můžete si je rezervovat k vyzkoušení.`, acts:[[ic('bag', 15) + 'Rezervovat','order','boty','primary'],[ic('nav', 15) + 'Navigovat v OC','nav','Obuv Krok']]};
+  if (has('boty','obuv')) return {html:`Zimní boty má <b>Obuv Krok</b> v Bondy Centru${offerFor('boty') ? ' se slevou 25 %' : ''}. Můžete si je rezervovat k vyzkoušení.`, acts:[[ic('bag', 15) + 'Rezervovat','order','boty','primary'],[ic('nav', 15) + 'Navigovat v OC','nav','Obuv Krok']]};
   if (has('strih','barber','vlas','kader')) return {html:`<b>Barber Hrabě</b> má volno zítra odpoledne.`, acts:[[ic('cal', 15) + 'Objednat střih','book','barber','primary']]};
   return {html:`Tohle zatím neumím. Zkuste oběd, dárek, přezutí, boty nebo střih.`};
 }

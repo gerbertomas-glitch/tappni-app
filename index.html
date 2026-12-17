@@ -918,28 +918,29 @@ const sheetHead = (title, sub = '') => `<div class="between"><div><h2>${title}</
 const DN = ['ne','po','út','st','čt','pá','so'];
 function nextDays(n = 6){ const out = []; const d = new Date(); for (let i = 1; out.length < n; i++){ const x = new Date(d); x.setDate(d.getDate() + i); if (x.getDay() === 0) continue; out.push({k: DN[x.getDay()], d: `${x.getDate()}. ${x.getMonth() + 1}.`, t: new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()}); } return out; }
 
+const PLACE_FIX = {bistro:{addr:'Staroměstské nám. 12, Mladá Boleslav', dist:'350 m'}, dvorek:{addr:'Železná 34, Mladá Boleslav', dist:'420 m'}, barber:{addr:'Husova 7, Mladá Boleslav', dist:'610 m'}, lea:{addr:'tř. Václava Klementa 18, Mladá Boleslav', dist:'450 m'}, pneu:{addr:'Jičínská 210, Mladá Boleslav', dist:'1,8 km'}, servis:{addr:'Laurinova 45, Mladá Boleslav', dist:'2,1 km'}, hotel:{addr:'U Jizery 2, Mladá Boleslav', dist:'1,3 km'}, fyzio:{addr:'Na Karmeli 9, Mladá Boleslav', dist:'950 m'}, kvetiny:{addr:'Komenského nám. 3, Mladá Boleslav', dist:'300 m'}, boty:{addr:'Bondy Centrum, přízemí, Mladá Boleslav', dist:'1,4 km'}};
 /* Testovací podniky a nabídky – nahrají se do databáze při prvním spuštění */
 const SEED_PLACES = [
- {id:'bistro', name:'Bistro Na Rynku', cat:'Gastro', kind:'restaurant', img:'bistro', ic:'food', addr:'Náměstí 1. máje 12, Chomutov', dist:'350 m', hours:'Po–Ne 11:00–22:00', open:'otevřeno do 22:00', rating:4.7, reviews:312, of:6, reward:'Oběd zdarma',
+ {id:'bistro', name:'Bistro Na Rynku', cat:'Gastro', kind:'restaurant', img:'bistro', ic:'food', addr:'Staroměstské nám. 12, Mladá Boleslav', dist:'350 m', hours:'Po–Ne 11:00–22:00', open:'otevřeno do 22:00', rating:4.7, reviews:312, of:6, reward:'Oběd zdarma',
   desc:'Moderní česká kuchyně, polední menu a domácí dezerty. Salonek pro oslavy až pro 20 lidí.', lunch:{t:'Svíčková, gulášová polévka a káva', p:159, o:189},
   menu:[['Svíčková na smetaně, knedlík',189],['Kuřecí steak, šťouchané brambory',179],['Polévka dne: gulášová',59],['Domácí limonáda 0,4 l',69],['Mrkvový dort',89]]},
- {id:'dvorek', name:'Kavárna Dvorek', cat:'Gastro', kind:'cafe', img:'coffee', ic:'food', addr:'Ruská 34, Chomutov', dist:'420 m', hours:'Po–So 7:30–19:00', open:'otevřeno do 19:00', rating:4.8, reviews:214, of:5, reward:'Káva zdarma',
+ {id:'dvorek', name:'Kavárna Dvorek', cat:'Gastro', kind:'cafe', img:'coffee', ic:'food', addr:'Železná 34, Mladá Boleslav', dist:'420 m', hours:'Po–So 7:30–19:00', open:'otevřeno do 19:00', rating:4.8, reviews:214, of:5, reward:'Káva zdarma',
   desc:'Výběrová káva, domácí dorty a snídaně celý den.', menu:[['Flat white',75],['Cappuccino',69],['Dort dne',89],['Snídaně Dvorek',179]]},
- {id:'barber', name:'Barber Hrabě', cat:'Krása', kind:'service', img:'barber', ic:'cut', addr:'Husova 7, Chomutov', dist:'610 m', hours:'Po–So 9:00–20:00', open:'otevřeno do 20:00', rating:4.8, reviews:342, of:8, reward:'Úprava vousů zdarma', interval:28,
+ {id:'barber', name:'Barber Hrabě', cat:'Krása', kind:'service', img:'barber', ic:'cut', addr:'Husova 7, Mladá Boleslav', dist:'610 m', hours:'Po–So 9:00–20:00', open:'otevřeno do 20:00', rating:4.8, reviews:342, of:8, reward:'Úprava vousů zdarma', interval:28,
   services:[['Pánský střih',390],['Vousy',250],['Střih + vousy',590]], desc:'Klasický barber, střih strojkem i nůžkami, horký ručník.'},
- {id:'lea', name:'Studio Lea', cat:'Krása', kind:'service', img:'beauty', ic:'cut', addr:'Palackého 18, Chomutov', dist:'450 m', hours:'Po–Pá 8:00–19:00', open:'otevřeno do 19:00', rating:4.9, reviews:87, of:6, reward:'Ošetření zdarma', interval:42,
+ {id:'lea', name:'Studio Lea', cat:'Krása', kind:'service', img:'beauty', ic:'cut', addr:'tř. Václava Klementa 18, Mladá Boleslav', dist:'450 m', hours:'Po–Pá 8:00–19:00', open:'otevřeno do 19:00', rating:4.9, reviews:87, of:6, reward:'Ošetření zdarma', interval:42,
   services:[['Ošetření pleti',890],['Řasy',1190],['Manikúra',590]], desc:'Kosmetika, řasy, manikúra a dárkové poukazy.'},
- {id:'pneu', name:'Pneuservis Král', cat:'Auto', kind:'service', img:'tyres', ic:'car', addr:'Spořická 210, Chomutov', dist:'1,8 km', hours:'Po–Pá 7:00–17:00, So 8–12', open:'otevřeno do 17:00', rating:4.5, reviews:231, of:4, reward:'Uskladnění zdarma',
+ {id:'pneu', name:'Pneuservis Král', cat:'Auto', kind:'service', img:'tyres', ic:'car', addr:'Jičínská 210, Mladá Boleslav', dist:'1,8 km', hours:'Po–Pá 7:00–17:00, So 8–12', open:'otevřeno do 17:00', rating:4.5, reviews:231, of:4, reward:'Uskladnění zdarma',
   services:[['Přezutí osobní',590],['Uskladnění kol',490],['Vyvážení',290]], desc:'Přezutí, uskladnění a prodej pneumatik.'},
- {id:'servis', name:'Autoservis Novák', cat:'Auto', kind:'service', img:'mechanic', ic:'wrench', addr:'Pražská 45, Chomutov', dist:'2,1 km', hours:'Po–Pá 7:00–17:00', open:'otevřeno do 17:00', rating:4.6, reviews:198, of:4, reward:'Příprava na STK zdarma', interval:365,
+ {id:'servis', name:'Autoservis Novák', cat:'Auto', kind:'service', img:'mechanic', ic:'wrench', addr:'Laurinova 45, Mladá Boleslav', dist:'2,1 km', hours:'Po–Pá 7:00–17:00', open:'otevřeno do 17:00', rating:4.6, reviews:198, of:4, reward:'Příprava na STK zdarma', interval:365,
   services:[['Servisní prohlídka',1490],['Klimatizace',990],['Příprava na STK',690]], desc:'Servis všech značek, diagnostika a STK.'},
- {id:'hotel', name:'Hotel Na Nábřeží', cat:'Ubytování', kind:'stay', img:'hotel', ic:'bed', addr:'Nábřežní 2, Chomutov', dist:'1,3 km', hours:'Recepce nonstop', open:'recepce nonstop', rating:4.6, reviews:512, of:5, reward:'Pátá noc zdarma',
+ {id:'hotel', name:'Hotel Na Nábřeží', cat:'Ubytování', kind:'stay', img:'hotel', ic:'bed', addr:'U Jizery 2, Mladá Boleslav', dist:'1,3 km', hours:'Recepce nonstop', open:'recepce nonstop', rating:4.6, reviews:512, of:5, reward:'Pátá noc zdarma',
   services:[['Pokoj pro 2',1890],['Wellness pobyt',3490]], desc:'32 pokojů, wellness a restaurace se salonkem.'},
- {id:'fyzio', name:'Fyzio Pohyb', cat:'Zdraví', kind:'service', img:'massage', ic:'med', addr:'Zahradní 9, Chomutov', dist:'950 m', hours:'Po–Pá 7:00–19:00', open:'otevřeno do 19:00', rating:4.9, reviews:154, of:10, reward:'Masáž zdarma', interval:30,
+ {id:'fyzio', name:'Fyzio Pohyb', cat:'Zdraví', kind:'service', img:'massage', ic:'med', addr:'Na Karmeli 9, Mladá Boleslav', dist:'950 m', hours:'Po–Pá 7:00–19:00', open:'otevřeno do 19:00', rating:4.9, reviews:154, of:10, reward:'Masáž zdarma', interval:30,
   services:[['Masáž 60 min',790],['Fyzioterapie',990]], desc:'Fyzioterapie, masáže a cvičení na záda.'},
- {id:'kvetiny', name:'Květiny Rosa', cat:'Obchody', kind:'shop', img:'flowers', ic:'leaf', addr:'Žižkovo nám. 3, Chomutov', dist:'300 m', hours:'Po–So 8:00–18:00', open:'otevřeno do 18:00', rating:4.7, reviews:61, of:6, reward:'Kytice zdarma',
-  desc:'Kytice, rozvoz a dárky.', menu:[['Kytice sezónní',349],['Kytice růže',590],['Přáníčko',39],['Doručení po Chomutově',89]]},
- {id:'boty', name:'Obuv Krok', cat:'Obchody', kind:'shop', img:'boots', ic:'store', addr:'OC Chomutovka, přízemí', dist:'1,4 km', hours:'Po–Ne 9:00–21:00', open:'otevřeno do 21:00', rating:4.4, reviews:96, of:5, reward:'Sleva 300 Kč',
+ {id:'kvetiny', name:'Květiny Rosa', cat:'Obchody', kind:'shop', img:'flowers', ic:'leaf', addr:'Komenského nám. 3, Mladá Boleslav', dist:'300 m', hours:'Po–So 8:00–18:00', open:'otevřeno do 18:00', rating:4.7, reviews:61, of:6, reward:'Kytice zdarma',
+  desc:'Kytice, rozvoz a dárky.', menu:[['Kytice sezónní',349],['Kytice růže',590],['Přáníčko',39],['Doručení po Mladé Boleslavi',89]]},
+ {id:'boty', name:'Obuv Krok', cat:'Obchody', kind:'shop', img:'boots', ic:'store', addr:'Bondy Centrum, přízemí, Mladá Boleslav', dist:'1,4 km', hours:'Po–Ne 9:00–21:00', open:'otevřeno do 21:00', rating:4.4, reviews:96, of:5, reward:'Sleva 300 Kč',
   desc:'Zimní a sportovní obuv.', menu:[['Zimní boty Trek (rezervace k vyzkoušení)',1499],['Dětské sněhule',899]]},
  {id:'oc', name:'OC Olympia Mladá Boleslav', cat:'Nákupní centrum', kind:'mall', img:'mall', ic:'store', addr:'Jičínská 1350/III, 293 01 Mladá Boleslav', dist:'3 km', hours:'Po–Ne 9:00–20:00', open:'otevřeno do 20:00', rating:4.4, reviews:5240, of:0, reward:'',
   desc:'Regionální nákupní centrum u D10.'}
@@ -1457,17 +1458,17 @@ async function m3Save(id){
 }
 
 /* =================== Mapa okolí na hlavní stránce =================== */
-/* Souřadnice testovacích podniků (Chomutov) a OC Olympia (Mladá Boleslav) */
-const GEO = {bistro:[50.4607,13.4175], dvorek:[50.4624,13.4121], barber:[50.4598,13.4192], lea:[50.4581,13.4150], pneu:[50.4716,13.4118], servis:[50.4566,13.4262],
-  hotel:[50.4641,13.4232], fyzio:[50.4559,13.4109], kvetiny:[50.4615,13.4197], boty:[50.4494,13.4040], oc:[50.4072,14.9330]};
+/* Souřadnice testovacích podniků (Mladá Boleslav) a OC Olympia (Mladá Boleslav) */
+const GEO = {bistro:[50.4146,14.9018], dvorek:[50.4136,14.9031], barber:[50.4104,14.9071], lea:[50.4121,14.9082], pneu:[50.4061,14.9252], servis:[50.419,14.9172], hotel:[50.4157,14.8972], fyzio:[50.4171,14.9056], kvetiny:[50.4114,14.9044], boty:[50.4129,14.9106], oc:[50.4072,14.9330]};
 const HM = {el:null, map:null, mode:'places', layer:null, sig:'', sel:null, fs:false, ok:null, me:null};
 const HMCOL = {Gastro:'#FF7A45', Krása:'#FF5FA2', Auto:'#4FA3FF', Zdraví:'#2FBF83', Ubytování:'#9B6BFF', Obchody:'#F2B53A', 'Nákupní centrum':'#7B5CFF'};
 const hmLL = p => GEO[p.id] || (p.mall ? GEO.oc : null);
+const HMC = [50.4125, 14.9080];
 function hmItems(){
   const offs = myOffers();
   if (HM.mode === 'offers'){
     const L = offs.map(o => ({o, p:P(o.place)})).filter(x => x.p && hmLL(x.p));
-    PL().filter(p => p.mall && p.deal).forEach(p => L.push({p, deal:p.deal}));
+    const md = PL().filter(p => p.mall && p.deal); if (md.length && P('oc')) L.push({p:P('oc'), mallDeals:md});
     return L;
   }
   return PL().filter(p => !p.mall && !p.vacant && hmLL(p)).map(p => ({p, n:offs.filter(o => o.place === p.id).length}));
@@ -1510,17 +1511,17 @@ function hmInit(){
   HM.ok = false;
   hmLoad().then(() => {
     const host = HM.el.querySelector('#hmmap'); host.innerHTML = '';
-    const map = L.map(host, {zoomControl:false, attributionControl:true, tap:true}).setView([50.4607, 13.4175], 14);
+    const map = L.map(host, {zoomControl:false, attributionControl:true, tap:true}).setView(HMC, 14);
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap © CARTO'}).addTo(map);
     map.attributionControl.setPrefix(false);
     map.on('click', () => { HM.sel = null; hmCard(); });
-    HM.map = map; HM.ok = true; hmMarkers(true);
+    HM.map = map; HM.ok = true; hmMarkers(true); if (!HM.asked){ HM.asked = true; hmLocate(true); }
   }).catch(() => { HM.el.querySelector('#hmmap').innerHTML = mapBox(PL().filter(p => !p.mall)); });
 }
 function hmPin(x){
   const p = x.p, col = x.o || x.deal ? '#F2B53A' : (myFavs().has(p.id) ? '#FF4F7B' : (HMCOL[p.cat] || '#7B5CFF'));
-  const lab = x.o ? (x.o.old ? `−${Math.round((1 - x.o.price / x.o.old) * 100)} %` : `${kc(x.o.price)} Kč`) : x.deal ? x.deal.replace(/^.*?(−\d+ ?%).*$/, '$1') : '';
-  const icn = x.o || x.deal ? 'tag' : myFavs().has(p.id) ? 'heart' : (p.ic === 'food' ? 'food' : p.ic === 'cut' ? 'cut' : p.ic === 'car' ? 'car' : p.ic === 'bed' ? 'bed' : p.ic === 'med' ? 'med' : p.ic === 'leaf' ? 'leaf' : p.ic === 'wrench' ? 'wrench' : 'store');
+  const lab = x.o ? (x.o.old ? `−${Math.round((1 - x.o.price / x.o.old) * 100)} %` : `${kc(x.o.price)} Kč`) : x.mallDeals ? `${x.mallDeals.length} akcí` : '';
+  const icn = x.o || x.deal || x.mallDeals ? 'tag' : myFavs().has(p.id) ? 'heart' : (p.ic === 'food' ? 'food' : p.ic === 'cut' ? 'cut' : p.ic === 'car' ? 'car' : p.ic === 'bed' ? 'bed' : p.ic === 'med' ? 'med' : p.ic === 'leaf' ? 'leaf' : p.ic === 'wrench' ? 'wrench' : 'store');
   const on = HM.sel && HM.sel.p.id === p.id && (HM.sel.o?.id === x.o?.id);
   return L.divIcon({className:'', iconSize:[40, 48], iconAnchor:[20, 46], html:`<div class="hpin${on ? ' on' : ''}" style="--c:${col}"><i>${ic(icn, 16, myFavs().has(p.id) && !x.o && !x.deal ? 'fill' : '')}</i>${lab ? `<b>${esc(lab.slice(0, 12))}</b>` : x.n ? `<em>${x.n}</em>` : ''}</div>`});
 }
@@ -1536,24 +1537,28 @@ function hmMarkers(fit){
   if (fit) hmFit();
 }
 function hmFit(){
-  const pts = (HM.items || []).map(x => hmLL(x.p)).filter(ll => Math.abs(ll[1] - 13.42) < .3);
-  if (pts.length) HM.map.fitBounds(pts, {paddingTopLeft:[40, 72], paddingBottomRight:[40, 36], maxZoom:15}); else HM.map.setView([50.4607, 13.4175], 14);
+  const pts = (HM.items || []).map(x => hmLL(x.p));
+  if (pts.length) HM.map.fitBounds(pts, {paddingTopLeft:[40, 72], paddingBottomRight:[40, 36], maxZoom:15}); else HM.map.setView(HMC, 14);
 }
 function hmCard(){
   const c = HM.el.querySelector('#hmcard'), x = HM.sel; if (!x){ c.hidden = true; return; }
   const p = x.p;
   c.innerHTML = `<button class="hm-x" data-hmx aria-label="Zavřít">${ic('close', 14)}</button>${photo(x.o ? (x.o.img || p.img) : p.img, p.ic)}<div class="hm-tx">
    ${x.o ? `<span class="small" style="color:var(--gold);font-weight:800">${x.o.type === 'flash' ? '⚡ Blesková akce' : x.o.aud !== 'all' ? 'Jen pro vás' : 'Akce'}</span><b>${esc(x.o.title)}</b><span class="small muted">${esc(p.name)} · ${kc(x.o.price)} Kč${x.o.old ? ` <s>${kc(x.o.old)}</s>` : ''}</span>`
-     : x.deal ? `<span class="small" style="color:var(--gold);font-weight:800">Akce v prodejně</span><b>${esc(x.deal)}</b><span class="small muted">${esc(p.name)} · OC Olympia</span>`
+     : x.mallDeals ? `<span class="small" style="color:var(--gold);font-weight:800">${x.mallDeals.length} akcí v prodejnách</span><b>${esc(p.name)}</b><span class="small muted">${x.mallDeals.slice(0, 2).map(t => esc(t.name + ': ' + t.deal)).join(' · ')}</span>`
      : `<b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)} · ${esc(p.dist || '')} · ${esc(p.open || '')}</span>${p.rating ? `<span class="small"><b>${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)}${x.n ? ` · <span style="color:var(--gold);font-weight:800">${x.n} ${x.n === 1 ? 'akce' : 'akce'}</span>` : ''}</span>` : ''}`}</div>
    <button class="btn primary sm" data-a="${x.o ? 'offer' : 'place'}" data-id="${x.o ? x.o.id : p.id}">${x.o ? 'Chci' : 'Otevřít'}</button>`;
   c.hidden = false;
 }
-function hmLocate(){
-  if (!navigator.geolocation || !HM.map) return toast('Poloha není dostupná', 'close');
+function hmLocate(auto){
+  if (!navigator.geolocation || !HM.map){ if (!auto) toast('Poloha není v tomto prohlížeči dostupná', 'close'); return; }
   navigator.geolocation.getCurrentPosition(pos => { const ll = [pos.coords.latitude, pos.coords.longitude];
     if (HM.me) HM.me.remove(); HM.me = L.marker(ll, {icon:L.divIcon({className:'', iconSize:[22, 22], iconAnchor:[11, 11], html:'<div class="hme"></div>'}), zIndexOffset:900}).addTo(HM.map);
-    HM.map.setView(ll, 15); }, () => toast('Povolte prosím přístup k poloze', 'close'), {enableHighAccuracy:true, timeout:8000});
+    HM.myLL = ll; const far = Math.hypot(ll[0] - HMC[0], (ll[1] - HMC[1]) * .64) > .3;
+    if (auto && far){ toast('Jste mimo testovací oblast. Ukázkové podniky jsou v Mladé Boleslavi', 'pin'); return; }
+    if (auto){ const pts = (HM.items || []).map(x => hmLL(x.p)).concat([ll]); HM.map.fitBounds(pts, {paddingTopLeft:[40, 72], paddingBottomRight:[40, 36], maxZoom:15}); }
+    else HM.map.setView(ll, 15); },
+    () => { if (!auto) toast('Povolte poloze přístup: Nastavení → Soukromí → Polohové služby → Safari', 'close'); }, {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
 }
 
 /* ================= TAPPNI · TESTOVACÍ VERZE (živá data) ================= */
@@ -1702,7 +1707,7 @@ function vAuth(msg = ''){
      <h1 class="fup" style="font-size:27px;line-height:1.18;margin-top:18px;animation-delay:.25s">Věrnostní klub<br>a nabídky na míru.<br><span style="color:var(--gold)">Pro vás i váš podnik.</span></h1>
      <p class="muted fup" style="font-size:15px;font-weight:700;margin-top:20px;animation-delay:.35s">Kdo jste?</p>
      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;margin-top:4px">${ch('user', 'user', '#7B5CFF', 'bags', 'Jsem zákazník', 'Věrnostní kluby a VIP nabídky v jedné kartě', .45)}${ch('biz', 'store', '#3DDC97', 'bistro', 'Mám podnik', 'Vlastní věrnostní klub a noví zákazníci', .6)}</div>
-     <div class="fup" style="margin-top:auto;width:100%;padding-top:18px;animation-delay:.8s"><button class="btn ghost3d full" data-a="am" data-id="login">Už mám účet – přihlásit se</button></div>`, 8, true);
+     <div class="fup" style="margin-top:auto;width:100%;padding-top:18px;animation-delay:.8s"><button class="btn primary full" data-a="am" data-id="login">Už mám účet – přihlásit se</button></div>`, 8, true);
     return;
   }
   if (authMode === 'introU' || authMode === 'introB'){
@@ -1825,7 +1830,7 @@ function startData(user){
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
     const arr = L => L ? L.map(x => Array.isArray(x) ? x : [x.n, x.c]) : undefined;
-    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); m3Apply(); draw(true); checkTag();
+    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); Object.entries(PLACE_FIX).forEach(([k, v]) => { if (S.places[k]) Object.assign(S.places[k], v); }); m3Apply(); draw(true); checkTag();
   }, err));
   S.subs.push(API.subCol('offers', null, list => { const had = S.offersLoaded ? new Set(S.offers.map(o => o.id)) : null; S.offers = list.sort((a, b) => b.created - a.created); S.offersLoaded = true;
     if (had && S.me){ const nw = myOffers().filter(o => !had.has(o.id)); if (nw.length) toast(`Nová akce: ${nw[0].title} · ${P(nw[0].place).name}`, 'bell'); }
@@ -2425,9 +2430,9 @@ function answer(q){
   const has = (...w) => w.some(x => n.includes(x));
   const offerFor = id => myOffers().find(o => o.place === id);
   if (has('obed','jidl','menu','najist')){ const o = offerFor('bistro'); return {html:`Nejblíž máte <b>Bistro Na Rynku</b> (350 m)${o ? `: ${esc(o.title)} za ${kc(o.price)} Kč` : ''}. Razítek tam máte ${stampCount('bistro')} z ${P('bistro')?.of || 6}.`, acts:[[ic('cal', 15) + 'Rezervovat stůl','table','bistro','primary'],[ic('bag', 15) + 'Objednat s sebou','order','bistro']]}; }
-  if (has('darek','narozen','mamk')){ const p = (S.me.people || [])[0]; return {html:`${p ? `<b>${esc(p.name)}</b> má narozeniny ${esc(p.date)}. ` : ''}Do 500 Kč doporučuji poukaz do <b>Studia Lea</b>, kytici z <b>Květin Rosa</b> nebo dárkovou sadu v parfumerii v OC Chomutovka.`, acts:[[ic('gift', 15) + 'Poukaz Studio Lea','voucher','lea','primary'],[ic('bag', 15) + 'Kytice','order','kvetiny']]}; }
+  if (has('darek','narozen','mamk')){ const p = (S.me.people || [])[0]; return {html:`${p ? `<b>${esc(p.name)}</b> má narozeniny ${esc(p.date)}. ` : ''}Do 500 Kč doporučuji poukaz do <b>Studia Lea</b>, kytici z <b>Květin Rosa</b> nebo dárkovou sadu v parfumerii v Bondy Centru.`, acts:[[ic('gift', 15) + 'Poukaz Studio Lea','voucher','lea','primary'],[ic('bag', 15) + 'Kytice','order','kvetiny']]}; }
   if (has('prezu','pneu','gumy')) return {html:`V zimě je potřeba mít zimní pneu při teplotách pod 7 °C. <b>Pneuservis Král</b> má volné termíny${offerFor('pneu') ? ' a akci pro fanoušky' : ''}.`, acts:[[ic('cal', 15) + 'Objednat přezutí','book','pneu','primary']]};
-  if (has('boty','obuv')) return {html:`Zimní boty má <b>Obuv Krok</b> v OC Chomutovka${offerFor('boty') ? ' se slevou 25 %' : ''}. Můžete si je rezervovat k vyzkoušení.`, acts:[[ic('bag', 15) + 'Rezervovat','order','boty','primary'],[ic('nav', 15) + 'Navigovat v OC','nav','Obuv Krok']]};
+  if (has('boty','obuv')) return {html:`Zimní boty má <b>Obuv Krok</b> v Bondy Centru${offerFor('boty') ? ' se slevou 25 %' : ''}. Můžete si je rezervovat k vyzkoušení.`, acts:[[ic('bag', 15) + 'Rezervovat','order','boty','primary'],[ic('nav', 15) + 'Navigovat v OC','nav','Obuv Krok']]};
   if (has('strih','barber','vlas','kader')) return {html:`<b>Barber Hrabě</b> má volno zítra odpoledne.`, acts:[[ic('cal', 15) + 'Objednat střih','book','barber','primary']]};
   return {html:`Tohle zatím neumím. Zkuste oběd, dárek, přezutí, boty nebo střih.`};
 }
@@ -3052,7 +3057,7 @@ const obIn = (id, ph, v, extra = '') => `<input id="${id}" class="input" placeho
 const sep = '<div style="height:1px;background:var(--line)"></div>';
 
 function obBody(k, d){
-  if (k === 'where') return obCard(obRow('home', 'Domov', 'Město nebo PSČ') + obIn('obHome', 'Např. Chomutov nebo 430 01', d.home) + sep + obRow('store', 'Práce nebo škola', 'Nepovinné') + obIn('obWork', 'Např. Praha 4', d.work) + sep + obRow('nav', 'Kde jsem právě teď', 'Akce podle polohy na cestách', obSw(d.useLoc, 'obLoc')))
+  if (k === 'where') return obCard(obRow('home', 'Domov', 'Město nebo PSČ') + obIn('obHome', 'Např. Mladá Boleslav nebo 293 01', d.home) + sep + obRow('store', 'Práce nebo škola', 'Nepovinné') + obIn('obWork', 'Např. Praha 4', d.work) + sep + obRow('nav', 'Kde jsem právě teď', 'Akce podle polohy na cestách', obSw(d.useLoc, 'obLoc')))
     + `<div><span class="lb">Jak daleko vám to nevadí?</span><div style="display:flex;gap:6px;margin-top:8px">${[2,5,10,25,50].map(r => `<button type="button" data-a="obRad" data-id="${r}" style="flex:1;height:40px;border-radius:12px;border:${d.radius === r ? '1.5px solid var(--accent);background:var(--soft);color:var(--accentT)' : '1px solid var(--line);background:var(--card)'};font:800 13.5px Manrope,sans-serif">${r} km</button>`).join('')}</div></div>`;
   if (k === 'interests') return `<div style="display:flex;flex-wrap:wrap;gap:8px">${OB_INT.map(i => obOpt(d.interests.includes(i), i, 'obInt', i)).join('')}</div>
     <div><span class="lb">Na co se nejčastěji díváte?</span><div style="display:flex;gap:6px;margin-top:8px">${['Cena','Kvalita','Blízkost'].map(v => `<button type="button" data-a="obPri" data-id="${v}" style="flex:1;height:40px;border-radius:12px;border:${d.priority === v ? '1.5px solid var(--accent);background:var(--soft);color:var(--accentT)' : '1px solid var(--line);background:var(--card)'};font:800 13.5px Manrope,sans-serif">${v}</button>`).join('')}</div></div>
