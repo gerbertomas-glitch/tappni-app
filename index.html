@@ -610,6 +610,18 @@ input:autofill{background:transparent!important}
 .inqgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .inqgrid .qa2{min-height:112px}
 .badge.wait{background:rgba(242,193,78,.16);color:var(--gold)}
+/* stále viditelné Zpět na kartě podniku */
+.ptop{position:sticky;top:0;z-index:30;height:0;margin:0 -18px}
+.ptop-in{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.ptop-in>*{pointer-events:auto}
+.pback{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 14px 0 10px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:rgba(12,18,34,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font:800 14px var(--f);box-shadow:0 6px 16px -6px rgba(0,0,0,.6)}
+.round.glass{border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.actit{flex-wrap:wrap}
+.actpl{display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;border:0;background:none;padding:0;color:var(--text);text-align:left}
+.actbtns{display:block;width:100%;padding-left:54px}
+.actbtns>.row{margin-top:2px!important}
+.ptop{position:static;height:0;margin:0}
+.ptop-in{position:fixed;z-index:35;left:max(14px,calc(50% - 201px));right:max(14px,calc(50% - 201px));top:calc(env(safe-area-inset-top) + 10px)}
 
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:radial-gradient(120% 80% at 50% 35%,#24326a 0%,#141c3d 45%,#0B0D12 100%);pointer-events:none;transition:opacity .6s ease,transform .6s ease;perspective:900px}
 #splash.out{opacity:0;transform:scale(1.06)}
@@ -1502,8 +1514,10 @@ function actItem(b){
   const title = b.kind === 'inquiry' ? esc(b.cat || 'Poptávka') : esc(p?.name || '');
   const sub = b.kind === 'inquiry' ? esc((b.what || '').slice(0, 70)) : `${esc(b.what || '')}${b.when ? ' · ' + esc(b.when) : ''}${b.total ? ' · ' + kc(b.total) + ' Kč' : ''}`;
   const acts = b.kind === 'offer' ? '' : isOpen(b) && b.status !== 'prep' ? `<button class="btn sm" data-a="actcancel" data-id="${b.id}">${ic('close', 14)}Zrušit</button>` : '';
-  return `<div class="actit"><span class="qa2-i" style="--t:${K[2]};width:42px;height:42px;margin:0;flex:none">${ic(K[0], 19)}</span><span style="flex:1;min-width:0"><span class="small muted">${K[1]} · ${ago(b.created)}</span><b style="display:block;font-size:14.5px">${title}</b><span class="small muted" style="display:block">${sub}</span>
-   <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="badge ${c}">${l}</span>${b.placeId && P(b.placeId) && b.kind !== 'inquiry' ? `<button class="btn sm" data-a="route" data-id="${b.placeId}">${ic('nav', 14)}Trasa</button>` : ''}${acts}</span></span></div>`;
+  const link = b.kind !== 'inquiry' && p;
+  const head = `<span class="small muted">${K[1]} · ${ago(b.created)}</span><b style="display:flex;align-items:center;gap:4px;font-size:14.5px">${title}${link ? `<span style="color:var(--muted);display:inline-flex">${ic('chev', 14)}</span>` : ''}</b><span class="small muted" style="display:block">${sub}</span>`;
+  return `<div class="actit">${link ? `<button class="actpl" data-a="place" data-id="${b.placeId}" aria-label="Otevřít ${title}">` : ''}<span class="qa2-i" style="--t:${K[2]};width:42px;height:42px;margin:0;flex:none">${ic(K[0], 19)}</span>${link ? '' : ''}<span style="flex:1;min-width:0">${link ? head + '</span></button><span class="actbtns">' : head}
+   <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="badge ${c}">${l}</span>${link ? `<button class="btn sm" data-a="place" data-id="${b.placeId}">${ic('store', 14)}Podnik</button><button class="btn sm" data-a="route" data-id="${b.placeId}">${ic('nav', 14)}Trasa</button>` : ''}${acts}</span></span></div>`;
 }
 function actCard(){
   const A = actSplit(), t = S.actTab || 'res', L = {res:A.res, buy:A.buy, inq:A.inq}[t], open = L.filter(isOpen);
@@ -1625,6 +1639,8 @@ function profileSheet(){
 const pfRead = () => { const f = S.pf; f.first = $('#pn').value; f.last = $('#pln').value; f.birthday = $('#pb').value; f.car = {name:$('#pcn').value.trim(), stk:$('#pcs').value.trim(), tyres:$('#pct').value.trim()}; };
 
 /* detail podniku */
+const ptop = right => { const from = S.stack.length > 1 ? (S.stack[S.stack.length - 2] === '#act' ? 'Moje aktivity' : 'Zpět') : ({home:'Domů', discover:'Nabídky', card:'Karta', ai:'Asistent', me:'Já'}[S.tab] || 'Zpět');
+  return `<div class="ptop"><div class="ptop-in"><button class="pback" data-a="back" aria-label="Zpět">${ic('back', 18)}<span>${from}</span></button>${right}</div></div>`; };
 function vPlace(id){
   const p = P(id); if (!p) return '<div class="view"><button class="btn" data-a="back">Zpět</button></div>';
   if (p.kind === 'mall') return vMall(p);
@@ -1636,8 +1652,7 @@ function vPlace(id){
   const offers = S.offers.filter(o => o.place === id && seesOffer(o));
   const c = stampCount(id);
   const pend = S.visits.find(v => v.placeId === id && v.status === 'pending');
-  return `<div class="view nopad"><div class="hero">${photo(p.img, p.ic)}<div class="tl"><button class="round glass" data-a="back" aria-label="Zpět">${ic('back')}</button></div>
-    <div class="tr"><button class="round glass" data-a="fav" data-id="${id}" aria-pressed="${fav}" aria-label="Oblíbené" style="color:${fav ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
+  return `<div class="view nopad">${ptop(`<button class="round glass" data-a="fav" data-id="${id}" aria-pressed="${fav}" aria-label="Oblíbené" style="color:${fav ? 'var(--pink)' : '#fff'}">${ic('heart', 19)}</button>`)}<div class="hero">${photo(p.img, p.ic)}</div>
    <div><div class="small muted">${esc(p.cat)} · ${esc(p.addr)} · ${p.open}</div><h1 style="margin-top:2px">${esc(p.name)}</h1>
     <div class="row small" style="margin-top:4px;gap:6px"><span class="gl">G</span><b>${String(p.rating).replace('.', ',')}</b>${stars(p.rating)}<span class="muted">${kc(p.reviews)} recenzí</span></div></div>
    ${pend ? `<div class="card" style="background:var(--soft);border-color:transparent;flex-direction:row;align-items:center">${ic('clock', 22)}<span style="flex:1"><b>Čeká na potvrzení obsluhou</b><div class="small muted">Návštěva odeslána ${ago(pend.created)}</div></span></div>` : ''}
@@ -1652,7 +1667,7 @@ function vPlace(id){
 }
 function vMall(p){
   const fl = S.floor || 'přízemí';
-  return `<div class="view nopad"><div class="hero" style="height:230px">${photo('mall', 'store')}<div class="tl"><button class="round glass" data-a="back" aria-label="Zpět">${ic('back')}</button></div><div class="tr"><button class="round glass" data-a="fav" data-id="oc" aria-label="Oblíbené" style="color:${myFavs().has('oc') ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
+  return `<div class="view nopad">${ptop('')}<div class="hero" style="height:230px">${photo('mall', 'store')}<div class="tr"><button class="round glass" data-a="fav" data-id="oc" aria-label="Oblíbené" style="color:${myFavs().has('oc') ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
    <div><span class="badge ok">${ic('nfc', 12)}Průvodce centrem</span><h1 style="margin-top:6px">${esc(p.name)}</h1><div class="small muted">35 obchodů · ${p.open} · parkování 600 míst</div></div>
    <div class="card" style="padding:12px"><div class="between"><h3>Plánek</h3><div class="row" style="gap:6px">${['přízemí','1. patro'].map(f => `<button class="chip" style="min-height:32px" data-a="floor" data-id="${f}" aria-pressed="${f === fl}">${f}</button>`).join('')}</div></div>${floorSvg(fl)}</div>
    <div class="sec"><h2>Akce nájemců</h2></div>

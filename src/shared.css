@@ -604,3 +604,15 @@ input:autofill{background:transparent!important}
 .inqgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .inqgrid .qa2{min-height:112px}
 .badge.wait{background:rgba(242,193,78,.16);color:var(--gold)}
+/* stále viditelné Zpět na kartě podniku */
+.ptop{position:sticky;top:0;z-index:30;height:0;margin:0 -18px}
+.ptop-in{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.ptop-in>*{pointer-events:auto}
+.pback{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 14px 0 10px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:rgba(12,18,34,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font:800 14px var(--f);box-shadow:0 6px 16px -6px rgba(0,0,0,.6)}
+.round.glass{border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.actit{flex-wrap:wrap}
+.actpl{display:flex;gap:12px;align-items:flex-start;flex:1;min-width:0;border:0;background:none;padding:0;color:var(--text);text-align:left}
+.actbtns{display:block;width:100%;padding-left:54px}
+.actbtns>.row{margin-top:2px!important}
+.ptop{position:static;height:0;margin:0}
+.ptop-in{position:fixed;z-index:35;left:max(14px,calc(50% - 201px));right:max(14px,calc(50% - 201px));top:calc(env(safe-area-inset-top) + 10px)}
