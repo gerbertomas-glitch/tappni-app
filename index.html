@@ -1264,21 +1264,58 @@ function xAddSheet(step = 0){
    <button class="btn primary full" style="min-height:52px" data-a="xsave">${ic('check', 18)}${f.edit ? 'Uložit změny' : 'Uložit kartu'}</button>`);
 }
 const xRead = () => { if (!S.xf) return; const n = $('#xnum'), nm = $('#xname'); if (n) S.xf.num = n.value.trim(); if (nm) S.xf.store = nm.value.trim(); };
+/* vlastní čtečka Code 128 – zvládne i kód s úzkým bílým okrajem (např. MOL Move) */
+const C128P = '212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112'.split(',');
+function c128Runs(runs){
+  const P = {}; C128P.forEach((p, i) => P[p] = i);
+  const sym = (i, n = 6) => { const seg = runs.slice(i, i + n); if (seg.length < n) return null; const tot = seg.reduce((a, b) => a + b, 0), m = tot / (n === 7 ? 13 : 11); const k = seg.map(x => Math.max(1, Math.min(4, Math.round(x / m)))); if (k.reduce((a, b) => a + b, 0) !== (n === 7 ? 13 : 11)) return null; return k.join(''); };
+  for (let i = 0; i + 6 < runs.length; i += 2){
+    const st = P[sym(i)]; if (st !== 103 && st !== 104 && st !== 105) continue;
+    const vals = [st]; let j = i + 6, ok = false;
+    while (j + 6 <= runs.length){ const s7 = sym(j, 7); if (s7 === C128P[106]){ ok = true; break; } const v = P[sym(j)]; if (v === undefined || v > 105) break; vals.push(v); j += 6; }
+    if (!ok || vals.length < 3) continue;
+    const chk = vals.pop(); let sum = vals[0]; for (let k = 1; k < vals.length; k++) sum += vals[k] * k; if (sum % 103 !== chk) continue;
+    let set = st === 103 ? 'A' : st === 104 ? 'B' : 'C', out = '';
+    for (let k = 1; k < vals.length; k++){ const v = vals[k];
+      if (set === 'C'){ if (v < 100) out += String(v).padStart(2, '0'); else if (v === 100) set = 'B'; else if (v === 101) set = 'A'; }
+      else { if (v === 99){ set = 'C'; continue; } if (v === 100 && set === 'A'){ set = 'B'; continue; } if (v === 101 && set === 'B'){ set = 'A'; continue; } if (v >= 96) continue; out += set === 'B' ? String.fromCharCode(v + 32) : (v < 64 ? String.fromCharCode(v + 32) : String.fromCharCode(v - 64)); } }
+    if (out) return out;
+  }
+  return null;
+}
+function c128Canvas(c){
+  const g = c.getContext('2d', {willReadFrequently:true}), W = c.width, H = c.height;
+  for (let t = 0; t < 40; t++){ const y = Math.round(H * (.5 + (t % 2 ? 1 : -1) * Math.ceil(t / 2) * .012)); if (y < 0 || y >= H) continue;
+    const d = g.getImageData(0, y, W, 1).data, L = []; let mn = 255, mx = 0;
+    for (let x = 0; x < W; x++){ const v = (d[x * 4] * 299 + d[x * 4 + 1] * 587 + d[x * 4 + 2] * 114) / 1000; L.push(v); if (v < mn) mn = v; if (v > mx) mx = v; }
+    if (mx - mn < 60) continue; const th = (mn + mx) / 2, runs = []; let cur = L[0] < th, n = 0, started = false;
+    for (const v of L){ const b = v < th; if (!started){ if (b) { started = true; cur = true; n = 1; } continue; } if (b === cur) n++; else { runs.push(n); cur = b; n = 1; } }
+    if (n) runs.push(n);
+    const r = c128Runs(runs); if (r) return r;
+    for (let i = 1; i < runs.length; i += 2){ if (runs[i] > 0){ const r2 = c128Runs(runs.slice(i + 1)); if (r2) return r2; } }
+  }
+  return null;
+}
+function c128Image(img){ const c = document.createElement('canvas'), s = Math.min(1, 1600 / Math.max(img.width, img.height)); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c128Canvas(c); }
 async function xScan(){
   xRead(); const ov = document.createElement('div'); ov.className = 'cropov on scanov';
   ov.innerHTML = `<div class="crop-top"><button class="round" data-s="x" aria-label="Zavřít">${ic('close', 18)}</button><b>Naskenujte kód karty</b><span style="width:40px"></span></div>
    <div class="scan-vp"><video playsinline muted></video><i class="scan-frame"></i><i class="scan-line"></i></div><p class="small muted" style="text-align:center">Namiřte fotoaparát na čárový nebo QR kód na kartě</p>`;
   document.body.appendChild(ov);
-  let reader; const stop = () => { try { reader && reader.reset(); } catch (e) {} ov.remove(); };
+  let reader; let stop = () => { try { reader && reader.reset(); } catch (e) {} ov.remove(); };
   ov.addEventListener('click', e => { if (e.target.closest('[data-s]')) stop(); });
-  try { const Z = await loadScript(ZXU, 'ZXing'); reader = new Z.BrowserMultiFormatReader();
+  const vid = ov.querySelector('video'), cv = document.createElement('canvas'); let tick = setInterval(() => { if (!vid.videoWidth) return; cv.width = vid.videoWidth; cv.height = vid.videoHeight; cv.getContext('2d').drawImage(vid, 0, 0); const r = c128Canvas(cv); if (r){ clearInterval(tick); S.xf.num = r; S.xf.fmt = 'bar'; if (navigator.vibrate) navigator.vibrate(40); stop(); xAddSheet(1); toast('Kód načten', 'check'); } }, 350);
+  const stop0 = stop; stop = () => { clearInterval(tick); stop0(); };
+  try { const Z = await loadScript(ZXU, 'ZXing'); const hh = new Map(); hh.set(Z.DecodeHintType.TRY_HARDER, true); reader = new Z.BrowserMultiFormatReader(hh);
     await reader.decodeFromConstraints({video:{facingMode:'environment'}}, ov.querySelector('video'), (r) => { if (!r) return; const f = Z.BarcodeFormat[r.getBarcodeFormat()] || ''; S.xf.num = r.getText(); S.xf.fmt = /QR|AZTEC|DATA_MATRIX|PDF/.test(f) ? 'qr' : 'bar'; if (navigator.vibrate) navigator.vibrate(40); stop(); xAddSheet(1); toast('Kód načten', 'check'); });
   } catch (x) { stop(); toast('Fotoaparát není dostupný – zkuste fotku nebo číslo opsat', 'close'); }
 }
 async function xPhoto(file){
   if (!file) return; xRead(); const url = URL.createObjectURL(file);
-  try { const Z = await loadScript(ZXU, 'ZXing'); const r = await new Z.BrowserMultiFormatReader().decodeFromImageUrl(url); const f = Z.BarcodeFormat[r.getBarcodeFormat()] || '';
-    S.xf.num = r.getText(); S.xf.fmt = /QR|AZTEC|DATA_MATRIX|PDF/.test(f) ? 'qr' : 'bar'; xAddSheet(1); toast('Kód načten z fotky', 'check');
+  try { const img = new Image(); img.src = url; await img.decode(); let txt = null, fmt = 'bar';
+    const own = c128Image(img); if (own) txt = own;
+    if (!txt){ const Z = await loadScript(ZXU, 'ZXing'); const h = new Map(); h.set(Z.DecodeHintType.TRY_HARDER, true); const r = await new Z.BrowserMultiFormatReader(h).decodeFromImageUrl(url); const f = Z.BarcodeFormat[r.getBarcodeFormat()] || ''; txt = r.getText(); fmt = /QR|AZTEC|DATA_MATRIX|PDF/.test(f) ? 'qr' : 'bar'; }
+    S.xf.num = txt; S.xf.fmt = fmt; xAddSheet(1); toast('Kód načten z fotky', 'check');
   } catch (x) { toast('Na fotce jsme kód nenašli – zkuste ostřejší fotku nebo číslo opsat', 'close'); } finally { URL.revokeObjectURL(url); }
 }
 async function xSave(){
