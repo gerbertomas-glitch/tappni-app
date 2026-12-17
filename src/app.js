@@ -69,18 +69,21 @@ function benPrev(k, col){
   if (k === 'bars') return `<div class="pv pv-br">${[35, 52, 44, 70, 62, 95, 80].map((h, i) => `<i style="--h:${h}%;animation-delay:${(i * .08).toFixed(2)}s"></i>`).join('')}<span class="pv-tag" style="animation-delay:.9s">+18 % návštěv</span></div>`;
   return '';
 }
-function benList(u, d0){
-  return `<div class="blist2" style="--d0:${d0}s">${BEN[u ? 'user' : 'biz'].map(([i, col, t, d, pv, pts], n) => `<div class="bx" style="--dl:${(d0 + .25 + n * .16).toFixed(2)}s;animation-delay:var(--dl)">
-    <button class="bx-h" data-a="ben" data-id="${n}" aria-expanded="false">${key3d(i, col, 36)}<span class="bx-t"><b>${t}</b><span>${d}</span></span><span class="bx-c">${ic('chev', 16)}</span></button>
-    <div class="bx-b"><div class="bx-in"><div class="bx-pv" data-pv="${pv}" data-col="${col}"></div><ul>${pts.map(p => `<li><span style="color:${col}">${ic('check', 14)}</span>${p}</li>`).join('')}</ul></div></div></div>`).join('')}</div>`;
+function benGrid(u, d0){
+  return `<div class="bgrid">${BEN[u ? 'user' : 'biz'].map(([i, col, t, d], n) => `<button class="btile" data-a="ben" data-id="${n}" aria-pressed="false" style="--c:${col};--dl:${(d0 + .2 + n * .12).toFixed(2)}s">${key3d(i, col, 34)}<span class="bt"><b>${t}</b><span>${d}</span></span></button>`).join('')}</div>`;
 }
 function benToggle(n){
-  const list = $('.blist2'); if (!list) return; const items = [...list.querySelectorAll('.bx')]; const it = items[+n]; const open = !it.classList.contains('open');
-  items.forEach(x => { x.classList.remove('open'); x.querySelector('.bx-h').setAttribute('aria-expanded', 'false'); });
-  if (open){ it.classList.add('open'); it.querySelector('.bx-h').setAttribute('aria-expanded', 'true'); const pv = it.querySelector('.bx-pv'); pv.innerHTML = benPrev(pv.dataset.pv, pv.dataset.col);
-    pv.querySelectorAll('.cnt').forEach(el => { const to = +el.dataset.to, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
-    setTimeout(() => it.scrollIntoView({block:'nearest', behavior:'smooth'}), 280); }
-  $('.auth')?.classList.toggle('has-open', open);
+  const au = $('.auth'), det = $('.bdet'); if (!au || !det) return;
+  const tiles = [...document.querySelectorAll('.btile')], t = tiles[+n], same = t.getAttribute('aria-pressed') === 'true';
+  tiles.forEach(x => x.setAttribute('aria-pressed', 'false'));
+  if (same){ au.classList.remove('has-open'); det.innerHTML = ''; return; }
+  t.setAttribute('aria-pressed', 'true');
+  const [i, col, ti, d, pv, pts] = BEN[authMode === 'introU' ? 'user' : 'biz'][+n];
+  det.style.setProperty('--c', col);
+  det.innerHTML = `<div class="bd-card"><div class="row" style="gap:12px">${key3d(i, col, 40)}<span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:16px">${ti}</b><span class="small muted">${d}</span></span><button class="round" data-a="ben" data-id="${n}" aria-label="Zavřít" style="width:34px;height:34px">${ic('close', 16)}</button></div>
+    ${benPrev(pv, col)}<ul>${pts.map((p, k) => `<li style="animation-delay:${(.25 + k * .1).toFixed(2)}s"><span style="color:${col}">${ic('check', 14)}</span>${p}</li>`).join('')}</ul></div>`;
+  au.classList.add('has-open');
+  det.querySelectorAll('.cnt').forEach(el => { const to = +el.dataset.to, t0 = performance.now(); const st = tt => { const k = Math.min(1, (tt - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
 }
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
@@ -117,11 +120,12 @@ function vAuth(msg = ''){
          ${bub(`${ic('send', 14)}Akce poslána 1 240 lidem v okolí`, 'right:0;bottom:-2%', 1.6, .4)}</div>`;
     const d0 = u ? 2.3 : 1.8;
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn('welcome')}<b class="fup" style="font-size:16px;color:var(--muted)">${u ? 'Pro zákazníky' : 'Pro podniky'}</b></div>
-     ${stage}
-     <div class="fup" style="animation-delay:${d0}s"><h1 class="ih">${u ? 'Vaše věrnostní kluby<br><span style="color:var(--gold)">a VIP nabídky v jedné aplikaci</span>' : 'Vaši věrní zákazníci<br><span style="color:var(--ok)">i celé okolí na jednom místě</span>'}</h1>
+     <div class="itop">${stage}
+     <div class="ihead fup" style="animation-delay:${d0}s"><h1 class="ih">${u ? 'Vaše věrnostní kluby<br><span style="color:var(--gold)">a VIP nabídky v jedné aplikaci</span>' : 'Vaši věrní zákazníci<br><span style="color:var(--ok)">i celé okolí na jednom místě</span>'}</h1>
       <p class="isub">${u ? 'Podniky, které máte rádi, vám posílají nabídky jen pro členy. A objevíte i nové akce kolem sebe.' : 'Posílejte nabídky svým fanouškům a členům klubu – nebo oslovte nové lidi ve vašem okolí.'}</p></div>
-     <span class="taphint fup" style="animation-delay:${d0 + 1.4}s">${ic('spark', 13)}Klepněte na výhodu a uvidíte detail</span>
-     ${benList(u, d0)}
+     <div class="bdet"></div></div>
+     <span class="taphint fup" style="animation-delay:${d0 + 1.1}s">${ic('spark', 13)}Klepněte na výhodu a uvidíte detail</span>
+     ${benGrid(u, d0)}
      <div class="fup icta" style="animation-delay:${d0 + .9}s"><button class="btn primary full" style="min-height:54px;font-size:16.5px" data-a="regas" data-id="${u ? 'user' : 'biz'}">${u ? 'Chci kartu zdarma' : 'Chci svůj věrnostní klub'} ${ic('chev', 17)}</button><span class="small muted" style="display:block;margin-top:12px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div>`, 10, true);
     document.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count, plus = el.textContent.startsWith('+'), dl = parseFloat(el.closest('.bub').style.animationDelay) * 1000 || 0; setTimeout(() => { const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1100), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = (plus ? '+' : '') + v; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, dl); });
     return;

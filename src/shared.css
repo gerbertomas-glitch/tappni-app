@@ -334,3 +334,36 @@ html,body{overscroll-behavior:none}
 .taphint{display:inline-flex;align-items:center;gap:6px;font:700 12px var(--f);color:var(--accentT);margin:-2px 0 -4px}
 .taphint svg{animation:beat 1.6s ease-in-out infinite}
 .has-open .taphint{display:none}
+/* ---- výhody jako dlaždice, detail nahoře, bez rolování ---- */
+.auth.ctr:has(.bgrid){height:100vh;height:100dvh;min-height:0!important;overflow:hidden}
+.itop{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.itop .stage{flex:1 1 auto;height:auto;min-height:130px;max-height:290px}
+.ihead{flex:none}
+.bdet{display:none;width:100%;flex:1 1 auto;min-height:0}
+.has-open .itop .stage,.has-open .ihead{display:none}
+.has-open .bdet{display:flex}
+@keyframes detIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.bd-card{width:100%;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:linear-gradient(180deg,#1E2846,#161E36);border:1px solid color-mix(in srgb,var(--c) 45%,#2C385A);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 10%,transparent),0 18px 30px -16px rgba(0,0,0,.8);animation:detIn .35s cubic-bezier(.2,.8,.2,1);overflow:hidden;text-align:left}
+.bd-card .ikey{box-shadow:0 4px 0 color-mix(in srgb,var(--c) 45%,#000),0 0 0 4px #1E2846;border-radius:13px}
+.bd-card .pv{margin-top:0}
+.bd-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.bd-card li{display:flex;gap:8px;font:600 13px/1.4 var(--f);opacity:0;animation:fadeUp .35s ease-out forwards}
+.bd-card li>span{flex:none;margin-top:2px}
+.bgrid{flex:none;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+@keyframes tileIn{from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes tileShine{from{left:-70%}to{left:130%}}
+.btile{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:9px 10px 10px;border-radius:16px;text-align:left;color:var(--text);background:linear-gradient(180deg,#1E2846,#161E36);border:1px solid #2C385A;box-shadow:0 4px 0 #0A0F1F,0 12px 20px -14px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);opacity:0;animation:tileIn .5s cubic-bezier(.2,.9,.3,1.15) var(--dl) forwards;transition:transform .09s,box-shadow .09s,border-color .2s}
+.btile::after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);animation:tileShine .9s ease-in-out calc(var(--dl) + .3s) forwards;pointer-events:none}
+.btile .ikey{border-radius:11px;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 45%,#000),inset 0 2px 0 rgba(255,255,255,.4)}
+.btile:active{transform:translateY(3px);box-shadow:0 1px 0 #0A0F1F,inset 0 1px 0 rgba(255,255,255,.07)}
+.btile[aria-pressed="true"]{transform:translateY(3px);border-color:var(--c);box-shadow:0 1px 0 #0A0F1F,0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent),inset 0 1px 0 rgba(255,255,255,.07)}
+.bt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bt b{font-size:13px;line-height:1.2}
+.bt span{font:600 10.5px/1.25 var(--f);color:var(--muted)}
+@media (max-height:760px){.bt span{display:none}.btile{padding:9px}.isub{display:none}}
+@media (max-height:700px){.bd-card li:nth-child(n+4){display:none}.bd-card .pv-map,.bd-card .pv-rd,.bd-card .pv-br{height:78px}.bd-card{gap:8px;padding:12px}}
+@media (prefers-reduced-motion:reduce){.btile,.bd-card li{animation:none;opacity:1}.btile::after{display:none}}
+@media (max-height:700px){.bd-card .pv-st{padding-bottom:10px;gap:6px}.bd-card .pv-st i{width:22px;height:22px}.bd-card .pv-st .pv-tag{position:static;width:max-content}}
+.bdet{align-items:center}
+.bd-card{max-height:100%}
+@media (max-height:700px){.bd-card .small.muted{display:none}.bd-card li{font-size:12.5px;line-height:1.35}.bd-card .ikey{width:34px!important;height:34px!important}.btile{padding:8px}.bgrid{gap:8px}}
