@@ -85,6 +85,16 @@ function benToggle(n){
   au.classList.add('has-open');
   det.querySelectorAll('.cnt').forEach(el => { const to = +el.dataset.to, t0 = performance.now(); const st = tt => { const k = Math.min(1, (tt - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
 }
+function tcard(o = {}){
+  const lv = o.level || 'VIP ČLEN', d = new Date(), since = o.since || `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;
+  return `<div class="tcard-wrap ${o.cls || ''}"><div class="tcard">
+   <i class="tc-holo"></i><i class="tc-lines"></i>
+   <div class="tc-top">${keyLogo(30)}<b class="tc-brand">tappni</b><span class="tc-lv">${lv}</span></div>
+   <div class="tc-mid"><span class="tc-chip"><i></i><i></i><i></i></span><span class="tc-nfc">${ic('nfc', 22)}</span>${o.qr ? `<span class="tc-qr">${o.qr}</span>` : `<span class="tc-pts"><b>${o.pts ?? '1 240'}</b><small>bodů</small></span>`}</div>
+   <div class="tc-num" id="${o.live ? 'tcNum' : ''}">${o.num || 'TP 4821 · 0937'}</div>
+   <div class="tc-bot"><span><small>Držitel karty</small><b id="${o.live ? 'tcName' : ''}">${esc(o.name || 'PETR NOVÁK')}</b></span><span style="text-align:right"><small>Členem od</small><b>${since}</b></span></div>
+  </div></div>`;
+}
 function slInit(cta, who){
   const box = $('#slides'); if (!box) return; let cur = -1;
   const upd = () => { const n = Math.round(box.scrollLeft / box.clientWidth), tot = box.children.length; if (n === cur) return; cur = n;
@@ -138,10 +148,10 @@ function vAuth(msg = ''){
       <div class="sl-pv" data-pv="${pv}" data-col="${col}"></div>
       <ul class="sl-ul">${pts.map(p => `<li><span style="color:${col}">${ic('check', 15)}</span>${p}</li>`).join('')}</ul></div></section>`;
     const last = `<section class="sl sl-end" data-n="${L.length + 1}"><div class="sl-in">
-      <span class="sl-key">${keyLogo(78)}</span>
+      ${u ? tcard({cls:'big'}) : `<span class="sl-key">${keyLogo(78)}</span>`}
       <h1 class="sl-t">${u ? 'Vaše karta Tappni<br><span style="color:var(--gold)">je připravená</span>' : 'Váš věrnostní klub<br><span style="color:var(--ok)">je připravený</span>'}</h1>
-      <p class="sl-d">${u ? 'Jedna karta do všech klubů, VIP nabídky a pohlídané termíny. Zdarma.' : 'Věrní zákazníci, cílené nabídky a statistiky na jednom místě.'}</p>
-      <div class="sl-sum">${L.map(([i, col, t], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 40)}<b>${t}</b></span>`).join('')}</div>
+      <p class="sl-d">${u ? 'Takhle bude vypadat vaše karta. Platí ve všech podnicích Tappni – razítka, body i VIP nabídky v ní. Zdarma.' : 'Věrní zákazníci, cílené nabídky a statistiky na jednom místě.'}</p>
+      ${u ? `<div class="sl-mini">${L.map(([i, col], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 30)}</span>`).join('')}</div>` : ''}<div class="sl-sum" style="${u ? 'display:none' : ''}">${L.map(([i, col, t], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 40)}<b>${t}</b></span>`).join('')}</div>
       <span class="small muted" style="margin-top:4px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div></section>`;
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn('welcome')}<b class="fup" style="font-size:16px;color:var(--muted)">${u ? 'Pro zákazníky' : 'Pro podniky'}</b><button class="skip fup" data-a="slgo" data-id="${L.length + 1}">Přeskočit</button></div>
      <div class="slides" id="slides">
@@ -168,8 +178,8 @@ function vAuth(msg = ''){
      <p class="muted" style="margin-top:auto;width:100%;text-align:center;font-size:14px">Nemáte účet? <button type="button" class="link" data-a="am" data-id="welcome">Zaregistrujte se</button></p>`, 14, true);
   } else {
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn(biz ? 'introB' : 'introU')}<b style="font-size:16px;color:var(--muted)">${biz ? 'Účet podniku' : 'Účet zákazníka'}</b></div><div style="width:100%">${steps(0)}</div>
-     <div class="bnc" style="margin-top:4px">${icoBox(biz ? 'store' : 'user', biz ? '#3DDC97' : '#4C7DFF', 60, 20, 28)}</div>
-     <div class="fup" style="animation-delay:.15s"><h1 style="font-size:26px">${biz ? 'Začneme IČO' : 'Za 30 vteřin hotovo'}</h1><p class="muted" style="margin-top:6px;font-weight:600;font-size:14px">${biz ? 'Název a adresu doplníme z rejstříku.' : 'Pak si nastavíte, co má Tappni hlídat.'}</p></div>
+     ${biz ? `<div class="bnc" style="margin-top:4px">${icoBox('store', '#3DDC97', 60, 20, 28)}</div>` : tcard({live:true, cls:'reg', level:'ČLEN', pts:'0', num:'Číslo přidělíme po registraci', name:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'VAŠE JMÉNO'})}
+     <div class="fup" style="animation-delay:.15s"><h1 style="font-size:${biz ? 26 : 22}px">${biz ? 'Začneme IČO' : 'Vyplňte údaje na kartu'}</h1><p class="muted" style="margin-top:6px;font-weight:600;font-size:14px">${biz ? 'Název a adresu doplníme z rejstříku.' : 'Jméno se rovnou propíše na vaši kartu.'}</p></div>
      <form id="af" class="fup" style="width:100%;display:flex;flex-direction:column;gap:12px;text-align:left;animation-delay:.25s" novalidate>
       ${biz ? `<div style="display:flex;gap:8px;align-items:flex-end">${afield('fico', 'IČO', '12345678', 'store', {row:true, mode:'numeric', max:8, v:keep('fico')})}<button type="button" data-a="ares" style="height:50px;padding:0 14px;border-radius:14px;border:0;background:var(--soft);color:var(--accentT);font:800 14px Manrope,sans-serif;flex:none">Načíst z ARES</button></div>
        ${afield('fcomp', 'Název podniku', 'Doplní se z ARES', null, {v:keep('fcomp')})}${afield('faddr', 'Adresa provozovny', 'Ulice, město', 'pin', {v:keep('faddr')})}
@@ -373,14 +383,12 @@ function mapBox(list){
 function vCard(){
   const list = PL().filter(p => S.stamps[p.id]);
   let qr = ''; try { const q = qrcode(0, 'M'); q.addData('TAPPS:' + (S.me.code || '')); q.make(); qr = q.createSvgTag({cellSize:5, margin:1}); } catch (e) { qr = ic('qr', 120); }
-  const lvl = (S.me.points || 0) >= 1000 ? 'ZLATÝ ČLEN' : (S.me.points || 0) >= 300 ? 'STŘÍBRNÝ ČLEN' : 'ČLEN';
+  const lvl = (S.me.points || 0) >= 1000 ? 'ZLATÝ VIP' : (S.me.points || 0) >= 300 ? 'STŘÍBRNÝ' : 'ČLEN';
   const ready = list.filter(p => stampCount(p.id) >= (p.of || 10));
   return `<div class="view"><h1 style="text-align:center;font-size:22px;padding-top:8px">Moje karta</h1>
-   <div style="position:relative;border-radius:24px;padding:18px;background:linear-gradient(135deg,#2B3A6E,#141C36 60%,#3A2E10);border:1px solid var(--line);display:flex;flex-direction:column;gap:14px;overflow:hidden"><i style="position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;border:1.5px solid rgba(242,193,78,.35)"></i>
-    <div class="between">${wordmark(28)}<span class="pill" style="background:var(--gold);color:#1A1400">${lvl}</span></div>
-    <div style="align-self:center;width:170px;height:170px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;color:#0B0D12;overflow:hidden">${qr.replace('<svg ', '<svg style="width:150px;height:150px" ')}</div>
-    <div style="text-align:center"><b style="font-size:24px;letter-spacing:.2em">${esc(S.me.code || '')}</b><div class="small muted" style="font-weight:700;margin-top:2px">Ukažte u pokladny nebo přiložte telefon k NFC</div></div>
-    <button class="btn primary full" data-a="tapsheet">${ic('nfc', 18)}Jsem v podniku</button></div>
+   ${tcard({name:(S.me.name || '').toUpperCase(), num:'TP ' + (S.me.code || '').replace(/(.{3})/, '$1 · '), level:lvl, qr:qr, since:S.me.created ? (d => String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2))(new Date(S.me.created)) : ''})}
+    <div class="between" style="padding:0 4px"><span class="small muted" style="font-weight:700">${kc(S.me.points || 0)} bodů · ${kc(totalStamps())} razítek</span><span class="small muted">Ukažte u pokladny nebo přiložte k NFC</span></div>
+    <button class="btn primary full" data-a="tapsheet">${ic('nfc', 18)}Jsem v podniku</button>
    ${ready.map(p => `<button class="listrow" data-a="place" data-id="${p.id}" style="padding:12px;background:var(--card2);border:0"><span class="ico" style="background:rgba(229,72,77,.15);color:#E5484D">${ic('gift', 20)}</span><span class="tx"><b>Odměna čeká: ${esc(p.reward || 'odměna')}</b><span class="small muted">${esc(p.name)} · řekněte si o ni u pokladny</span></span>${ic('chev', 16)}</button>`).join('')}
    <div class="sec"><h2>Moje věrnostní kluby</h2><span class="small muted">${kc(totalStamps())} razítek</span></div>
    ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px">${list.map(p => club(p).replace('class="club"', 'class="club" style="width:100%"')).join('')}</div>` : '<div class="empty">Zatím žádná razítka. Ukažte kartu v podniku zapojeném do Tappni.</div>'}
@@ -785,7 +793,7 @@ document.addEventListener('click', async e => {
     case 'print': window.print(); break;
   } } catch (x) { err(x); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('input', e => { if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
   await API.upd('users', u, {points:API.inc(20)});

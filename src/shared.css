@@ -408,3 +408,38 @@ html,body{overscroll-behavior:none}
 @media (max-height:720px){.sl-key .ikey{width:60px!important;height:60px!important}.sl-ul li{font-size:13px}.sl-ul{gap:6px}.sl-d{font-size:13px}.sl-in{gap:8px}}
 @media (max-height:680px){.sl-ul li:nth-child(n+4){display:none}.sl-b .sl-d{display:none}}
 @media (prefers-reduced-motion:reduce){.sl .sl-key,.sl .sl-t,.sl .sl-d,.sl .sl-pv,.sl .sl-ul li,.sl .ss{opacity:1;animation:none}}
+/* ---- členská karta Tappni ---- */
+.tcard-wrap{perspective:900px;width:100%;max-width:340px;margin:0 auto}
+@keyframes cardIn{0%{opacity:0;transform:rotateX(35deg) rotateY(-20deg) translateY(30px) scale(.85)}100%{opacity:1;transform:rotateX(0) rotateY(0)}}
+@keyframes cardFloat{0%,100%{transform:rotateX(4deg) rotateY(-7deg)}50%{transform:rotateX(-3deg) rotateY(7deg) translateY(-4px)}}
+@keyframes holo{0%{transform:translateX(-30%) rotate(20deg)}100%{transform:translateX(30%) rotate(20deg)}}
+.tcard{position:relative;aspect-ratio:1.586;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;color:#fff;text-align:left;
+ background:radial-gradient(120% 90% at 100% 0%,rgba(242,193,78,.32),transparent 55%),radial-gradient(90% 90% at 0% 100%,rgba(76,125,255,.45),transparent 60%),linear-gradient(140deg,#2A3B86 0%,#17204A 45%,#0D132E 70%,#2A2010 100%);
+ border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 0 rgba(255,255,255,.12) inset,0 26px 40px -18px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.4);transform-style:preserve-3d;animation:cardFloat 6s ease-in-out infinite}
+.sl.act .tcard,.reg .tcard{animation:cardIn .9s cubic-bezier(.2,.9,.3,1.1) both,cardFloat 6s ease-in-out .9s infinite}
+.tc-holo{position:absolute;inset:-60% -40%;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.0) 40%,rgba(160,190,255,.22) 46%,rgba(255,220,150,.22) 52%,rgba(255,255,255,0) 58%,transparent 65%);animation:holo 4.5s ease-in-out infinite alternate;pointer-events:none;mix-blend-mode:screen}
+.tc-lines{position:absolute;inset:0;background:repeating-radial-gradient(circle at 115% -10%,transparent 0 18px,rgba(255,255,255,.045) 18px 19px);pointer-events:none}
+.tc-top,.tc-mid,.tc-bot,.tc-num{position:relative;z-index:1}
+.tc-top{display:flex;align-items:center;gap:8px}
+.tc-brand{font-size:17px;letter-spacing:-.01em}
+.tc-lv{margin-left:auto;padding:4px 10px;border-radius:9px;font:800 10.5px var(--f);letter-spacing:.08em;color:#1A1400;background:linear-gradient(180deg,#FFE29A,#F2C14E 55%,#D9A332);box-shadow:0 2px 0 #8E6614,inset 0 1px 0 rgba(255,255,255,.6)}
+.tc-mid{display:flex;align-items:center;gap:12px}
+.tc-chip{width:44px;height:33px;border-radius:7px;background:linear-gradient(135deg,#F7DE9A,#D4A548 45%,#F2D07A 60%,#B9862C);box-shadow:inset 0 0 0 1px rgba(120,80,10,.5);position:relative;display:block}
+.tc-chip i{position:absolute;left:0;right:0;height:1px;background:rgba(110,70,10,.55)}.tc-chip i:nth-child(1){top:33%}.tc-chip i:nth-child(2){top:66%}.tc-chip i:nth-child(3){left:50%;right:auto;top:0;bottom:0;width:1px;height:auto}
+.tc-nfc{opacity:.75}
+.tc-pts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.tc-pts b{font-size:22px}.tc-pts small{font:700 10px var(--f);opacity:.7;letter-spacing:.06em;text-transform:uppercase}
+.tc-qr{margin-left:auto;width:62px;height:62px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tc-qr svg{width:56px;height:56px}
+.tc-num{font:700 15px/1 'Inter',var(--f);letter-spacing:.16em;opacity:.92;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.tc-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.tc-bot small{display:block;font:700 9.5px var(--f);letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin-bottom:3px}
+.tc-bot b{font:800 15px/1.1 var(--f);letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;display:block}
+@keyframes tick{0%{color:#FFE29A;text-shadow:0 0 12px rgba(242,193,78,.8)}100%{color:#fff;text-shadow:none}}
+.tc-bot b.tick{animation:tick .6s ease-out}
+.tcard-wrap.big{max-width:min(330px,100%);margin:4px auto 10px}
+.tcard-wrap.reg{max-width:300px;margin:2px auto 4px}
+.reg .tc-num{font-size:11px;letter-spacing:.06em;opacity:.6}
+.sl-mini{display:flex;gap:10px;justify-content:center;margin-top:2px}
+.sl-mini .ikey{border-radius:10px;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 45%,#000),inset 0 2px 0 rgba(255,255,255,.4)}
+@media (max-height:720px){.tcard-wrap.big{max-width:270px}.tcard-wrap.reg{max-width:250px}.tcard{padding:12px 14px}.tc-chip{width:36px;height:27px}}
