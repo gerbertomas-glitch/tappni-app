@@ -370,7 +370,7 @@ function m3Place(t){
     addr:'OC Olympia Mladá Boleslav', dist:'3 km', hours:OLY_PROFILE.hours, open:OLY_PROFILE.open, week:OLY_PROFILE.week, special:OLY_PROFILE.special,
     rating:t[1] ? +(4.2 + (hash % 7) / 10).toFixed(1) : 0, reviews:t[1] ? 40 + hash * 3 % 900 : 0, of:t[1] ? 8 : 0, reward:'Sleva 200 Kč na nákup',
     desc:t[1] ? `${t[1]} v OC Olympia Mladá Boleslav. ${M3C[t[2]][0]}.` : 'Jednotka v OC Olympia, nájemce zatím správa centra nedoplnila.',
-    deal:t[5] || '', menu:t[2] in M3MENU ? M3MENU[t[2]] : (t[1] ? [['Dárkový poukaz 500 Kč',500],['Dárkový poukaz 1 000 Kč',1000]] : null)};
+    deal:t[5] || '', menu:t[0] === 'trappola' ? M3MENU.gastro : t[2] === 'gastro' ? null : t[2] in M3MENU ? M3MENU[t[2]] : (t[1] ? [['Dárkový poukaz 500 Kč',500],['Dárkový poukaz 1 000 Kč',1000]] : null)};
 }
 function m3Apply(){
   const sig0 = M3T.map(t => t[1] + t[2]).join('|');

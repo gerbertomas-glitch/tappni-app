@@ -331,7 +331,7 @@ function offerCard(o){
     <div class="bd"><span class="small muted">${esc(p.name)} · ${p.dist}</span><b style="font-size:14.5px;line-height:1.25">${esc(o.title)}</b><div class="price"><b>${kc(o.price)} Kč</b>${o.old ? `<s>${kc(o.old)} Kč</s>` : ''}</div></div></button>`;
 }
 function placeRow(p){
-  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${[esc(p.cat), p.dist, p.open].filter(Boolean).join(' · ')}</span>${p.rating ? `<span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span>` : `<span class="badge ok" style="align-self:flex-start">Nově v Tappni</span>`}</span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18, 'fill')}</span>` : ic('chev', 16)}</button>`;
+  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${[esc(p.cat), p.mall ? 'OC Olympia' : p.dist, p.open].filter(Boolean).join(' · ')}</span>${p.rating ? `<span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span>` : `<span class="badge ok" style="align-self:flex-start">Nově v Tappni</span>`}</span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18, 'fill')}</span>` : ic('chev', 16)}</button>`;
 }
 const totalStamps = () => Object.values(S.stamps).reduce((a, s) => a + (s.count || 0), 0);
 const walletCard = () => `<div style="border-radius:22px;padding:18px;background:linear-gradient(135deg,#0B0D12 0%,#1E2A55 100%);color:#fff;display:flex;flex-direction:column;gap:22px">
@@ -774,16 +774,49 @@ function inqSheet(){
 }
 const inqRead = () => { const f = S.inq; if (!f) return; (INQ_Q[f.cat] || []).forEach((_, i) => { const el = $('#iq' + i); if (el) f['q' + i] = el.value.trim(); }); if ($('#iqn')) f.note = $('#iqn').value.trim(); if ($('#iqt')) f.tel = $('#iqt').value.trim(); if ($('#iqok')) f.ok = $('#iqok').checked; };
 const bkRow = b => { const [l, c] = STAT[b.status] || ['', '']; return `<div class="between" style="border-top:1px solid var(--line);padding-top:8px;gap:8px"><div style="min-width:0"><b style="font-size:14px">${esc(P(b.placeId)?.name || '')}</b><div class="small muted">${esc(b.what || '')}${b.when ? ' · ' + esc(b.when) : ''}</div></div><span class="badge ${c}">${l}</span></div>`; };
+const DCATS = ['Vše','Gastro','Obchody','Krása','Zdraví','Auto','Ubytování','Nákupní centra'];
+const DFLT = [['open','Otevřeno teď','clock'],['club','Věrnostní klub','heart'],['deal','Má akci','tag'],['fav','Oblíbené','heart'],['mall','V OC Olympia','store']];
+const DSORT = [['near','Nejblíž'],['top','Nejlépe hodnocené'],['az','A–Z']];
+const distM = p => { const m = String(p.dist || '').match(/([\d,]+)\s*(km|m)/); return m ? parseFloat(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1) : 99999; };
+function dMatchCat(p, c){ if (c === 'Vše') return true; if (p.cat === c) return true; if (c === 'Nákupní centra') return p.kind === 'mall' || p.mall;
+  if (!p.mall) return false; const m = p.mcat; return c === 'Gastro' ? m === 'gastro' : c === 'Zdraví' ? m === 'pharm' : c === 'Krása' ? (m === 'beauty' || m === 'drug') : c === 'Obchody' ? !['gastro', 'pharm', 'beauty'].includes(m) : false; }
+function dPlaces(){
+  const f = S.df || {}, q = norm((S.q || '').trim()), offs = myOffers();
+  let L = PL().filter(p => !p.vacant).filter(p => dMatchCat(p, S.cat || 'Vše'));
+  if (q) L = L.filter(p => norm([p.name, p.cat, p.gcat, p.desc, p.addr, p.deal, (p.services || []).map(x => x[0] || x).join(' '), (p.menu || []).map(x => x[0] || x).join(' ')].join(' ')).includes(q));
+  if (f.open) L = L.filter(p => /otevřeno|nonstop/i.test(p.open || ''));
+  if (f.club) L = L.filter(p => (p.of || 0) > 0);
+  if (f.deal) L = L.filter(p => p.deal || offs.some(o => o.place === p.id));
+  if (f.fav) L = L.filter(p => myFavs().has(p.id));
+  if (f.mall) L = L.filter(p => p.mall || p.id === 'oc');
+  const so = S.dsort || 'near';
+  L.sort(so === 'top' ? (a, b) => (b.rating || 0) - (a.rating || 0) : so === 'az' ? (a, b) => a.name.localeCompare(b.name, 'cs') : (a, b) => distM(a) - distM(b) || a.name.localeCompare(b.name, 'cs'));
+  return L;
+}
 function vDiscover(){
-  const cats = ['Vše','Gastro','Krása','Auto','Zdraví','Ubytování','Obchody','Nákupní centra'];
-  const list = PL().filter(p => !p.vacant).filter(p => S.cat === 'Vše' || p.cat === S.cat || (p.mall && (S.cat === 'Nákupní centra' || (S.cat === 'Gastro' && p.kind === 'restaurant') || (S.cat === 'Obchody' && p.kind === 'shop') || (S.cat === 'Zdraví' && p.mcat === 'pharm')))).filter(p => !S.q || (p.name + p.cat + p.desc + JSON.stringify(p.services || [])).toLowerCase().includes(S.q.toLowerCase()));
-  const offs = myOffers().sort((x, y) => (y.type === 'flash') - (x.type === 'flash'));
-  return `<div class="view"><div style="padding-top:8px"><h1>Nabídky a podniky</h1><p class="muted" style="margin-top:4px">Akce podniků v okolí, některé jen pro vás</p></div>
-   ${offs.length ? `<div class="hscroll">${offs.map(oc2).join('')}</div>` : ''}
-   <label class="row" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:48px">${ic('search', 18, 'muted')}<input id="qs" class="input" style="border:0;padding:0;min-height:44px" placeholder="Kadeřník, přezutí, menu…" value="${esc(S.q || '')}" aria-label="Hledat"></label>
-   <div class="chips">${cats.map(k => `<button class="chip" data-a="cat" data-id="${k}" aria-pressed="${k === S.cat}">${k}</button>`).join('')}</div>
-   ${mapBox(list)}
-   <div style="display:flex;flex-direction:column;gap:8px">${list.map(placeRow).join('') || '<div class="empty">Nic nenalezeno.</div>'}</div></div>`;
+  const seg = S.dseg || 'offers', offs = myOffers().sort((x, y) => (y.type === 'flash') - (x.type === 'flash'));
+  const segBtn = (k, l, n) => `<button class="dseg-b" data-a="dseg" data-id="${k}" aria-pressed="${seg === k}">${l}<i>${n}</i></button>`;
+  const head = `<div style="padding-top:8px"><h1>Nabídky a podniky</h1></div>
+   <div class="dseg">${segBtn('offers', 'Akce', offs.length + PL().filter(p => p.mall && p.deal).length)}${segBtn('places', 'Podniky', PL().filter(p => !p.vacant).length)}</div>`;
+  if (seg === 'offers'){
+    const of = S.of || 'all';
+    const OF = [['all','Vše'],['flash','Bleskové'],['me','Jen pro vás'],['club','Pro členy klubu']];
+    const TD = of === 'all' ? PL().filter(p => p.mall && p.deal) : [];
+    const L = offs.filter(o => of === 'all' || (of === 'flash' && o.type === 'flash') || (of === 'me' && o.aud !== 'all') || (of === 'club' && o.type === 'club'));
+    return `<div class="view">${head}<p class="muted" style="margin:-4px 0 0">Akce podniků v okolí, některé jen pro vás</p>
+     <div class="chips">${OF.map(([k, l]) => `<button class="chip" data-a="dof" data-id="${k}" aria-pressed="${k === of}">${l}</button>`).join('')}</div>
+     ${L.length || TD.length ? `<div class="dgrid">${L.map(oc2).join('')}${TD.map(p => `<button class="oc2" data-a="place" data-id="${p.id}"><span style="position:relative;display:block">${photo(p.img, p.ic)}</span><span class="bd"><b style="font-size:14px;line-height:1.3">${esc(p.deal)}</b><span class="small muted">${esc(p.name)} · OC Olympia</span><span class="small" style="color:var(--accentT);font-weight:800">Akce v prodejně</span></span></button>`).join('')}</div>` : '<div class="empty">Teď tu žádná akce není. Mrkněte do záložky Podniky.</div>'}
+     <button class="btn ghost3d full" data-a="dseg" data-id="places">${ic('store', 17)}Procházet všechny podniky</button></div>`;
+  }
+  const L = dPlaces(), f = S.df || {}, nf = Object.values(f).filter(Boolean).length;
+  return `<div class="view">${head}
+   <label class="dsearch">${ic('search', 18)}<input id="qs" placeholder="Název, kategorie, služba… např. pizza, optika" value="${esc(S.q || '')}" aria-label="Hledat podnik" autocomplete="off">${S.q ? `<button data-a="dq0" aria-label="Smazat">${ic('close', 15)}</button>` : ''}</label>
+   <div class="chips">${DCATS.map(k => `<button class="chip" data-a="cat" data-id="${k}" aria-pressed="${k === (S.cat || 'Vše')}">${k}</button>`).join('')}</div>
+   <div class="chips dflt">${DFLT.map(([k, l, i]) => `<button class="chip sm" data-a="dfl" data-id="${k}" aria-pressed="${!!f[k]}">${ic(i, 13)}${l}</button>`).join('')}</div>
+   <div class="between"><span class="small muted" style="font-weight:700">${L.length} ${L.length === 1 ? 'podnik' : L.length < 5 && L.length ? 'podniky' : 'podniků'}${nf ? ` · <button class="link" data-a="dfl0">zrušit filtry</button>` : ''}</span>
+    <span class="dview"><select id="dsort" aria-label="Řazení">${DSORT.map(([k, l]) => `<option value="${k}" ${k === (S.dsort || 'near') ? 'selected' : ''}>${l}</option>`).join('')}</select><button data-a="dmap" aria-pressed="${!!S.dmap}" aria-label="Mapa">${ic('pin', 16)}</button></span></div>
+   ${S.dmap ? mapBox(L) : ''}
+   <div style="display:flex;flex-direction:column;gap:8px">${L.map(placeRow).join('') || `<div class="empty">Nic jsme nenašli.${S.q || nf ? '<br><button class="link" data-a="dfl0">Zrušit hledání a filtry</button>' : ''}</div>`}</div></div>`;
 }
 function mapBox(list){
   return `<div style="position:relative;height:190px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#18223A">
@@ -1202,6 +1235,12 @@ document.addEventListener('click', async e => {
     case 'place': closeSheet(); S.stack.push(id); draw(); break;
     case 'back': S.stack.pop(); draw(); break;
     case 'cat': S.cat = id; draw(true); break;
+    case 'dseg': S.dseg = id; S.stack = []; S.tab = 'discover'; draw(true); window.scrollTo(0, 0); break;
+    case 'dof': S.of = id; draw(true); break;
+    case 'dfl': S.df = S.df || {}; S.df[id] = !S.df[id]; draw(true); break;
+    case 'dfl0': S.df = {}; S.q = ''; S.cat = 'Vše'; draw(true); break;
+    case 'dq0': S.q = ''; draw(true); break;
+    case 'dmap': S.dmap = !S.dmap; draw(true); break;
     case 'fav': { const f = myFavs(), left = new Set(S.me.leftClubs || []); const on = !f.has(id); on ? (f.add(id), left.delete(id)) : (f.delete(id), left.add(id));
       S.me.favs = [...f]; S.me.leftClubs = [...left]; draw(true); await API.upd('users', uid, {favs:[...f], leftClubs:[...left]});
       toast(on ? `${P(id).name} je ve vašich klubech – dostanete nabídky pro členy` : `${P(id).name} odebrán z vašich klubů`, 'heart'); break; }
@@ -1285,6 +1324,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'xphoto'){ xPhoto(e.target.files[0]); e.target.value = ''; return; } if (e.target.id === 'avfile'){ openCropper(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
+document.addEventListener('change', e => { if (e.target.id === 'dsort'){ S.dsort = e.target.value; draw(true); } });
 document.addEventListener('input', e => { if (e.target.id === 'xq' && S.xf){ S.xf.q = e.target.value; const pos = e.target.selectionStart; xAddSheet(0); const n = $('#xq'); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
