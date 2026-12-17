@@ -54,11 +54,11 @@ function obRender(){
   const k = OB_STEPS[o.step], [t, sub] = OB_TITLE[k];
   const bars = o.single ? '' : OB_STEPS.map((_, i) => `<i style="flex:1;height:5px;border-radius:9px;background:${i <= o.step ? 'var(--accent)' : '#2A3554'}"></i>`).join('');
   $('#view').innerHTML = `<div class="view" style="min-height:100vh;box-sizing:border-box;padding-bottom:calc(24px + env(safe-area-inset-bottom));gap:16px">
-   <div style="display:flex;align-items:center;gap:12px"><button type="button" class="round" data-a="obBack" aria-label="Zpět" style="background:var(--card);${!o.single && o.step === 0 ? 'visibility:hidden' : ''}">${ic(o.single ? 'close' : 'back')}</button><div style="flex:1;display:flex;gap:5px">${bars}</div>${o.single ? '' : `<button type="button" class="link" data-a="obSkip" style="color:var(--muted)">Přeskočit</button>`}</div>
+   <div style="display:flex;align-items:center;gap:12px"><button type="button" class="round" data-a="obBack" aria-label="Zpět" style="background:var(--card);${!o.single && o.step === 0 ? 'visibility:hidden' : ''}">${ic(o.single ? 'close' : 'back')}</button><div style="flex:1;display:flex;gap:5px">${bars}</div>${o.single ? '' : `<button type="button" class="link" data-a="obLater" style="color:var(--muted)">Později</button>`}</div>
    <div>${o.single ? '' : `<div style="font:800 12.5px Manrope,sans-serif;color:var(--accentT);letter-spacing:.02em">KROK ${o.step + 1} Z ${OB_STEPS.length}</div>`}<h1 style="margin-top:6px;font-size:26px;line-height:1.12">${t}</h1><p class="muted" style="margin-top:8px;font-size:14.5px;line-height:1.45">${sub}</p></div>
    ${obBody(k, o.d)}
    <div style="display:flex;gap:10px;padding:12px 14px;border-radius:14px;background:var(--soft);color:var(--accentT);font-weight:600;font-size:13px;line-height:1.4">${ic('spark', 18)}<span>${OB_WHY[k]}</span></div>
-   <div style="margin-top:auto;padding-top:6px"><button type="button" class="btn primary full" data-a="obNext">${o.single ? 'Uložit' : o.step === OB_STEPS.length - 1 ? 'Dokončit' : 'Pokračovat'}</button></div></div>`;
+   <div style="margin-top:auto;padding-top:6px"><button type="button" class="btn primary full" data-a="obNext">${o.single ? 'Uložit' : o.step === OB_STEPS.length - 1 ? 'Dokončit a získat +100 bodů' : 'Pokračovat'}</button>${o.single ? '' : `<button type="button" class="link" data-a="obSkip" style="display:block;margin:14px auto 0;color:var(--muted)">Tento krok přeskočit</button>`}</div></div>`;
   window.scrollTo(0, 0);
 }
 function obRead(){
@@ -79,7 +79,7 @@ function obSummary(){
   const tags = [d.home ? `${d.home} + ${d.radius} km` : '', d.interests.length ? `${d.interests.length} zájmů` : '', {single:'Sám/sama', pair:'Pár', family:'Rodina'}[d.household] || '', d.car.has ? 'Auto' : '', d.pet || '', d.people.length ? `${d.people.length} blízcí` : ''].filter(Boolean);
   $('#view').innerHTML = `<div class="view" style="min-height:100vh;box-sizing:border-box;gap:14px;padding-bottom:calc(24px + env(safe-area-inset-bottom))">
    <div style="width:64px;height:64px;border-radius:50%;background:var(--okSoft);color:var(--ok);display:flex;align-items:center;justify-content:center;margin-top:12px">${ic('check', 32)}</div>
-   <div><h1 style="font-size:28px">Hotovo, ${esc(first(S.me.name))}</h1><p class="muted" style="margin-top:8px;font-size:14.5px">Tohle pro vás teď hlídám:</p></div>
+   ${S.ob.bonus ? `<div class="wl-bonus" style="align-self:flex-start">${ic('gift', 15)} Připsali jsme vám <b>+100 bodů</b></div>` : ''}<div><h1 style="font-size:28px">Hotovo, ${esc(first(S.me.name))}</h1><p class="muted" style="margin-top:8px;font-size:14.5px">Tohle pro vás teď hlídám:</p></div>
    ${obCard((R.length ? R.map(r => obRow(r.ic, esc(r.t), r.s)).join(sep) + sep : '') + obRow('tag', `${n} ${n === 1 ? 'nabídka' : n < 5 ? 'nabídky' : 'nabídek'} pro vás`, d.interests.length ? 'Seřazené podle vašich zájmů' : 'Vyberte zájmy pro lepší výběr') + (d.household === 'family' ? sep + obRow('users', 'Akce pro rodiny s dětmi', 'Ukážu je na úvodní obrazovce') : ''))}
    ${tags.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${tags.map(t => `<span style="padding:7px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:12.5px">${esc(t)}</span>`).join('')}</div>` : ''}
    <div style="margin-top:auto"><button type="button" class="btn primary full" data-a="obFinish">Ukázat moje akce ${ic('chev', 16)}</button></div></div>`;
@@ -109,7 +109,8 @@ async function obAction(a, id){
       if (OB_STEPS[o.step] === 'interests' && d.interests.length && d.interests.length < 3 && !o.single){ toast('Vyberte aspoň tři zájmy, nebo krok přeskočte', 'close'); return; }
       if (o.single){ await obSave(); S.ob = null; toast('Uloženo', 'check'); draw(); return; }
       await obSave().catch(err);
-      if (o.step < OB_STEPS.length - 1) o.step++; else o.done = true; break;
+      if (o.step < OB_STEPS.length - 1) o.step++; else { o.done = true; if (!S.me.profileBonus){ await API.upd('users', S.auth.uid, {profileBonus:true, points:API.inc(100)}).catch(() => {}); o.bonus = true; } } break;
+    case 'obLater': S.ob = null; S.tab = 'home'; S.stack = []; draw(); toast('Profil dokončíte kdykoli z úvodní obrazovky', 'check'); return;
     case 'obFinish': S.ob = null; S.tab = 'home'; S.stack = []; draw(); return;
   }
   obRender();

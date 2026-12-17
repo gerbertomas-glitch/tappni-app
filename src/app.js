@@ -260,7 +260,7 @@ function startData(user){
     if (!S.me && d.type === 'biz' && d.bizId){ S.mode = 'biz'; S.biz = d.bizId; save(); startBiz(d.bizId); }
     else if (!S.me && S.loginType === 'user' && d.type !== 'biz' && S.mode === 'biz'){ S.mode = 'user'; save(); }
     S.loginType = null;
-    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && d.type !== 'biz' && !d.onboarded) setTimeout(() => obStart(0), 300); checkTag(); } else draw(true);
+    const isNew = !S.me; S.me = d; if (isNew){ draw(); if (!S.pendingPlace && d.type !== 'biz' && !d.onboarded && !d.welcomed){ S.welcome = true; draw(); } checkTag(); } else draw(true);
   }, err));
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
@@ -297,6 +297,7 @@ function draw(keep){
   if (!S.auth) return;
   if (!S.me || !Object.keys(S.places).length){ $('#view').innerHTML = `<div class="auth" style="align-items:center;text-align:center"><div style="width:54px;height:54px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite"></div><span class="muted">Načítám…</span>${S.lastErr ? `<div class="err">Spojení s databází selhalo:<br>${esc(S.lastErr)}</div><span class="hint">Pošlete prosím snímek této obrazovky.</span>` : ''}<button class="btn" data-a="logout">Odhlásit se</button></div>`; clearTimeout(S.lt); if (!S.lastErr) S.lt = setTimeout(() => { if (!S.me || !Object.keys(S.places).length){ S.lastErr = S.lastErr || 'Data nepřišla do 15 s (' + (S.me ? 'podniky' : 'profil') + ').'; draw(); } }, 15000); return; }
   if (S.ob){ if (!keep) obRender(); return; }
+  if (S.welcome && S.mode !== 'biz'){ vWelcome(); return; }
   const a = document.activeElement; if (keep && a && a.closest && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName)) return;
   const y = window.scrollY;
   if (S.mode === 'biz' && S.biz && P(S.biz)) bRender(); else { S.mode = 'user'; uRender(); }
@@ -362,27 +363,84 @@ function uRender(){
     : `<button data-a="tab" data-id="${k}" aria-current="${k === S.tab && !top ? 'page' : 'false'}">${ic(i, 23)}<span>${l}</span></button>`).join('');
   const f = $('#aiform'); if (f) f.addEventListener('submit', e => { e.preventDefault(); const v = $('#aiq').value.trim(); if (v) ask(v); });
 }
+/* ---------- avatar ---------- */
+const AVS = [['🦊','#FF9A5A','#E2582B'],['🐼','#9AA4BD','#4B5675'],['🐻','#C98B5E','#8A5532'],['🐱','#FFC46B','#E08A1E'],['🦁','#FFD24D','#D99A14'],['🐸','#7BE08F','#2E9E4F'],['🐨','#A8B8D8','#5D6E95'],['🐶','#F0B37E','#B9743A'],['🚀','#6E95FF','#3A63E3'],['⚡','#FFE066','#F2A93B'],['🌸','#FF9FC2','#E0507F'],['😎','#7FD4FF','#2C8FD6']];
+function avatar(m = S.me, n = 44, edit = false){
+  const a = m?.avatar || '', p = a.startsWith('p:') ? AVS[+a.slice(2)] : null;
+  const inner = a.startsWith('data:') ? `<img src="${a}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`
+    : p ? `<span style="font-size:${Math.round(n * .52)}px;line-height:1">${p[0]}</span>` : `<b style="font-size:${Math.round(n * .36)}px">${initials(m?.name)}</b>`;
+  const bg = p ? `linear-gradient(160deg,${p[1]},${p[2]})` : 'linear-gradient(160deg,#3A4E9E,#1A2556)';
+  return `<span class="avatar" style="width:${n}px;height:${n}px;background:${bg}">${inner}${edit ? `<i class="av-edit">${ic('plus', Math.round(n * .2))}</i>` : ''}</span>`;
+}
+function avatarSheet(){
+  openSheet(`${sheetHead('Profilová fotka', 'Vlastní fotka nebo veselý avatar')}
+   <div style="display:flex;justify-content:center;margin:4px 0 6px">${avatar(S.me, 96)}</div>
+   <label class="btn primary full" style="cursor:pointer">${ic('plus', 18)}Nahrát vlastní fotku<input type="file" id="avfile" accept="image/*" style="display:none"></label>
+   <span class="lb" style="margin-top:4px">Nebo si vyberte avatara</span>
+   <div class="avgrid">${AVS.map((p, i) => `<button class="avopt ${S.me.avatar === 'p:' + i ? 'on' : ''}" data-a="avpick" data-id="${i}" style="background:linear-gradient(160deg,${p[1]},${p[2]})" aria-label="Avatar ${i + 1}">${p[0]}</button>`).join('')}</div>
+   ${S.me.avatar ? `<button class="btn full" data-a="avpick" data-id="">Odebrat fotku</button>` : ''}`);
+}
+async function avatarFile(file){
+  if (!file) return; const url = URL.createObjectURL(file), img = new Image();
+  img.onload = async () => { const s = 256, c = document.createElement('canvas'); c.width = c.height = s; const k = Math.max(s / img.width, s / img.height), w = img.width * k, h = img.height * k;
+    c.getContext('2d').drawImage(img, (s - w) / 2, (s - h) / 2, w, h); URL.revokeObjectURL(url);
+    const data = c.toDataURL('image/jpeg', .82); try { await API.upd('users', S.auth.uid, {avatar:data}); closeSheet(); toast('Fotka uložena', 'check'); } catch (x) { err(x); } };
+  img.onerror = () => toast('Fotku se nepodařilo načíst', 'close'); img.src = url;
+}
+/* ---------- úrovně a profil ---------- */
+const LEVELS = [['ČLEN', 0, '#9AA4BD'], ['STŘÍBRNÝ', 300, '#C9D3E8'], ['ZLATÝ VIP', 1000, '#F2C14E']];
+const lvlOf = p => LEVELS.reduce((a, l, i) => p >= l[1] ? i : a, 0);
+function profileDone(m = S.me){
+  const it = [['avatar', 'Fotka', !!m.avatar, 'avatar'], ['where', 'Okolí', !!m.home, 0], ['int', 'Zájmy', (m.interests || []).length >= 3, 1], ['home', 'Domácnost', !!m.household, 2], ['people', 'Blízcí', (m.people || []).length > 0 || !!m.birthday, 4], ['notify', 'Upozornění', !!m.onboarded, 5]];
+  return {it, pct:Math.round(it.filter(x => x[2]).length / it.length * 100)};
+}
+function levelTrack(p){
+  const li = lvlOf(p), max = LEVELS[2][1], pos = x => Math.min(100, x / max * 100);
+  const nx = LEVELS[li + 1];
+  return `<div class="ltrack"><div class="lt-bar"><i style="width:${pos(p)}%"></i>${LEVELS.map((l, i) => `<span class="lt-node ${i <= li ? 'on' : ''}" style="left:${pos(l[1])}%;--lc:${l[2]}">${i === 2 ? ic('star', 13) : i === 1 ? ic('check', 12) : ic('user', 12)}</span>`).join('')}</div>
+   <div class="lt-lbl">${LEVELS.map((l, i) => `<span style="left:${pos(l[1])}%" class="${i === li ? 'cur' : ''}">${l[0]}</span>`).join('')}</div>
+   <p class="lt-txt">${nx ? `Do úrovně <b>${nx[0].toLowerCase()}</b> zbývá <b>${kc(nx[1] - p)} bodů</b> · každá návštěva +20` : '<b>Máte nejvyšší úroveň</b> · VIP nabídky jsou vaše'}</p></div>`;
+}
+function myCard(cls = ''){
+  const m = S.me, d = m.created ? new Date(m.created) : new Date();
+  return tcard({cls, name:(m.name || '').toUpperCase(), num:'TP ' + (m.code || '').replace(/(.{3})/, '$1 · '), level:LEVELS[lvlOf(m.points || 0)][0], pts:kc(m.points || 0), since:String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2)});
+}
+/* ---------- uvítání po registraci ---------- */
+function vWelcome(){
+  $('#nav').innerHTML = ''; const m = S.me, pd = profileDone();
+  $('#view').innerHTML = `<div class="auth ctr wl" style="justify-content:flex-start;gap:12px;padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:calc(22px + env(safe-area-inset-bottom));height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden">
+   <div class="confetti">${Array.from({length:22}, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .18}s;--c:${['#F2C14E','#4C7DFF','#3DDC97','#FF7EA8','#E5484D'][i % 5]}"></i>`).join('')}</div>
+   <button class="wl-av bnc" data-a="avatar" style="animation-delay:.1s">${avatar(m, 84, true)}</button>
+   <span class="small fup" style="color:var(--accentT);font-weight:800;animation-delay:.25s">${m.avatar ? 'Krásná fotka!' : 'Klepnutím přidáte fotku nebo avatara'}</span>
+   <h1 class="fup" style="font-size:27px;line-height:1.12;animation-delay:.35s">Vítejte v Tappni,<br><span style="color:var(--gold)">${esc(first(m.name))}!</span></h1>
+   <div class="fup" style="width:100%;animation-delay:.5s">${myCard('wlc')}</div>
+   <div class="wl-box fup" style="animation-delay:.7s"><div class="row" style="gap:12px"><span class="pring" style="--p:${pd.pct}"><b>${pd.pct} %</b></span><span style="flex:1;text-align:left"><b style="display:block;font-size:15px">Nastavte si profil za 2 minuty</b><span class="small muted">Pohlídám narozeniny blízkých, smlouvy i servis a ukážu akce na míru.</span></span></div>
+    <div class="wl-bonus">${ic('gift', 15)} Za dokončení profilu <b>+100 bodů</b></div></div>
+   <div class="fup" style="margin-top:auto;width:100%;display:flex;flex-direction:column;gap:12px;animation-delay:.85s"><button class="btn primary full" style="min-height:54px;font-size:16px" data-a="wlsetup">Nastavit profil teď ${ic('chev', 17)}</button><button class="btn ghost3d full" data-a="wllater">Až později</button></div></div>`;
+}
+/* ---------- dashboard ---------- */
 function vHome(){
-  const R = reminders(), favs = myFavs(), offers = myOffers();
-  const cats = new Set((S.me.interests || []).flatMap(i => INT_CAT[i] || [])); const score = o => (o.type === 'flash' ? 2 : 0) + (o.aud !== 'all' ? 1 : 0) + (cats.has(P(o.place)?.cat) ? 1 : 0) + (favs.has(o.place) ? 1 : 0);
-  const list = [...offers].sort((x, y) => score(y) - score(x));
-  const clubs = PL().filter(p => S.stamps[p.id]);
+  const m = S.me, R = reminders(), favs = myFavs(), offers = myOffers(), pts = m.points || 0, pd = profileDone();
+  const cats = new Set((m.interests || []).flatMap(i => INT_CAT[i] || [])); const score = o => (o.type === 'flash' ? 2 : 0) + (o.aud !== 'all' ? 1 : 0) + (cats.has(P(o.place)?.cat) ? 1 : 0) + (favs.has(o.place) ? 1 : 0);
+  const list = [...offers].sort((x, y) => score(y) - score(x)), clubs = PL().filter(p => S.stamps[p.id]);
   const up = S.bookings.filter(b => !['done','deny'].includes(b.status)).slice(0, 3);
-  const pts = S.me.points || 0, next = (Math.floor(pts / 500) + 1) * 500;
   const hr = new Date().getHours(), hi = hr < 10 ? 'Dobré ráno' : hr < 18 ? 'Dobrý den' : 'Dobrý večer';
+  const qa = (i, col, t, a, id = '') => `<button class="qa" data-a="${a}" data-id="${id}">${key3d(i, col, 50)}<span>${t}</span></button>`;
   return `<div class="view dv">
-   <div class="dhead"><div class="between"><div><span class="small muted" style="font-weight:600">${hi}</span><b style="display:block;font-size:22px">${esc(first(S.me.name))}</b></div><button class="round" data-a="tab" data-id="me" aria-label="Profil" style="background:var(--card2);border:0;font-weight:800">${initials(S.me.name)}</button></div>
-    ${gauge('BODY A ODMĚNY', kc(pts), `ještě ${kc(next - pts)} do další odměny`, (pts % 500) / 500, 270)}
-    ${R.length ? `<div style="display:flex;justify-content:center;margin-top:-2px"><button class="pill" data-a="rem" data-id="${R[0].k}" data-i="${R[0].i ?? R[0].id ?? ''}" style="border:0;background:rgba(242,193,78,.15);color:var(--gold)">${ic(R[0].ic, 14)}${esc(R[0].t)}</button></div>` : ''}</div>
+   <div class="dhead dh2"><div class="between"><button class="row" data-a="avatar" style="border:0;background:none;padding:0;gap:12px;color:var(--text);text-align:left">${avatar(m, 46, !m.avatar)}<span><span class="small muted" style="font-weight:600">${hi}</span><b style="display:block;font-size:21px">${esc(first(m.name))}</b></span></button>
+     <button class="round" data-a="tab" data-id="me" aria-label="Profil" style="background:var(--card2);border:0;position:relative">${ic('bell', 19)}${R.length ? `<i class="dotn">${R.length}</i>` : ''}</button></div>
+    <button class="hcard" data-a="tab" data-id="card" aria-label="Moje karta">${myCard('home')}</button>
+    ${levelTrack(pts)}</div>
+   <div class="qarow">${qa('qr', '#4C7DFF', 'Ukázat kartu', 'tab', 'card')}${qa('nfc', '#3DDC97', 'Jsem v podniku', 'tapsheet')}${qa('tag', '#E5484D', 'Akce okolo', 'tab', 'discover')}${qa('spark', '#F2C14E', 'Asistent', 'tab', 'ai')}</div>
+   ${pd.pct < 100 ? `<button class="pcard" data-a="profile"><span class="pring" style="--p:${pd.pct}"><b>${pd.pct} %</b></span><span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:15px">Dokončete profil</b><span class="small muted">${pd.it.filter(x => !x[2]).map(x => x[1]).slice(0, 3).join(' · ')}</span><span class="pc-chips">${pd.it.map(x => `<i class="${x[2] ? 'ok' : ''}"></i>`).join('')}</span></span>${m.profileBonus ? ic('chev', 16) : '<span class="wl-bonus sm">+100 b.</span>'}</button>` : ''}
    ${up.length ? `<div class="card" style="gap:8px"><h3>Moje rezervace</h3>${up.map(bkRow).join('')}</div>` : ''}
-   <div class="sec"><h2>Moje věrnostní kluby</h2>${clubs.length ? `<button class="link" data-a="tab" data-id="card">Karta</button>` : ''}</div>
-   ${clubs.length ? `<div class="hscroll">${clubs.map(club).join('')}</div>` : `<button class="empty" data-a="tab" data-id="card" style="background:none;color:var(--muted)">Zatím žádný klub. Ukažte v podniku svou kartu Tappni a sbírejte razítka.<br><b style="color:var(--accentT)">Otevřít kartu</b></button>`}
+   <div class="sec"><h2>Moje věrnostní kluby</h2>${clubs.length ? `<button class="link" data-a="tab" data-id="card">Vše</button>` : ''}</div>
+   ${clubs.length ? `<div class="hscroll">${clubs.map(club).join('')}</div>` : `<button class="empty" data-a="tab" data-id="discover" style="background:none;color:var(--muted)">Zatím žádný klub. Ukažte v podniku svou kartu Tappni a sbírejte razítka.<br><b style="color:var(--accentT)">Najít podniky v okolí</b></button>`}
    <div class="sec"><h2>Nabídky na míru z okolí</h2><button class="link" data-a="tab" data-id="discover">Vše</button></div>
    ${list.length ? `<div class="hscroll">${list.map(oc2).join('')}</div>` : `<div class="empty">Zatím žádné nabídky.</div>`}
    <div class="sec"><h2>Hlídám za vás</h2>${R.length ? `<span class="small" style="color:var(--gold);font-weight:800">${R.length}</span>` : ''}</div>
    ${R.length ? `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => `<button class="listrow" data-a="rem" data-id="${r.k}" data-i="${r.i ?? r.id ?? ''}" style="padding:12px"><span class="ico" style="background:${r.bg};color:${r.col}">${ic(r.ic, 21)}</span><span class="tx"><b>${esc(r.t)}</b><span class="small muted">${r.s}</span></span>${ic('chev', 16)}</button>`).join('')}</div>`
-   : `<button class="empty" data-a="profile" style="background:none;color:var(--muted)">Nastavte si profil: co vás zajímá a na koho myslet.<br><b style="color:var(--accentT)">Pak vám pohlídám termíny i akce.</b></button>`}
-   <button class="listrow" data-a="tab" data-id="ai" style="background:var(--soft);border-color:transparent"><span class="ico" style="background:var(--accent);color:#fff">${ic('spark', 21)}</span><span class="tx"><b>Zeptejte se asistenta</b><span class="small muted">„Kam na oběd s akcí?“</span></span>${ic('chev', 16)}</button>
+   : `<button class="empty" data-a="profile" style="background:none;color:var(--muted)">Přidejte narozeniny blízkých, auto nebo kadeřníka.<br><b style="color:var(--accentT)">Pak vám pohlídám termíny i akce.</b></button>`}
    ${P('oc') ? `<button class="listrow" data-a="place" data-id="oc">${photo('mall', 'store')}<span class="tx"><span class="badge ok" style="align-self:flex-start">Průvodce centrem</span><b>OC Chomutovka</b><span class="small muted">Plánek, navigace k obchodu, akce nájemců</span></span>${ic('chev', 16)}</button>` : ''}
   </div>`;
 }
@@ -448,7 +506,9 @@ function ask(q){
 }
 function vMe(){
   const m = S.me;
-  return `<div class="view"><div class="between" style="padding-top:8px"><div><div class="small muted">${esc(m.email)}</div><h1>${esc(m.name)}</h1></div><span class="round" style="background:var(--ink);color:#fff;font-weight:800;border:0">${initials(m.name)}</span></div>
+  const pd = profileDone(m);
+  return `<div class="view"><div class="mehead"><button data-a="avatar" style="border:0;background:none;padding:0">${avatar(m, 88, true)}</button><h1 style="margin-top:10px">${esc(m.name)}</h1><span class="small muted">${esc(m.email)}</span><span class="tc-lv" style="margin:8px 0 0">${LEVELS[lvlOf(m.points || 0)][0]}</span></div>
+   ${pd.pct < 100 ? `<button class="pcard" data-a="profile"><span class="pring" style="--p:${pd.pct}"><b>${pd.pct} %</b></span><span style="flex:1;text-align:left"><b style="display:block;font-size:15px">Profil hotový z ${pd.pct} %</b><span class="small muted">${m.profileBonus ? 'Čím víc o vás víme, tím líp vám pohlídáme' : 'Dokončete ho a získejte +100 bodů'}</span></span>${ic('chev', 16)}</button>` : ''}
    ${meProfileCards(m)}
    <div class="card"><h3>Moje rezervace a objednávky</h3>${S.bookings.length ? S.bookings.slice(0, 10).map(bkRow).join('') : '<span class="hint">Zatím nic.</span>'}</div>
    <div class="card"><h3>Oblíbené podniky</h3>${[...myFavs()].filter(P).map(id => `<button class="between" data-a="place" data-id="${id}" style="border:0;background:none;padding:6px 0;border-top:1px solid var(--line);text-align:left;width:100%"><b style="font-size:14px">${esc(P(id).name)}</b>${ic('chev', 16)}</button>`).join('') || '<span class="hint">Přidejte srdíčkem u podniku.</span>'}</div>
@@ -732,6 +792,10 @@ document.addEventListener('click', async e => {
     case 'am': afRead(); authMode = id; vAuth(); break;
     case 'at': afRead(); authType = id; vAuth(); break;
     case 'ben': benToggle(id); break;
+    case 'avatar': avatarSheet(); break;
+    case 'avpick': await API.upd('users', uid, {avatar:id === '' ? '' : 'p:' + id}); closeSheet(); toast(id === '' ? 'Fotka odebrána' : 'Avatar uložen', 'check'); break;
+    case 'wlsetup': S.welcome = false; API.upd('users', uid, {welcomed:true}).catch(() => {}); obStart(0); break;
+    case 'wllater': S.welcome = false; API.upd('users', uid, {welcomed:true}).catch(() => {}); S.tab = 'home'; draw(); toast('Profil dokončíte kdykoli z úvodní obrazovky', 'check'); break;
     case 'acpick': acPick(id); break;
     case 'slnext': { const box = $('#slides'); slGo(Math.round(box.scrollLeft / box.clientWidth) + 1); break; }
     case 'slgo': slGo(+id); break;
@@ -817,6 +881,7 @@ document.addEventListener('click', async e => {
     case 'print': window.print(); break;
   } } catch (x) { err(x); }
 });
+document.addEventListener('change', e => { if (e.target.id === 'avfile') avatarFile(e.target.files[0]); });
 document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
 document.addEventListener('input', e => { if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
