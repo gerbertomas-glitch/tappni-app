@@ -9,43 +9,79 @@ const OLY_PROFILE = {
   special:[['24. 12.','8:00–12:00'],['25. 12.','zavřeno'],['26. 12.','zavřeno'],['31. 12.','9:00–15:00'],['1. 1.','zavřeno']],
   attrs:[['acc','Bezbariérový přístup'],['wc','WC a bezbariérové WC'],['baby','Přebalovací pult'],['kids','Dětské koutky'],['atm','Bankomat'],['bike','Stojany na kola'],['park','Parkoviště u vchodů']]
 };
-const M3C = {food:['Potraviny','#2FBF83'], fashion:['Móda','#6F8FF0'], shoes:['Obuv','#9C7BF0'], electro:['Elektro','#E5B53F'], sport:['Sport a outdoor','#F08A4B'], drug:['Drogerie','#EE6A98'], oper:['Operátoři','#3FBFD6'], kids:['Hračky a zvířata','#E9C25A'], gastro:['Restaurace','#EE7458'], other:['Služby a dárky','#8C97B5'], books:['Knihy','#58C1A0'], pharm:['Lékárna','#4FC38A'], vacant:['Nedoplněno','#56617F']};
+const M3C = {food:['Potraviny','#2FBF83'], fashion:['Móda','#6F8FF0'], shoes:['Obuv','#9C7BF0'], electro:['Elektro','#E5B53F'], sport:['Sport a outdoor','#F08A4B'], drug:['Drogerie','#EE6A98'], oper:['Operátoři','#3FBFD6'], kids:['Hračky a zvířata','#E9C25A'], gastro:['Restaurace','#EE7458'], other:['Služby a dárky','#8C97B5'], books:['Knihy a papírnictví','#58C1A0'], pharm:['Lékárna a optika','#4FC38A'], jewel:['Šperky a hodinky','#D59BE6'], beauty:['Krása a péče','#F59AC0'], vacant:['Nedoplněno','#56617F']};
 /* [id, název, kategorie, obdélníky [x1,y1,x2,y2], výška, akce, foto] */
 const M3T = [
  ['drmax','Dr.Max lékárna','pharm',[[530,1418,557,1480]],2.8,'',''],
+ ['klier','Kadeřnictví Klier','beauty',[[531,1488,557,1497]],2.4,'',''],
+ ['novak','Květiny Novák','other',[[531,1501,557,1511]],2.4,'',''],
+ ['invia','Invia','other',[[531,1515,557,1530]],2.6,'',''],
+ ['pandora','Pandora','jewel',[[540,1533,557,1546]],2.6,'',''],
  ['albert','Albert Hypermarket','food',[[287,1389,507,1546]],4.6,'',''],
  ['sportisimo','Sportisimo','sport',[[287,1567,343,1740],[300,1567,369,1630]],3.6,'Lyže a výbava −20 %','boots'],
+ ['prospanek','ProSpánek','other',[[347,1632,369,1740]],3,'',''],
  ['ccc','CCC','shoes',[[378,1552,498,1615],[378,1615,404,1648]],3.4,'',''],
  ['dm','dm drogerie markt','drug',[[407,1618,498,1648]],3,'Dárkové sady −20 %','perfume'],
- ['datart','Datart','electro',[[377,1660,498,1740]],3.6,'Sluchátka −30 %','electro'],
- ['invia','Invia','other',[[531,1515,557,1530]],2.6,'',''],
+ ['orion','Orion','food',[[443,1663,498,1673]],2.6,'',''],
+ ['datart','Datart','electro',[[377,1676,498,1740]],3.6,'Sluchátka −30 %','electro'],
+ ['corial','Corial hodinky a šperky','jewel',[[535,1580,557,1590]],2.4,'',''],
  ['vodafone','Vodafone','oper',[[531,1592,557,1612]],2.6,'',''],
+ ['geco','GECO','other',[[531,1617,557,1632]],2.4,'',''],
  ['tmobile','T-Mobile','oper',[[531,1637,557,1660]],2.6,'',''],
+ ['tovino','To-víno','food',[[531,1665,557,1677]],2.4,'',''],
+ ['cistirna','Čistírna oděvů MB','other',[[531,1683,557,1692]],2.2,'',''],
+ ['tourist','Tourist centrum','other',[[531,1730,540,1740]],2.2,'',''],
+ ['euronails','Euro Nails','beauty',[[542,1721,557,1740]],2.4,'',''],
  ['humanic','Humanic','shoes',[[562,1425,595,1547]],3.4,'',''],
  ['luxor','Luxor','books',[[637,1455,672,1547]],3.2,'Druhá kniha za polovic','books'],
  ['o2','O2','oper',[[685,1503,703,1547]],2.8,'',''],
  ['lindex','Lindex','fashion',[[706,1425,747,1546],[676,1425,706,1495]],3.4,'',''],
  ['newyorker','New Yorker','fashion',[[751,1389,786,1546]],3.6,'',''],
  ['deichmann','Deichmann','shoes',[[790,1389,825,1546]],3.6,'Zimní boty −25 %','boots'],
+ ['kamalion','Kamalion','fashion',[[829,1518,843,1546]],2.6,'',''],
  ['reserved','Reserved','fashion',[[829,1389,969,1505],[848,1505,916,1546]],3.8,'',''],
+ ['bushman','Bushman','fashion',[[921,1505,941,1546]],2.8,'',''],
+ ['steilmann','Steilmann','fashion',[[945,1505,969,1546]],2.8,'',''],
  ['bambule','Bambule','kids',[[983,1438,1017,1546]],3.2,'Stavebnice −20 %','toys'],
- ['takko','Takko','fashion',[[1021,1445,1057,1546],[1021,1445,1093,1480]],3.4,'',''],
+ ['takko','Takko Fashion','fashion',[[1021,1445,1057,1546],[1021,1445,1093,1480]],3.4,'',''],
  ['superzoo','Super zoo','kids',[[1061,1484,1093,1546]],3,'',''],
  ['rockpoint','Rock Point','sport',[[562,1580,583,1643]],3,'',''],
+ ['klasika','Klasika','fashion',[[585,1580,598,1630]],2.6,'',''],
+ ['okooptik','Oko Optik','pharm',[[602,1580,615,1643]],2.6,'',''],
+ ['iwant','iWant (Apple Premium Partner)','electro',[[619,1580,636,1643]],2.8,'',''],
+ ['mcpen','mc pen papírnictví','books',[[640,1580,655,1643]],2.6,'',''],
  ['nanunana','Nanu-Nana','other',[[658,1580,683,1643]],3,'',''],
+ ['feratt','Feratt pánská móda','fashion',[[687,1580,712,1643]],2.8,'',''],
+ ['marionnaud','Marionnaud','drug',[[716,1580,734,1643]],2.8,'',''],
  ['soliver','s.Oliver','fashion',[[738,1580,766,1643]],3,'',''],
  ['kara','Kara','fashion',[[770,1580,788,1623]],2.8,'',''],
- ['trappola','Pizzerie Trappola','gastro',[[890,1606,942,1665]],3,'Polední menu 149 Kč','lunch']
+ ['tanya','Tanya','shoes',[[791,1580,803,1598]],2.4,'',''],
+ ['jolleo','Klenotnictví Jolleo','jewel',[[831,1580,847,1603]],2.4,'',''],
+ ['manufaktura','Manufaktura','drug',[[831,1606,847,1620]],2.4,'',''],
+ ['donpealo','Don Pealo','fashion',[[831,1623,847,1640]],2.4,'',''],
+ ['trappola','Pizzerie Trappola','gastro',[[890,1606,942,1665]],3,'Polední menu 149 Kč','lunch'],
+ ['doncafe','Don Cafe','gastro',[[945,1612,980,1643]],2.8,'',''],
+ ['mianchi','Mianchi','gastro',[[983,1612,1003,1643]],2.6,'',''],
+ ['chinaexpress','China Express','gastro',[[1007,1608,1023,1640]],2.6,'',''],
+ ['elsabroso','El Sabroso Tex-Mex','gastro',[[1026,1605,1039,1643]],2.6,'',''],
+ ['bageterie','Bageterie Boulevard','gastro',[[1043,1590,1074,1643]],2.8,'',''],
+ ['kfc','KFC','gastro',[[1078,1582,1093,1643]],2.8,'',''],
+ ['tearoom','Tea Room','gastro',[[537,1557,553,1568]],1.3,'',''],
+ ['grig','GRIG','food',[[673,1557,693,1568]],1.3,'',''],
+ ['kozene','Kožené zboží','fashion',[[706,1557,727,1568]],1.3,'',''],
+ ['vape','Vape in Czech','other',[[817,1557,833,1568]],1.3,'',''],
+ ['ugova','Ugova čerstvá šťáva','gastro',[[875,1574,885,1590]],1.3,'',''],
+ ['minit','Minit','other',[[505,1660,513,1672]],1.3,'',''],
+ ['zasilkovna','Zásilkovna','other',[[563,1650,572,1667]],1.6,'',''],
+ ['alzabox','AlzaBox','other',[[563,1672,572,1690]],1.6,'',''],
+ ['lokalka','Lokálka','food',[[563,1723,572,1737]],1.6,'','']
 ];
-const M3F = [[531,1488,557,1497],[531,1501,557,1511],[540,1533,557,1546],[599,1455,633,1547],[829,1518,843,1546],[921,1505,941,1546],[945,1505,969,1546],
- [585,1580,598,1630],[602,1580,615,1643],[619,1580,636,1643],[640,1580,655,1643],[687,1580,712,1643],[716,1580,734,1643],[792,1580,827,1643],[831,1580,847,1640],
- [531,1617,557,1632],[531,1665,557,1677],[531,1683,557,1692],[531,1697,557,1716],[531,1721,557,1740],[347,1632,369,1740],
- [945,1612,980,1643],[983,1612,1003,1643],[1007,1608,1023,1640],[1026,1605,1039,1643],[1043,1590,1074,1643],[1078,1582,1093,1643]];
+const M3F = [[599,1455,633,1547],[806,1580,827,1643],[531,1697,557,1716],[505,1636,513,1648]];
 M3F.forEach((r, i) => M3T.push(['u' + (i + 1), '', 'vacant', [r], 2.3, '', '']));
 M3T.forEach(t => t.def = [t[1], t[2], t[5]]);
 const m3Name = t => t[1] || 'Jednotka ' + t[0].slice(1);
 const M3WALK = [[503,1546,530,1748],[503,1548,1118,1580],[848,1548,1118,1608],[848,1600,890,1705],[369,1650,503,1661]];
-const M3N = {W:[516,1742], w1:[516,1655], w2:[516,1600], w3:[516,1565], sp:[372,1655], c1:[560,1565], c2:[620,1565], c3:[690,1565], c4:[760,1565], c5:[830,1565], c6:[869,1565], c7:[960,1565], c8:[1040,1565], c9:[1100,1565], E:[1118,1565], pz:[869,1600], H:[869,1702]};
+const M3N = {W:[522,1742], w1:[522,1655], w2:[522,1600], w3:[522,1565], sp:[372,1655], c1:[560,1565], c2:[620,1565], c3:[690,1565], c4:[760,1565], c5:[830,1565], c6:[869,1565], c7:[960,1565], c8:[1040,1565], c9:[1100,1565], E:[1118,1565], pz:[869,1600], H:[869,1702]};
 const M3E = [['W','w1'],['w1','w2'],['w2','w3'],['w1','sp'],['w3','c1'],['c1','c2'],['c2','c3'],['c3','c4'],['c4','c5'],['c5','c6'],['c6','c7'],['c7','c8'],['c8','c9'],['c9','E'],['c6','pz'],['pz','H'],['pz','c7']];
 const M3START = [['H','Hlavní vstup'],['W','Vstup západ'],['E','Vstup východ']];
 /* NFC/QR stojany v centru: [klíč, název, x, y] – odkaz ?p=oc&at=klíč */
@@ -326,7 +362,7 @@ function m3Svg(){
 
 /* ---- nájemci jako plnohodnotné podniky ---- */
 const M3KIND = {gastro:'restaurant'};
-const M3IMG = {food:'shopfront', fashion:'bags', shoes:'boots', electro:'electro', sport:'boots', drug:'perfume', oper:'electro', kids:'toys', gastro:'lunch', other:'shopfront', books:'books', pharm:'perfume', vacant:'mall'};
+const M3IMG = {jewel:'bags', beauty:'beauty', food:'shopfront', fashion:'bags', shoes:'boots', electro:'electro', sport:'boots', drug:'perfume', oper:'electro', kids:'toys', gastro:'lunch', other:'shopfront', books:'books', pharm:'perfume', vacant:'mall'};
 const M3MENU = {gastro:[['Pizza Margherita',189],['Polední menu',149],['Tiramisu',89]], food:null, oper:[['Konzultace tarifu zdarma',0]]};
 function m3Place(t){
   const hash = [...t[0]].reduce((a, c) => a + c.charCodeAt(0), 0);

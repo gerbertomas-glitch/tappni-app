@@ -776,7 +776,7 @@ const inqRead = () => { const f = S.inq; if (!f) return; (INQ_Q[f.cat] || []).fo
 const bkRow = b => { const [l, c] = STAT[b.status] || ['', '']; return `<div class="between" style="border-top:1px solid var(--line);padding-top:8px;gap:8px"><div style="min-width:0"><b style="font-size:14px">${esc(P(b.placeId)?.name || '')}</b><div class="small muted">${esc(b.what || '')}${b.when ? ' · ' + esc(b.when) : ''}</div></div><span class="badge ${c}">${l}</span></div>`; };
 function vDiscover(){
   const cats = ['Vše','Gastro','Krása','Auto','Zdraví','Ubytování','Obchody','Nákupní centra'];
-  const list = PL().filter(p => !p.vacant && (!p.mall || S.q)).filter(p => S.cat === 'Vše' || p.cat === S.cat).filter(p => !S.q || (p.name + p.cat + p.desc + JSON.stringify(p.services || [])).toLowerCase().includes(S.q.toLowerCase()));
+  const list = PL().filter(p => !p.vacant).filter(p => S.cat === 'Vše' || p.cat === S.cat || (p.mall && (S.cat === 'Nákupní centra' || (S.cat === 'Gastro' && p.kind === 'restaurant') || (S.cat === 'Obchody' && p.kind === 'shop') || (S.cat === 'Zdraví' && p.mcat === 'pharm')))).filter(p => !S.q || (p.name + p.cat + p.desc + JSON.stringify(p.services || [])).toLowerCase().includes(S.q.toLowerCase()));
   const offs = myOffers().sort((x, y) => (y.type === 'flash') - (x.type === 'flash'));
   return `<div class="view"><div style="padding-top:8px"><h1>Nabídky a podniky</h1><p class="muted" style="margin-top:4px">Akce podniků v okolí, některé jen pro vás</p></div>
    ${offs.length ? `<div class="hscroll">${offs.map(oc2).join('')}</div>` : ''}
@@ -1002,7 +1002,7 @@ function done(title, lines, extra = '', bad){
 }
 function tapSheet(){
   openSheet(`${sheetHead('Kde právě jste?', 'V ostrém provozu stačí přiložit telefon k tagu na pultu')}
-   ${PL().filter(p => p.kind !== 'mall' && !p.mall).map(p => `<button class="listrow" data-a="tap" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${p.dist}</span></span>${ic('chev', 16)}</button>`).join('')}`);
+   ${PL().filter(p => p.kind !== 'mall' && !p.vacant).map(p => `<button class="listrow" data-a="tap" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${p.dist}</span></span>${ic('chev', 16)}</button>`).join('')}`);
 }
 async function visit(id, offer){
   if (S.visits.find(v => v.placeId === id && v.status === 'pending' && !offer)){ toast('Návštěva už čeká na potvrzení', 'clock'); return; }
