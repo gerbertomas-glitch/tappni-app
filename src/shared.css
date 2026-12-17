@@ -550,3 +550,43 @@ input:autofill{background:transparent!important}
  background:linear-gradient(180deg,color-mix(in srgb,var(--t) 20%,#26314F),color-mix(in srgb,var(--t) 10%,#1A2340));box-shadow:0 3px 0 #0A0F1F,inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px color-mix(in srgb,var(--t) 28%,transparent)}
 .qa2 b{font-size:13px;line-height:1.2}
 .qa2 small{font:600 11px/1.25 var(--f);color:var(--muted)}
+/* ---- další věrnostní karty ---- */
+.xcard{background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.22),transparent 55%),linear-gradient(140deg,color-mix(in srgb,var(--xt) 92%,#fff) 0%,var(--xt) 45%,color-mix(in srgb,var(--xt) 70%,#000) 100%)!important}
+.xc-name{font:800 22px/1.05 var(--f);letter-spacing:-.01em;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xc-mark{margin-left:auto;display:inline-flex;align-items:center;gap:5px;opacity:.85}.xc-mark small{font:800 11px var(--f)}
+.xc-code{display:inline-flex;align-items:flex-end;gap:2px;height:26px;opacity:.75}
+.xc-code i{display:block;width:3px;height:100%;background:currentColor;border-radius:1px}.xc-code i:nth-child(2n){width:1.5px}.xc-code i:nth-child(3n){width:4px}
+.xcard .tc-bot small{opacity:.7}
+.tcard-wrap.mini .tcard{animation:none;padding:11px 12px;border-radius:14px}
+.tcard-wrap.mini .xc-name{font-size:15px}.tcard-wrap.mini .xc-mark .key3d{display:none}.tcard-wrap.mini .xc-code{height:16px}.tcard-wrap.mini .tc-bot small{display:none}.tcard-wrap.mini .tc-bot b{font-size:11.5px}
+.tcard-wrap.mini .tc-bot span:last-child{display:none}
+.xgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.xmini{border:0;background:none;padding:0;transition:transform .1s}.xmini:active{transform:scale(.97)}
+.xmini.add{aspect-ratio:1.586;border-radius:14px;border:1.5px dashed #3A4766;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px}
+.xempty{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 16px;border-radius:20px;border:1.5px dashed #3A4766;background:none;color:var(--text);text-align:center}
+.xe-stack{position:relative;width:120px;height:62px;margin-bottom:4px}
+.xe-stack i{position:absolute;width:84px;height:53px;border-radius:9px;background:linear-gradient(140deg,color-mix(in srgb,var(--xt) 90%,#fff),var(--xt));box-shadow:0 6px 14px -6px rgba(0,0,0,.7)}
+.xe-stack i:nth-child(1){left:0;top:8px;transform:rotate(-10deg)}.xe-stack i:nth-child(2){left:18px;top:2px}.xe-stack i:nth-child(3){left:36px;top:8px;transform:rotate(10deg)}
+.xgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.xtile{aspect-ratio:1.9;border:0;border-radius:16px;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;font-size:16px;background:linear-gradient(140deg,color-mix(in srgb,var(--xt) 90%,#fff),var(--xt) 50%,color-mix(in srgb,var(--xt) 75%,#000));box-shadow:0 4px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .09s}
+.xtile:active{transform:translateY(3px)}
+.xtile.other{background:var(--card);border:1.5px dashed #3A4766;color:var(--muted);flex-direction:column;gap:4px;box-shadow:none}
+.xtones{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.xtones button{width:34px;height:34px;border-radius:50%;border:0;box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35)}
+.xtones button[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px}
+.tcard-wrap.xprev{max-width:280px}.xprev .tcard{animation:none}
+/* peněženka – přepínání karet */
+.w-cards{width:calc(100% + 40px);margin:0 -20px;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;transition:opacity .3s}
+.w-cards::-webkit-scrollbar{display:none}
+.w-cards .w-card{flex:0 0 100%;scroll-snap-align:center;padding:0 20px;box-sizing:border-box}
+.w-dots{margin-top:-4px}
+@keyframes swIn{from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:none}}
+.w-body.sw{animation:swIn .3s ease-out}
+.w-xpanel{width:100%;border-radius:22px;background:#fff;color:#14171F;overflow:hidden;box-shadow:0 18px 40px -16px rgba(0,0,0,.8)}
+.w-xhead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #E6E9EF}.w-xhead b{font-size:16px}.w-xhead span{font:700 12px var(--f);color:#5E6573}
+.w-xcode{display:flex;align-items:center;justify-content:center;min-height:150px;padding:20px 18px 6px}
+.w-xcode svg{max-width:100%;height:auto}.w-xcode.qr svg{width:190px;height:190px}
+.w-xnum{display:block;text-align:center;font:700 17px 'Inter',var(--f);letter-spacing:.08em;padding:4px 12px 18px}
+.btn.sure{color:#FF8A8F}
+.w-cards{flex:none}.w-top,.w-dots,.w-body{flex:none}
+.w-dots{margin:2px 0 6px}

@@ -387,6 +387,79 @@ async function avatarFile(file){
     const data = c.toDataURL('image/jpeg', .82); try { await API.upd('users', S.auth.uid, {avatar:data}); closeSheet(); toast('Fotka uložena', 'check'); } catch (x) { err(x); } };
   img.onerror = () => toast('Fotku se nepodařilo načíst', 'close'); img.src = url;
 }
+/* ---------- další věrnostní karty (obchody) ---------- */
+const XSTORES = [['Billa','#FFD200'],['Penny','#D7261E'],['Albert','#0A8FD8'],['Lidl','#0A4BA0'],['Kaufland','#D3111B'],['Tesco','#0A5296'],['Globus','#14883E'],['Makro','#0B3B7C'],
+ ['dm','#1F4F9C'],['Rossmann','#C21A2E'],['Teta','#D6157B'],['Dr.Max','#0B8BC9'],['BENU','#14915A'],['MOL Move','#C9A65A'],['Shell','#F5C400'],['OMV','#0B3D78'],['Orlen','#D3141B'],
+ ['IKEA','#0B58A3'],['Hornbach','#F08A1C'],['OBI','#F26F12'],['Bauhaus','#C8141C'],['Decathlon','#0B7CC0'],['Sportisimo','#D0142A'],['CCC','#C3122D'],['Notino','#2A2A2A'],
+ ['Datart','#C8141C'],['Action','#0A6CC2'],['KiK','#D31527'],['Pepco','#1D1D1D'],['Auto Kelly','#F2D200'],['Bageterie Boulevard','#D8A800'],['Ovocný Světozor','#D3101B'],['Bambule','#0B6FB6']];
+const XTONES = ['#3A63E3','#14883E','#C9A65A','#D7261E','#7A4FD8','#1D1D1D','#0A8FD8','#D6157B'];
+const lumi = h => { const n = parseInt(h.slice(1), 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return (.299 * r + .587 * g + .114 * b) / 255; };
+const xFmtLabel = f => f === 'qr' ? 'QR kód' : 'Čárový kód';
+function xcardHtml(c, cls = ''){
+  const t = c.tone || '#3A63E3', light = lumi(t) > .62, fg = light ? '#14171F' : '#fff';
+  const tail = (c.num || '').replace(/\s/g, '').slice(-4);
+  return `<div class="tcard-wrap ${cls}"><div class="tcard xcard" style="--xt:${t};color:${fg}">
+   <i class="tc-holo"></i><i class="tc-lines"></i>
+   <div class="tc-top"><b class="xc-name">${esc(c.store)}</b><span class="xc-mark">${keyLogo(20)}<small>tappni</small></span></div>
+   <div class="tc-mid"><span class="xc-code">${c.fmt === 'qr' ? ic('qr', 22) : '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>'}</span></div>
+   <div class="tc-bot"><span><small>Věrnostní karta</small><b>•••• ${esc(tail || '····')}</b></span><span style="text-align:right"><small>Uloženo v</small><b>Tappni</b></span></div></div></div>`;
+}
+const loadScript = (src, glob) => window[glob] ? Promise.resolve(window[glob]) : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => res(window[glob]); s.onerror = () => rej(new Error('Knihovnu se nepodařilo načíst')); document.head.appendChild(s); });
+const JSB = 'https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js', ZXU = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+function eanOk(d){ if (!/^\d{13}$/.test(d)) return false; let s = 0; for (let i = 0; i < 12; i++) s += +d[i] * (i % 2 ? 3 : 1); return (10 - s % 10) % 10 === +d[12]; }
+async function drawCode(box, c){
+  const num = (c.num || '').trim(); if (!num){ box.innerHTML = ''; return; }
+  if (c.fmt === 'qr'){ try { const q = qrcode(0, 'M'); q.addData(num); q.make(); box.innerHTML = q.createSvgTag({cellSize:6, margin:1}); } catch (e) { box.innerHTML = ic('qr', 150); } return; }
+  try { await loadScript(JSB, 'JsBarcode'); const d = num.replace(/\s/g, ''); box.innerHTML = '<svg></svg>';
+    const fmt = eanOk(d) ? 'EAN13' : /^\d{8}$/.test(d) ? 'EAN8' : 'CODE128';
+    try { JsBarcode(box.firstChild, d, {format:fmt, displayValue:false, height:110, margin:0, width:2.4, background:'transparent'}); } catch (e) { JsBarcode(box.firstChild, d, {format:'CODE128', displayValue:false, height:110, margin:0, width:2, background:'transparent'}); }
+  } catch (e) { box.innerHTML = `<span class="small" style="color:#5E6573">Čárový kód se načte po připojení k internetu</span>`; }
+}
+const spaced = n => { const d = (n || '').replace(/\s/g, ''); return /^\d+$/.test(d) ? d.replace(/(\d{4})(?=\d)/g, '$1 ') : (n || ''); };
+/* přidání / úprava karty */
+function xAddSheet(step = 0){
+  const f = S.xf = S.xf || {store:'', tone:'', num:'', fmt:'bar', q:''};
+  if (step === 0){
+    const q = norm(f.q), list = XSTORES.filter(s => !q || norm(s[0]).includes(q));
+    openSheet(`${sheetHead('Přidat věrnostní kartu', 'Vyberte obchod – kartu pak naskenujete nebo opíšete')}
+     <label class="row" style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:48px">${ic('search', 18)}<input id="xq" class="input" style="border:0;padding:0;min-height:44px;background:transparent" placeholder="Hledat obchod" value="${esc(f.q)}" autocomplete="off"></label>
+     <div class="xgrid">${list.map(([n, t]) => `<button class="xtile" data-a="xstore" data-id="${esc(n)}" style="--xt:${t};color:${lumi(t) > .62 ? '#14171F' : '#fff'}"><b>${esc(n)}</b></button>`).join('')}
+      <button class="xtile other" data-a="xstore" data-id="">${ic('plus', 20)}<b>Jiná karta</b></button></div>`);
+    return;
+  }
+  openSheet(`${sheetHead(f.edit ? 'Upravit kartu' : 'Nová karta', f.store || 'Vlastní karta')}
+   <div style="display:flex;justify-content:center">${xcardHtml({store:f.store || 'Název karty', tone:f.tone, num:f.num, fmt:f.fmt}, 'xprev')}</div>
+   ${f.custom ? `<div><label class="lb" for="xname">Název karty</label><input id="xname" class="input" style="margin-top:6px" placeholder="Např. Kavárna Slávie" value="${esc(f.store)}"></div>
+     <div><span class="lb">Barva karty</span><div class="xtones">${XTONES.map(t => `<button data-a="xtone" data-id="${t}" style="background:${t}" aria-pressed="${f.tone === t}" aria-label="Barva"></button>`).join('')}</div></div>` : ''}
+   <div class="row" style="gap:8px"><button class="btn primary" style="flex:1" data-a="xscan">${ic('qr', 18)}Naskenovat</button><label class="btn ghost3d" style="flex:1;min-height:46px;cursor:pointer">${ic('cam', 18)}Z fotky<input type="file" id="xphoto" accept="image/*" style="display:none"></label></div>
+   <div><label class="lb" for="xnum">Číslo karty</label><input id="xnum" class="input" style="margin-top:6px;font:700 17px 'Inter',var(--f);letter-spacing:.08em" inputmode="text" placeholder="Opište číslo pod čárovým kódem" value="${esc(f.num)}" autocomplete="off"></div>
+   <div class="seg" style="grid-template-columns:1fr 1fr">${[['bar','Čárový kód'],['qr','QR kód']].map(([k, l]) => `<button data-a="xfmt" data-id="${k}" aria-pressed="${f.fmt === k}">${l}</button>`).join('')}</div>
+   <button class="btn primary full" style="min-height:52px" data-a="xsave">${ic('check', 18)}${f.edit ? 'Uložit změny' : 'Uložit kartu'}</button>`);
+}
+const xRead = () => { if (!S.xf) return; const n = $('#xnum'), nm = $('#xname'); if (n) S.xf.num = n.value.trim(); if (nm) S.xf.store = nm.value.trim(); };
+async function xScan(){
+  xRead(); const ov = document.createElement('div'); ov.className = 'cropov on scanov';
+  ov.innerHTML = `<div class="crop-top"><button class="round" data-s="x" aria-label="Zavřít">${ic('close', 18)}</button><b>Naskenujte kód karty</b><span style="width:40px"></span></div>
+   <div class="scan-vp"><video playsinline muted></video><i class="scan-frame"></i><i class="scan-line"></i></div><p class="small muted" style="text-align:center">Namiřte fotoaparát na čárový nebo QR kód na kartě</p>`;
+  document.body.appendChild(ov);
+  let reader; const stop = () => { try { reader && reader.reset(); } catch (e) {} ov.remove(); };
+  ov.addEventListener('click', e => { if (e.target.closest('[data-s]')) stop(); });
+  try { const Z = await loadScript(ZXU, 'ZXing'); reader = new Z.BrowserMultiFormatReader();
+    await reader.decodeFromConstraints({video:{facingMode:'environment'}}, ov.querySelector('video'), (r) => { if (!r) return; const f = Z.BarcodeFormat[r.getBarcodeFormat()] || ''; S.xf.num = r.getText(); S.xf.fmt = /QR|AZTEC|DATA_MATRIX|PDF/.test(f) ? 'qr' : 'bar'; if (navigator.vibrate) navigator.vibrate(40); stop(); xAddSheet(1); toast('Kód načten', 'check'); });
+  } catch (x) { stop(); toast('Fotoaparát není dostupný – zkuste fotku nebo číslo opsat', 'close'); }
+}
+async function xPhoto(file){
+  if (!file) return; xRead(); const url = URL.createObjectURL(file);
+  try { const Z = await loadScript(ZXU, 'ZXing'); const r = await new Z.BrowserMultiFormatReader().decodeFromImageUrl(url); const f = Z.BarcodeFormat[r.getBarcodeFormat()] || '';
+    S.xf.num = r.getText(); S.xf.fmt = /QR|AZTEC|DATA_MATRIX|PDF/.test(f) ? 'qr' : 'bar'; xAddSheet(1); toast('Kód načten z fotky', 'check');
+  } catch (x) { toast('Na fotce jsme kód nenašli – zkuste ostřejší fotku nebo číslo opsat', 'close'); } finally { URL.revokeObjectURL(url); }
+}
+async function xSave(){
+  xRead(); const f = S.xf; if (!f.store){ toast('Vyplňte název karty', 'close'); return; } if (!f.num){ toast('Naskenujte kód nebo opište číslo karty', 'close'); return; }
+  const L = [...(S.me.xcards || [])], card = {id:f.id || 'x' + Date.now().toString(36), store:f.store, tone:f.tone || XTONES[0], num:f.num, fmt:f.fmt, added:f.added || now()};
+  const i = L.findIndex(c => c.id === card.id); i >= 0 ? L[i] = card : L.push(card);
+  await API.upd('users', S.auth.uid, {xcards:L}); S.xf = null; closeSheet(); toast(`Karta ${card.store} uložena`, 'check');
+}
 /* ---------- ořez fotky ---------- */
 function openCropper(file){
   if (!file) return; closeSheet();
@@ -423,30 +496,54 @@ function cropUI(img){
     b.disabled = true; try { await API.upd('users', S.auth.uid, {avatar:c.toDataURL('image/jpeg', .85)}); close(); toast('Fotka uložena', 'check'); } catch (x) { b.disabled = false; err(x); } });
 }
 /* ---------- karta přes celou obrazovku (jako peněženka v iPhonu) ---------- */
-function openWallet(fromEl){
-  const m = S.me, src = fromEl?.querySelector('.tcard') || $('.hcard .tcard'), r0 = src ? src.getBoundingClientRect() : null;
-  let qr = ''; try { const q = qrcode(0, 'M'); q.addData('TAPPNI:' + (m.code || '')); q.make(); qr = q.createSvgTag({cellSize:6, margin:1}); } catch (e) { qr = ic('qr', 150); }
+function openWallet(fromEl, startId = ''){
+  const m = S.me, X = m.xcards || [], src = startId ? null : (fromEl?.querySelector('.tcard') || $('.hcard .tcard')), r0 = src ? src.getBoundingClientRect() : null;
   const pts = m.points || 0, li = lvlOf(pts), nx = LEVELS[li + 1], pct = nx ? Math.round((pts - LEVELS[li][1]) / (nx[1] - LEVELS[li][1]) * 100) : 100;
+  const start = startId ? Math.max(0, X.findIndex(c => c.id === startId) + 1) : 0;
   const ov = document.createElement('div'); ov.className = 'wallet';
   ov.innerHTML = `<div class="w-bg"></div><div class="w-in">
    <div class="w-top"><span class="w-grab"></span><button class="round" data-w="x" aria-label="Zavřít">${ic('close', 18)}</button></div>
-   <div class="w-card">${myCard('wal')}</div>
-   <div class="w-body">
-    <div class="w-nfc"><span class="w-ph">${ic('nfc', 26)}<i></i><i></i></span><b>Přiložte telefon ke čtečce</b><span class="small muted">nebo ukažte obsluze kód</span></div>
-    <div class="w-qr">${qr}</div>
-    <b class="w-code">${esc((m.code || '').replace(/(.{3})/, '$1 '))}</b>
-    <div class="w-lvl"><div class="between"><span class="tc-lv" style="margin:0">${LEVELS[li][0]}</span><span class="small muted">${nx ? `do úrovně ${nx[0].toLowerCase()} zbývá <b style="color:var(--text)">${kc(nx[1] - pts)} b.</b>` : 'nejvyšší úroveň'}</span></div><div class="w-bar"><i style="width:${pct}%"></i></div></div>
-    <button class="btn primary full" data-w="tap">${ic('nfc', 18)}Jsem v podniku</button>
-   </div></div>`;
+   <div class="w-cards" id="wcards"><div class="w-card">${myCard('wal')}</div>${X.map(c => `<div class="w-card">${xcardHtml(c, 'wal')}</div>`).join('')}</div>
+   ${X.length ? `<div class="dots w-dots">${[0, ...X].map((_, k) => `<i class="${k === start ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+   <div class="w-body" id="wbody"></div></div>`;
   document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden';
-  const card = ov.querySelector('.w-card .tcard-wrap'), r1 = card.getBoundingClientRect();
+  const box = ov.querySelector('#wcards'), body = ov.querySelector('#wbody');
+  let cur = -1;
+  const show = n => { if (n === cur) return; cur = n; ov.querySelectorAll('.w-dots i').forEach((d, k) => d.classList.toggle('on', k === n));
+    if (n === 0){
+      let qr = ''; try { const q = qrcode(0, 'M'); q.addData('TAPPNI:' + (m.code || '')); q.make(); qr = q.createSvgTag({cellSize:6, margin:1}); } catch (e) { qr = ic('qr', 150); }
+      body.innerHTML = `<div class="w-nfc"><span class="w-ph">${ic('nfc', 26)}<i></i><i></i></span><b>Přiložte telefon ke čtečce</b><span class="small muted">nebo ukažte obsluze kód</span></div>
+       <div class="w-qr">${qr}</div><b class="w-code">${esc((m.code || '').replace(/(.{3})/, '$1 '))}</b>
+       <div class="w-lvl"><div class="between"><span class="tc-lv" style="margin:0">${LEVELS[li][0]}</span><span class="small muted">${nx ? `do úrovně ${nx[0].toLowerCase()} zbývá <b style="color:var(--text)">${kc(nx[1] - pts)} b.</b>` : 'nejvyšší úroveň'}</span></div><div class="w-bar"><i style="width:${pct}%"></i></div></div>
+       <button class="btn primary full" data-w="tap">${ic('nfc', 18)}Jsem v podniku</button>
+       ${X.length ? '' : `<button class="btn ghost3d full" data-w="add">${ic('plus', 18)}Přidat další věrnostní kartu</button>`}`;
+    } else {
+      const c = X[n - 1];
+      body.innerHTML = `<div class="w-xpanel"><div class="w-xhead"><b>${esc(c.store)}</b><span>${xFmtLabel(c.fmt)}</span></div><div class="w-xcode ${c.fmt === 'qr' ? 'qr' : ''}"></div><b class="w-xnum">${esc(spaced(c.num))}</b></div>
+       <span class="small muted" style="text-align:center">Ukažte kód u pokladny ${esc(c.store)} – načte se v jejich systému</span>
+       <div class="row" style="gap:8px;width:100%"><button class="btn ghost3d" style="flex:1" data-w="edit" data-id="${c.id}">${ic('edit', 17)}Upravit</button><button class="btn ghost3d" style="flex:1" data-w="del" data-id="${c.id}">${ic('trash', 17)}Smazat</button></div>
+       <button class="btn ghost3d full" data-w="add">${ic('plus', 18)}Přidat další kartu</button>`;
+      drawCode(body.querySelector('.w-xcode'), c);
+    }
+    body.classList.remove('sw'); void body.offsetWidth; body.classList.add('sw');
+  };
+  box.addEventListener('scroll', () => { clearTimeout(box._t); box._t = setTimeout(() => show(Math.round(box.scrollLeft / box.clientWidth)), 50); }, {passive:true});
+  if (start) box.scrollLeft = start * box.clientWidth; show(start);
+  const card = box.children[start].querySelector('.tcard-wrap'), r1 = card.getBoundingClientRect();
   if (r0){ const k = r0.width / r1.width; card.style.transformOrigin = 'top left'; card.style.transform = `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${k})`; src.style.visibility = 'hidden'; }
   requestAnimationFrame(() => requestAnimationFrame(() => { ov.classList.add('on'); card.style.transition = 'transform .55s cubic-bezier(.2,.9,.25,1)'; card.style.transform = 'none'; }));
-  const close = () => { ov.classList.remove('on'); if (r0){ const r1b = card.getBoundingClientRect(), k = r0.width / r1b.width; card.style.transform = `translate(${r0.left - r1b.left}px,${r0.top - r1b.top}px) scale(${k})`; }
+  const close = () => { ov.classList.remove('on'); const c0 = box.children[cur]?.querySelector('.tcard-wrap');
+    if (r0 && cur === 0 && c0){ const r1b = c0.getBoundingClientRect(), k = r0.width / r1b.width; c0.style.transformOrigin = 'top left'; c0.style.transform = `translate(${r0.left - r1b.left}px,${r0.top - r1b.top}px) scale(${k})`; } else box.style.opacity = '0';
     setTimeout(() => { ov.remove(); if (src) src.style.visibility = ''; document.documentElement.style.overflow = ''; }, 480); };
-  ov.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; if (b.dataset.w === 'x') close(); if (b.dataset.w === 'tap'){ close(); setTimeout(tapSheet, 480); } });
+  ov.addEventListener('click', async e => { const b = e.target.closest('[data-w]'); if (!b) return; const w = b.dataset.w;
+    if (w === 'x') close();
+    if (w === 'tap'){ close(); setTimeout(tapSheet, 480); }
+    if (w === 'add'){ close(); S.xf = null; setTimeout(() => xAddSheet(0), 480); }
+    if (w === 'edit'){ const c = X.find(x => x.id === b.dataset.id); close(); S.xf = {...c, edit:true, custom:!XSTORES.some(s => s[0] === c.store), q:''}; setTimeout(() => xAddSheet(1), 480); }
+    if (w === 'del'){ if (!b.classList.contains('sure')){ b.classList.add('sure'); b.innerHTML = `${ic('trash', 17)}Opravdu smazat?`; return; }
+      await API.upd('users', S.auth.uid, {xcards:X.filter(x => x.id !== b.dataset.id)}).catch(err); close(); toast('Karta smazána', 'check'); } });
   let y0 = null; const inn = ov.querySelector('.w-in');
-  inn.addEventListener('touchstart', e => { if (inn.scrollTop <= 0) y0 = e.touches[0].clientY; }, {passive:true});
+  inn.addEventListener('touchstart', e => { if (inn.scrollTop <= 0 && !e.target.closest('.w-cards')) y0 = e.touches[0].clientY; }, {passive:true});
   inn.addEventListener('touchmove', e => { if (y0 === null) return; const dy = e.touches[0].clientY - y0; if (dy > 0) inn.style.transform = `translateY(${dy * .6}px)`; }, {passive:true});
   inn.addEventListener('touchend', e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; inn.style.transition = 'transform .25s'; inn.style.transform = ''; setTimeout(() => inn.style.transition = '', 260); if (dy > 110) close(); });
 }
@@ -534,6 +631,9 @@ function vCard(){
    ${tcard({name:(S.me.name || '').toUpperCase(), num:'TP ' + (S.me.code || '').replace(/(.{3})/, '$1 · '), level:lvl, qr:qr, since:S.me.created ? (d => String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2))(new Date(S.me.created)) : ''})}
     <div class="between" style="padding:0 4px"><span class="small muted" style="font-weight:700">${kc(S.me.points || 0)} bodů · ${kc(totalStamps())} razítek</span><span class="small muted">Ukažte u pokladny nebo přiložte k NFC</span></div>
     <button class="btn primary full" data-a="tapsheet">${ic('nfc', 18)}Jsem v podniku</button>
+   <div class="sec"><h2>Další věrnostní karty</h2><button class="link" data-a="xadd">${ic('plus', 14)} Přidat</button></div>
+   ${(S.me.xcards || []).length ? `<div class="xgrid2">${S.me.xcards.map(c => `<button class="xmini" data-a="wallet" data-id="${c.id}">${xcardHtml(c, 'mini')}</button>`).join('')}<button class="xmini add" data-a="xadd">${ic('plus', 22)}<b>Přidat kartu</b></button></div>`
+     : `<button class="xempty" data-a="xadd"><span class="xe-stack"><i style="--xt:#FFD200"></i><i style="--xt:#0A5296"></i><i style="--xt:#D7261E"></i></span><b>Všechny karty v jedné aplikaci</b><span class="small muted">Přidejte Billa, Tesco, Penny, MOL Move a další. Kód naskenujete fotoaparátem.</span><span class="btn primary sm" style="margin-top:6px">${ic('plus', 15)}Přidat první kartu</span></button>`}
    ${ready.map(p => `<button class="listrow" data-a="place" data-id="${p.id}" style="padding:12px;background:var(--card2);border:0"><span class="ico" style="background:rgba(229,72,77,.15);color:#E5484D">${ic('gift', 20)}</span><span class="tx"><b>Odměna čeká: ${esc(p.reward || 'odměna')}</b><span class="small muted">${esc(p.name)} · řekněte si o ni u pokladny</span></span>${ic('chev', 16)}</button>`).join('')}
    <div class="sec"><h2>Moje věrnostní kluby</h2><span class="small muted">${kc(totalStamps())} razítek</span></div>
    ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px">${list.map(p => club(p).replace('class="club"', 'class="club" style="width:100%"')).join('')}</div>` : '<div class="empty">Zatím žádná razítka. Ukažte kartu v podniku zapojeném do Tappni.</div>'}
@@ -857,7 +957,13 @@ document.addEventListener('click', async e => {
     case 'at': afRead(); authType = id; vAuth(); break;
     case 'ben': benToggle(id); break;
     case 'avatar': avatarSheet(); break;
-    case 'wallet': openWallet(el); break;
+    case 'wallet': openWallet(el, el.dataset.id || ''); break;
+    case 'xadd': S.xf = null; xAddSheet(0); break;
+    case 'xstore': { const st = XSTORES.find(x => x[0] === id); S.xf = {...(S.xf || {}), store:st ? st[0] : '', tone:st ? st[1] : XTONES[0], custom:!st, fmt:S.xf?.fmt || 'bar', num:S.xf?.num || ''}; xAddSheet(1); break; }
+    case 'xtone': xRead(); S.xf.tone = id; xAddSheet(1); break;
+    case 'xfmt': xRead(); S.xf.fmt = id; xAddSheet(1); break;
+    case 'xscan': xScan(); break;
+    case 'xsave': await xSave(); break;
     case 'avpick': await API.upd('users', uid, {avatar:id === '' ? '' : 'p:' + id}); closeSheet(); toast(id === '' ? 'Fotka odebrána' : 'Avatar uložen', 'check'); break;
     case 'wlsetup': S.welcome = false; API.upd('users', uid, {welcomed:true}).catch(() => {}); obStart(0); break;
     case 'wllater': S.welcome = false; API.upd('users', uid, {welcomed:true}).catch(() => {}); S.tab = 'home'; draw(); toast('Profil dokončíte kdykoli z úvodní obrazovky', 'check'); break;
@@ -946,9 +1052,9 @@ document.addEventListener('click', async e => {
     case 'print': window.print(); break;
   } } catch (x) { err(x); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'avfile'){ openCropper(e.target.files[0]); e.target.value = ''; } });
+document.addEventListener('change', e => { if (e.target.id === 'xphoto'){ xPhoto(e.target.files[0]); e.target.value = ''; return; } if (e.target.id === 'avfile'){ openCropper(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
-document.addEventListener('input', e => { if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('input', e => { if (e.target.id === 'xq' && S.xf){ S.xf.q = e.target.value; const pos = e.target.selectionStart; xAddSheet(0); const n = $('#xq'); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
   await API.upd('users', u, {points:API.inc(20)});
