@@ -817,3 +817,9 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .sheet{z-index:901}
 .toast{z-index:950}
 html.sheet-open,html.sheet-open body{overflow:hidden}
+/* výběr data v profilu */
+.obdate{position:relative;display:flex;align-items:center;gap:10px;height:50px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-weight:600;font-size:15px}
+.obdate span{flex:1;color:var(--text)}
+.obdate input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.obdate .ic:first-child{color:var(--accentT)}
+.obcat{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--accent);background:var(--soft);color:var(--accentT);font:700 13px inherit;font-family:inherit}

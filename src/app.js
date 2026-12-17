@@ -318,6 +318,7 @@ async function clubSync(){
   const add = Object.keys(S.stamps).filter(id => P(id) && !f.has(id) && !left.has(id)); if (!add.length) return;
   clubBusy = true; add.forEach(id => f.add(id)); S.me.favs = [...f]; try { await API.upd('users', S.auth.uid, {favs:[...f]}); } catch (e) {} clubBusy = false; }
 const stampCount = id => S.stamps[id]?.count || 0;
+const likesPlace = p => !!p && (S.me.likeCats || []).some(c => norm(c.name) === norm(p.gcat || '') || GTYPE_CAT[c.t] === p.cat || norm(p.cat + ' ' + (p.desc || '')).includes(norm(c.name).slice(0, 6)));
 const isSeedOffer = o => SEED_OFFERS.some(x => x.place === o.place && x.title === o.title);
 function seesOffer(o){
   if (!o.active || (o.until && o.until < now() && !isSeedOffer(o))) return false;
@@ -325,7 +326,7 @@ function seesOffer(o){
   if (o.aud === 'fav') return myFavs().has(o.place);
   if (o.aud === 'cust') return !!S.stamps[o.place];
   if (o.aud === 'reg') return (S.stamps[o.place]?.total || 0) >= 2;
-  if (o.aud === 'int') return (S.me.interests || []).some(i => (INT_CAT[i] || []).includes(P(o.place)?.cat)) || myFavs().has(o.place);
+  if (o.aud === 'int') return (S.me.interests || []).some(i => (INT_CAT[i] || []).includes(P(o.place)?.cat)) || myFavs().has(o.place) || likesPlace(P(o.place));
   return false;
 }
 const myOffers = () => { const seen = new Set(); return S.offers.filter(o => P(o.place) && seesOffer(o)).filter(o => { const k = o.place + '|' + (o.title || '').trim().toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); };
@@ -344,7 +345,7 @@ const walletCard = () => `<div style="border-radius:22px;padding:18px;background
   <div class="between" style="align-items:flex-end"><div><div style="font-size:32px;font-weight:800;letter-spacing:-.02em">${kc(S.me.points || 0)}</div><div class="small" style="opacity:.75">bodů · ${totalStamps()} razítek v ${Object.values(S.stamps).filter(s => s.count).length} podnicích</div></div>
   <button class="btn sm" data-a="tapsheet" style="background:rgba(255,255,255,.16);border:0;color:#fff">${ic('nfc', 18)}Přiložit</button></div></div>`;
 
-function parseDM(s){ const m = String(s || '').match(/(\d{1,2})\.\s*(\d{1,2})/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); let d = new Date(t.getFullYear(), +m[2] - 1, +m[1]); if (d < t) d = new Date(t.getFullYear() + 1, +m[2] - 1, +m[1]); return Math.round((d - t) / DAY); }
+function parseDM(s){ const iso = String(s || '').match(/^\d{4}-(\d{2})-(\d{2})$/); const m = iso ? [0, iso[2], iso[1]] : String(s || '').match(/(\d{1,2})\.\s*(\d{1,2})/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); let d = new Date(t.getFullYear(), +m[2] - 1, +m[1]); if (d < t) d = new Date(t.getFullYear() + 1, +m[2] - 1, +m[1]); return Math.round((d - t) / DAY); }
 function reminders(){
   const out = [];
   (S.me.people || []).forEach((p, i) => { const n = parseDM(p.date); if (n !== null && n <= 30) out.push({k:'person', i, ic:'gift', col:'var(--pink)', bg:'var(--pinkSoft)', t:`${p.name} má ${n === 0 ? 'dnes' : `za ${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'}`} narozeniny`, s:`Má rád(a): ${(p.likes || []).join(', ').toLowerCase() || 'doplňte zájmy'} · tipy na dárek`, n}); });
@@ -352,7 +353,7 @@ function reminders(){
   ROUT.forEach(r => { const val = (S.me.routines || {})[r.id]; const days = +val; if (!days) return; const v = S.visits.find(x => x.status === 'ok' && P(x.placeId)?.cat === r.cat); if (!v) return; const ago_ = Math.round((now() - v.created) / DAY); if (ago_ >= days - 3) out.push({k:'svc', id:v.placeId, ic:r.ic, col:'var(--accentT)', bg:'var(--soft)', t:`${r.t}: blíží se další termín`, s:`Naposledy před ${ago_} dny v ${esc(P(v.placeId).name)}`, n:5}); });
   if (false) PL().filter(p => p.interval).forEach(p => { const v = S.visits.find(x => x.placeId === p.id && x.status === 'ok'); if (!v) return; const days = Math.round((now() - v.created) / DAY); if (days >= p.interval - 3) out.push({k:'svc', id:p.id, ic:p.ic, col:'var(--accentT)', bg:'var(--soft)', t:`Je čas zase zajít: ${p.name}`, s:`Naposledy před ${days} dny · obvykle po ${p.interval} dnech`, n:5}); });
   const mth = new Date().getMonth(), tyr = (S.me.routines || {}).tyres; if (S.me.car && tyr !== '0'){ if ((mth >= 9 || mth <= 1) && /letn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na zimní pneu', s:`${esc(S.me.car.name)} · máte letní, pod 7 °C už nestačí`, n:7}); if (mth >= 2 && mth <= 4 && /zimn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na letní pneu', s:`${esc(S.me.car.name)} · nad 7 °C je čas na letní`, n:7}); }
-  if (S.me.car && S.me.car.stk && (S.me.routines || {}).service !== '0'){ const m = S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
+  if (S.me.car && S.me.car.stk && (S.me.routines || {}).service !== '0'){ const ym = S.me.car.stk.match(/^(\d{4})-(\d{2})$/), m = ym ? [0, ym[2], ym[1]] : S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
   (S.me.contracts || []).forEach((c, i) => { const n = monthsLeft(c.end); if (n === null || n > 75) return; const T = CTYPES.find(x => x[0] === c.type) || CTYPES[7];
     out.push({k:'ctr', i, ic:T[1], col:'var(--gold)', bg:'var(--warnSoft)', t:`${c.type.replace(' – konec fixace', '')}: ${n < 0 ? 'smlouva už skončila' : `končí za ${n} dní`}`, s:`${c.who ? esc(c.who) + ' · ' : ''}${ymText(c.end)} · najdeme lepší nabídku`, n}); });
   (S.me.custom || []).forEach((c, i) => { const n = customDays(c); if (n !== null && n <= (c.lead || 14)) out.push({k:'custom', i, ic:CUSTIC[c.kind] || 'clock', col:'var(--accentT)', bg:'var(--soft)', t:`${c.t}: ${n === 0 ? 'dnes' : `za ${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'}`}`, s:`${fmtYMD(c.date)}${c.yearly ? ' · každý rok' : ''}`, n}); });
@@ -608,7 +609,7 @@ function openWallet(fromEl, startId = ''){
 const LEVELS = [['ČLEN', 0, '#A79FC4'], ['STŘÍBRNÝ', 300, '#C9D3E8'], ['ZLATÝ VIP', 1000, '#F2C14E']];
 const lvlOf = p => LEVELS.reduce((a, l, i) => p >= l[1] ? i : a, 0);
 function profileDone(m = S.me){
-  const it = [['avatar', 'Fotka', !!m.avatar, 'avatar'], ['where', 'Okolí', !!m.home, 0], ['int', 'Zájmy', (m.interests || []).length >= 3, 1], ['home', 'Domácnost', !!m.household, 2], ['people', 'Blízcí', (m.people || []).length > 0 || !!m.birthday, 4], ['notify', 'Upozornění', !!m.onboarded, 5]];
+  const it = [['avatar', 'Fotka', !!m.avatar, 'avatar'], ['where', 'Okolí', !!m.home, 'where'], ['about', 'O mně', !!m.birthday || !!m.life, 'about'], ['int', 'Zájmy', (m.interests || []).length >= 3, 'interests'], ['home', 'Domácnost', !!m.household, 'home'], ['people', 'Blízcí', (m.people || []).length > 0, 'dates'], ['notify', 'Upozornění', !!m.onboarded, 'notify']];
   return {it, pct:Math.round(it.filter(x => x[2]).length / it.length * 100)};
 }
 function levelTrack(p){
@@ -994,9 +995,9 @@ function remSheet(k, i){
   if (k === 'custom') return customSheet(+i);
   if (k === 'ctr') return contractSheet(+i);
   if (k === 'cnew'){ contractSheet(-1); S.ctr.type = CTYPES[+i || 0][0]; return contractSheet2(); }
-  if (k === 'carset') return obStart(2, true);
-  if (k === 'routine') return obStart(3, true);
-  if (k === 'people') return obStart(4, true);
+  if (k === 'carset') return obStart('home', true);
+  if (k === 'routine') return obStart('routine', true);
+  if (k === 'people') return obStart('dates', true);
   if (k === 'xmas'){ S.evf = 'all'; S.tab = 'discover'; S.stack = []; return draw(); }
   if (k === 'person'){ const p = S.me.people[+i];
     openSheet(`${sheetHead('Dárek: ' + esc(p.name), `Narozeniny ${esc(p.date)} · ${esc((p.likes || []).join(', '))}`)}
@@ -1359,7 +1360,7 @@ document.addEventListener('click', async e => {
       toast(on ? `${P(id).name} je ve vašich klubech – dostanete nabídky pro členy` : `${P(id).name} odebrán z vašich klubů`, 'heart'); break; }
     case 'rem': remSheet(id, el.dataset.i); break;
     case 'profile': obStart(0); break;
-    case 'obEdit': obStart(+id, true); break;
+    case 'obEdit': obStart(isNaN(+id) ? id : +id, true); break;
     case 'pfint': pfRead(); { const L = S.pf.interests; L.includes(id) ? L.splice(L.indexOf(id), 1) : L.push(id); } profileSheet(); break;
     case 'pfadd': { pfRead(); const n = $('#ppn').value.trim(), d = $('#ppd').value.trim(); if (!n || !d){ toast('Vyplňte jméno a datum', 'close'); break; } S.pf.people.push({name:n, date:d, likes:$('#ppl').value.split(',').map(x => x.trim()).filter(Boolean)}); profileSheet(); break; }
     case 'pfdel': pfRead(); S.pf.people.splice(+id, 1); profileSheet(); break;
@@ -1449,7 +1450,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => { if (e.target.id === 'xphoto'){ xPhoto(e.target.files[0]); e.target.value = ''; return; } if (e.target.id === 'avfile'){ openCropper(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
 document.addEventListener('change', e => { if (e.target.id === 'dsort'){ S.dsort = e.target.value; draw(true); } });
-document.addEventListener('input', e => { if (e.target.id === 'obHome' || e.target.id === 'obWork'){ addrSuggest(e.target); return; } if (e.target.id === 'arq'){ const v = e.target.value, pos = e.target.selectionStart; areaSheet(v); const n = $('#arq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } if (e.target.id === 'tapq'){ const v = e.target.value, pos = e.target.selectionStart; tapSheet(v); const n = $('#tapq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } });
+document.addEventListener('input', e => { if (e.target.id === 'obCat'){ obCatSuggest(e.target); return; } if (e.target.id === 'obHome' || e.target.id === 'obWork'){ addrSuggest(e.target); return; } if (e.target.id === 'arq'){ const v = e.target.value, pos = e.target.selectionStart; areaSheet(v); const n = $('#arq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } if (e.target.id === 'tapq'){ const v = e.target.value, pos = e.target.selectionStart; tapSheet(v); const n = $('#tapq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } });
 document.addEventListener('input', e => { if (e.target.id === 'xq' && S.xf){ S.xf.q = e.target.value; const pos = e.target.selectionStart; xAddSheet(0); const n = $('#xq'); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
