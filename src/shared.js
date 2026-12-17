@@ -22,6 +22,8 @@ const IC = {
  nfc:'<path d="M8.5 8.5a5 5 0 0 1 0 7M11.5 6a8.5 8.5 0 0 1 0 12M5.5 11a1.5 1.5 0 0 1 0 2"/><rect x="14.5" y="7" width="6" height="10" rx="1.5"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+ expand:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
  check:'<path d="m5 12.5 4.5 4.5L19 7"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  food:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M16.5 3c-2 1.5-3 4-3 7h3v11"/>',

@@ -21,8 +21,8 @@ const SEED_PLACES = [
   desc:'Kytice, rozvoz a dárky.', menu:[['Kytice sezónní',349],['Kytice růže',590],['Přáníčko',39],['Doručení po Chomutově',89]]},
  {id:'boty', name:'Obuv Krok', cat:'Obchody', kind:'shop', img:'boots', ic:'store', addr:'OC Chomutovka, přízemí', dist:'1,4 km', hours:'Po–Ne 9:00–21:00', open:'otevřeno do 21:00', rating:4.4, reviews:96, of:5, reward:'Sleva 300 Kč',
   desc:'Zimní a sportovní obuv.', menu:[['Zimní boty Trek (rezervace k vyzkoušení)',1499],['Dětské sněhule',899]]},
- {id:'oc', name:'OC Chomutovka', cat:'Nákupní centra', kind:'mall', img:'mall', ic:'store', addr:'Kadaňská 5313, Chomutov', dist:'1,4 km', hours:'Po–Ne 9:00–21:00', open:'otevřeno do 21:00', rating:4.4, reviews:5240, of:0, reward:'',
-  desc:'35 obchodů, restaurace a parkování pro 600 aut. Průvodce centrem přímo v aplikaci.'}
+ {id:'oc', name:'OC Olympia Mladá Boleslav', cat:'Nákupní centrum', kind:'mall', img:'mall', ic:'store', addr:'Jičínská 1350/III, 293 01 Mladá Boleslav', dist:'3 km', hours:'Po–Ne 9:00–20:00', open:'otevřeno do 20:00', rating:4.4, reviews:5240, of:0, reward:'',
+  desc:'Regionální nákupní centrum u D10.'}
 ];
 const SEED_OFFERS = [
  {place:'bistro', title:'Polední menu + káva', price:159, old:189, img:'lunch', aud:'all'},

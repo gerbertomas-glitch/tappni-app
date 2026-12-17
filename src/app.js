@@ -265,7 +265,7 @@ function startData(user){
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
     const arr = L => L ? L.map(x => Array.isArray(x) ? x : [x.n, x.c]) : undefined;
-    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); draw(true); checkTag();
+    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); draw(true); checkTag();
   }, err));
   S.subs.push(API.subCol('offers', null, list => { S.offers = list.sort((a, b) => b.created - a.created); draw(true); }, err));
   S.subs.push(API.subCol('stamps', ['uid', '==', uid], list => { S.stamps = Object.fromEntries(list.map(s => [s.placeId, s])); clubSync(); draw(true); }, err));
@@ -301,6 +301,7 @@ function draw(keep){
   const a = document.activeElement; if (keep && a && a.closest && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName)) return;
   const y = window.scrollY;
   if (S.mode === 'biz' && S.biz && P(S.biz)) bRender(); else { S.mode = 'user'; uRender(); }
+  m3Mount();
   window.scrollTo(0, keep ? y : 0);
 }
 
@@ -890,16 +891,32 @@ function vPlace(id){
   </div>`;
 }
 function vMall(p){
-  const fl = S.floor || 'přízemí';
-  return `<div class="view nopad">${ptop('')}<div class="hero" style="height:230px">${photo('mall', 'store')}<div class="tr"><button class="round glass favbtn ${myFavs().has('oc') ? 'on' : ''}" data-a="fav" data-id="oc" aria-label="Oblíbené" style="color:${myFavs().has('oc') ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
-   <div><span class="badge ok">${ic('nfc', 12)}Průvodce centrem</span><h1 style="margin-top:6px">${esc(p.name)}</h1><div class="small muted">35 obchodů · ${p.open} · parkování 600 míst</div></div>
-   <div class="card" style="padding:12px"><div class="between"><h3>Plánek</h3><div class="row" style="gap:6px">${['přízemí','1. patro'].map(f => `<button class="chip" style="min-height:32px" data-a="floor" data-id="${f}" aria-pressed="${f === fl}">${f}</button>`).join('')}</div></div>${floorSvg(fl)}</div>
-   ${(() => { const E = EVT.filter(e => e.place === p.id); return E.length ? `<div class="sec"><h2>Akce</h2></div><div class="hscroll">${E.map(e => evCard({...e, why:evWhy(e), go:(S.me.goEvents || []).includes(e.id)})).join('')}</div>` : ''; })()}
+  const fav = myFavs().has(p.id), named = M3T.slice().sort((a, b) => a[1].localeCompare(b[1], 'cs'));
+  const groups = {}; named.forEach(t => (groups[t[2]] = groups[t[2]] || []).push(t));
+  return `<div class="view nopad">${ptop('')}<div class="hero" style="height:230px">${photo('mall', 'store')}<div class="tr"><button class="round glass favbtn ${fav ? 'on' : ''}" data-a="fav" data-id="${p.id}" aria-label="Oblíbené" style="color:${fav ? 'var(--pink)' : '#fff'}">${ic('heart', 19, fav ? 'fill' : '')}</button></div></div>
+   <div><span class="badge ok">${ic('nfc', 12)}Průvodce centrem ve 3D</span><h1 style="margin-top:6px">${esc(p.name)}</h1><div class="small muted">${esc(p.cat)} · ${esc(p.units || '')} · ${esc(p.open)}</div></div>
+   <div class="row" style="gap:8px"><button class="btn ghost3d sm" data-a="route" data-id="${p.id}">${ic('nav', 15)}Trasa autem</button>${p.web ? `<button class="btn ghost3d sm" data-a="web" data-id="${esc(p.web)}">${ic('globe', 15)}Web</button>` : ''}<button class="btn ghost3d sm" data-a="m3go" data-id="trappola">${ic('pin', 15)}Kde se najíst</button></div>
+   <div><div class="between"><h2>Plánek centra</h2><span class="small muted">otáčejte prstem</span></div><div id="m3slot" class="m3slot"></div></div>
+   ${(() => { const E = EVT.filter(e => e.place === p.id); return E.length ? `<div class="sec"><h2>Akce v centru</h2></div><div class="hscroll">${E.map(e => evCard({...e, why:evWhy(e), go:(S.me.goEvents || []).includes(e.id)})).join('')}</div>` : ''; })()}
    <div class="sec"><h2>Akce nájemců</h2></div>
-   <div class="hscroll">${SHOPS.filter(s => s[2]).map(s => `<button class="ocard" style="width:200px" data-a="nav" data-id="${esc(s[0])}">${photo(s[4], 'store', '', 'height:104px')}<div class="bd"><span class="small muted">${esc(s[0])} · ${s[1]}</span><b style="font-size:14px">${esc(s[2])}</b><span class="small" style="color:var(--accentT);font-weight:800">${ic('nav', 13)} Navigovat</span></div></button>`).join('')}</div>
-   <h2>Obchody</h2>
-   <div style="display:flex;flex-direction:column;gap:8px">${SHOPS.map(s => `<button class="listrow" data-a="nav" data-id="${esc(s[0])}" style="padding:12px"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('store', 20)}</span><span class="tx"><b>${esc(s[0])}</b><span class="small muted">${s[3]} · ${s[1]}</span></span>${ic('nav', 16)}</button>`).join('')}</div>
-   <p class="hint">Plánek a obchody jsou v testu ukázkové.</p></div>`;
+   <div class="hscroll">${M3T.filter(t => t[5]).map(t => `<button class="ocard" style="width:200px" data-a="m3go" data-id="${t[0]}">${photo(t[6], 'store', '', 'height:104px')}<div class="bd"><span class="small muted">${esc(t[1])}</span><b style="font-size:14px">${esc(t[5])}</b><span class="small" style="color:var(--accentT);font-weight:800">${ic('nav', 13)} Dovést k obchodu</span></div></button>`).join('')}</div>
+   ${gbpInfo(p)}
+   <div class="sec"><h2>Obchody a služby</h2><span class="small muted">${named.length} v plánku</span></div>
+   <div class="m3-list">${Object.keys(M3C).filter(k => groups[k]).map(k => `<div class="m3-grp"><div class="m3-gh"><i style="background:${M3C[k][1]}"></i>${M3C[k][0]}</div>${groups[k].map(t => `<button class="listrow" data-a="m3go" data-id="${t[0]}"><span class="tx"><b>${esc(t[1])}</b>${t[5] ? `<span class="small" style="color:var(--gold)">${esc(t[5])}</span>` : ''}</span><span class="small" style="color:var(--accentT);font-weight:800;display:flex;gap:4px;align-items:center">${ic('nav', 14)}Dovést</span></button>`).join('')}</div>`).join('')}</div>
+   <p class="hint">Plánek je vytvořený z podkladu centra. Otevírací doba, akce nájemců a svátky jsou v testu ukázkové.</p></div>`;
+}
+function gbpInfo(p){
+  const d = new Date().getDay(), today = (d + 6) % 7;
+  const AI = {acc:'user', wc:'check', baby:'heart', kids:'star', atm:'card', bike:'nav', park:'park'};
+  return `<div class="card gbp">
+    ${p.desc ? `<p style="margin:0 0 4px">${esc(p.desc)}</p>` : ''}
+    <div class="gbp-r">${ic('pin', 18)}<div><b>${esc(p.addr)}</b><span class="small muted">Adresa</span></div></div>
+    ${p.week ? `<details class="gbp-r gbp-h"><summary>${ic('clock', 18)}<div><b>Dnes ${esc(p.week[today][1])}</b><span class="small muted">Otevírací doba · zobrazit týden</span></div>${ic('chev', 16)}</summary>
+      <table>${p.week.map((w, i) => `<tr class="${i === today ? 'on' : ''}"><td>${w[0]}</td><td>${w[1]}</td></tr>`).join('')}</table>
+      ${p.special ? `<div class="small muted" style="margin:10px 0 4px;font-weight:800">Svátky a zvláštní otevírací doba</div><table>${p.special.map(w => `<tr><td>${w[0]}</td><td>${w[1]}</td></tr>`).join('')}</table>` : ''}</details>` : ''}
+    ${p.web ? `<div class="gbp-r">${ic('globe', 18)}<div><b>${esc(p.web)}</b><span class="small muted">Web</span></div></div>` : ''}
+    ${p.attrs ? `<div class="small muted" style="font-weight:800;margin-top:6px">Vybavení a služby</div><div class="gbp-at">${p.attrs.map(([k, t]) => `<span>${ic(AI[k] || 'check', 14)}${esc(t)}</span>`).join('')}</div>` : ''}
+  </div>`;
 }
 function floorSvg(fl){
   const shops = SHOPS.filter(s => s[1] === fl);
@@ -1216,6 +1233,8 @@ document.addEventListener('click', async e => {
     case 'vcpay': await API.add('bookings', {kind:'voucher', uid, userName:S.me.name, code:S.me.code, placeId:S.vc.id, what:`Poukaz ${kc(S.vc.val)} Kč pro: ${S.vc.to}`, total:S.vc.val, status:'new', created:now()}); done('Poukaz objednán', `${esc(P(S.vc.id).name)} ho potvrdí`); S.vc = null; break;
     case 'inquiry': await API.add('bookings', {kind:'inquiry', uid, userName:S.me.name, code:S.me.code, placeId:id, what:'Poptávka oslavy', status:'new', created:now()}); done('Poptávka odeslána', `${esc(P(id).name)} se vám ozve`); break;
     case 'nav': navSheet(id); break;
+    case 'm3go': m3Go(id); break;
+    case 'web': window.open('https://' + id, '_blank'); break;
     case 'floor': S.floor = id; draw(true); break;
     case 'route': window.open('https://www.google.com/maps/search/' + encodeURIComponent(P(id).addr), '_blank'); break;
     case 'ask': ask(el.dataset.q); break;

@@ -1,0 +1,305 @@
+/* =================== 3D PLÁNEK – OC Olympia Mladá Boleslav =================== */
+/* Souřadnice jsou převzaté z 2D plánku centra (px plánku); 1 px ≈ 0,35 m. */
+const OLY_PROFILE = {
+  name:'OC Olympia Mladá Boleslav', cat:'Nákupní centrum', kind:'mall', img:'mall', ic:'store',
+  addr:'Jičínská 1350/III, 293 01 Mladá Boleslav', dist:'3 km', web:'olympia-mb.cz',
+  hours:'Po–Ne 9:00–20:00', open:'otevřeno do 20:00', units:'přes 60 obchodů a služeb',
+  desc:'Regionální nákupní centrum na jižním okraji Mladé Boleslavi u D10. Hypermarket Albert, móda, obuv, elektro, sport, drogerie a gastro pod jednou střechou.',
+  week:[['Pondělí','9:00–20:00'],['Úterý','9:00–20:00'],['Středa','9:00–20:00'],['Čtvrtek','9:00–20:00'],['Pátek','9:00–20:00'],['Sobota','9:00–20:00'],['Neděle','9:00–20:00']],
+  special:[['24. 12.','8:00–12:00'],['25. 12.','zavřeno'],['26. 12.','zavřeno'],['31. 12.','9:00–15:00'],['1. 1.','zavřeno']],
+  attrs:[['acc','Bezbariérový přístup'],['wc','WC a bezbariérové WC'],['baby','Přebalovací pult'],['kids','Dětské koutky'],['atm','Bankomat'],['bike','Stojany na kola'],['park','Parkoviště u vchodů']]
+};
+const M3C = {food:['Potraviny','#2FBF83'], fashion:['Móda','#6F8FF0'], shoes:['Obuv','#9C7BF0'], electro:['Elektro','#E5B53F'], sport:['Sport a outdoor','#F08A4B'], drug:['Drogerie','#EE6A98'], oper:['Operátoři','#3FBFD6'], kids:['Hračky a zvířata','#E9C25A'], gastro:['Restaurace','#EE7458'], other:['Služby a dárky','#8C97B5'], books:['Knihy','#58C1A0']};
+/* [id, název, kategorie, obdélníky [x1,y1,x2,y2], výška, akce, foto] */
+const M3T = [
+ ['albert','Albert Hypermarket','food',[[287,1389,507,1546]],4.6,'',''],
+ ['sportisimo','Sportisimo','sport',[[287,1567,343,1740],[300,1567,369,1630]],3.6,'Lyže a výbava −20 %','boots'],
+ ['ccc','CCC','shoes',[[378,1552,498,1615],[378,1615,404,1648]],3.4,'',''],
+ ['dm','dm drogerie markt','drug',[[407,1618,498,1648]],3,'Dárkové sady −20 %','perfume'],
+ ['datart','Datart','electro',[[377,1660,498,1740]],3.6,'Sluchátka −30 %','electro'],
+ ['invia','Invia','other',[[531,1515,557,1530]],2.6,'',''],
+ ['vodafone','Vodafone','oper',[[531,1592,557,1612]],2.6,'',''],
+ ['tmobile','T-Mobile','oper',[[531,1637,557,1660]],2.6,'',''],
+ ['humanic','Humanic','shoes',[[562,1425,595,1547]],3.4,'',''],
+ ['luxor','Luxor','books',[[637,1455,672,1547]],3.2,'Druhá kniha za polovic','books'],
+ ['o2','O2','oper',[[685,1503,703,1547]],2.8,'',''],
+ ['lindex','Lindex','fashion',[[706,1425,747,1546],[676,1425,706,1495]],3.4,'',''],
+ ['newyorker','New Yorker','fashion',[[751,1389,786,1546]],3.6,'',''],
+ ['deichmann','Deichmann','shoes',[[790,1389,825,1546]],3.6,'Zimní boty −25 %','boots'],
+ ['reserved','Reserved','fashion',[[829,1389,969,1505],[848,1505,916,1546]],3.8,'',''],
+ ['bambule','Bambule','kids',[[983,1438,1017,1546]],3.2,'Stavebnice −20 %','toys'],
+ ['takko','Takko','fashion',[[1021,1445,1057,1546],[1021,1445,1093,1480]],3.4,'',''],
+ ['superzoo','Super zoo','kids',[[1061,1484,1093,1546]],3,'',''],
+ ['rockpoint','Rock Point','sport',[[562,1580,583,1643]],3,'',''],
+ ['nanunana','Nanu-Nana','other',[[658,1580,683,1643]],3,'',''],
+ ['soliver','s.Oliver','fashion',[[738,1580,766,1643]],3,'',''],
+ ['kara','Kara','fashion',[[770,1580,788,1623]],2.8,'',''],
+ ['trappola','Pizzerie Trappola','gastro',[[890,1606,942,1665]],3,'Polední menu 149 Kč','lunch']
+];
+const M3F = [[530,1418,557,1480],[531,1488,557,1497],[531,1501,557,1511],[540,1533,557,1546],[599,1455,633,1547],[829,1518,843,1546],[921,1505,941,1546],[945,1505,969,1546],
+ [585,1580,598,1630],[602,1580,615,1643],[619,1580,636,1643],[640,1580,655,1643],[687,1580,712,1643],[716,1580,734,1643],[792,1580,827,1643],[831,1580,847,1640],
+ [531,1617,557,1632],[531,1665,557,1677],[531,1683,557,1692],[531,1697,557,1716],[531,1721,557,1740],[347,1632,369,1740],
+ [945,1612,980,1643],[983,1612,1003,1643],[1007,1608,1023,1640],[1026,1605,1039,1643],[1043,1590,1074,1643],[1078,1582,1093,1643]];
+const M3WALK = [[503,1546,530,1748],[503,1548,1118,1580],[848,1548,1118,1608],[848,1600,890,1705],[369,1650,503,1661]];
+const M3N = {W:[516,1742], w1:[516,1655], w2:[516,1600], w3:[516,1565], sp:[372,1655], c1:[560,1565], c2:[620,1565], c3:[690,1565], c4:[760,1565], c5:[830,1565], c6:[869,1565], c7:[960,1565], c8:[1040,1565], c9:[1100,1565], E:[1118,1565], pz:[869,1600], H:[869,1702]};
+const M3E = [['W','w1'],['w1','w2'],['w2','w3'],['w1','sp'],['w3','c1'],['c1','c2'],['c2','c3'],['c3','c4'],['c4','c5'],['c5','c6'],['c6','c7'],['c7','c8'],['c8','c9'],['c9','E'],['c6','pz'],['pz','H'],['pz','c7']];
+const M3START = [['H','Hlavní vstup'],['W','Vstup západ'],['E','Vstup východ']];
+const M3POI = [['wc',497,1400],['wc',957,1468],['atm',955,1600],['kids',943,1584],['kids',1108,1482],['bike',1124,1600],['bike',545,1748]];
+const M3M = .35, M3K = .1, M3CX = 700, M3CZ = 1565;
+const m3x = x => (x - M3CX) * M3K, m3z = y => (y - M3CZ) * M3K;
+const M3 = {start:'H', sel:null, el:null, three:null, ok:null, fs:false, path:null, q:''};
+const m3T = id => M3T.find(t => t[0] === id);
+
+/* ---- trasa ---- */
+function m3Rect(t){ const r = t[3]; return [Math.min(...r.map(a => a[0])), Math.min(...r.map(a => a[1])), Math.max(...r.map(a => a[2])), Math.max(...r.map(a => a[3]))]; }
+function m3Route(startId, tid){
+  const t = m3T(tid); if (!t) return null;
+  const adj = {}; Object.keys(M3N).forEach(k => adj[k] = []);
+  const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  M3E.forEach(([a, b]) => { const d = D(M3N[a], M3N[b]); adj[a].push([b, d]); adj[b].push([a, d]); });
+  const dist = {}, prev = {}, Q = new Set(Object.keys(M3N)); Object.keys(M3N).forEach(k => dist[k] = Infinity); dist[startId] = 0;
+  while (Q.size){ let u = null; Q.forEach(k => { if (u === null || dist[k] < dist[u]) u = k; }); Q.delete(u); adj[u].forEach(([v, d]) => { if (dist[u] + d < dist[v]){ dist[v] = dist[u] + d; prev[v] = u; } }); }
+  // nejbližší bod chodby k jednotce: zkouší všechny obdélníky nájemce
+  let best = null;
+  t[3].forEach(r => M3E.forEach(([a, b]) => {
+    const A = M3N[a], B = M3N[b];
+    for (let i = 0; i <= 40; i++){ const s = i / 40, p = [A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s];
+      const dp = [Math.max(r[0], Math.min(r[2], p[0])), Math.max(r[1], Math.min(r[3], p[1]))], w = D(p, dp);
+      const via = Math.min(dist[a] + D(A, p), dist[b] + D(B, p));
+      const cost = via + w * 3;
+      if (!best || cost < best.cost) best = {cost, p, dp, node:dist[a] + D(A, p) <= dist[b] + D(B, p) ? a : b}; }
+  }));
+  const nodes = []; for (let k = best.node; k; k = prev[k]) nodes.unshift(k);
+  let pts = nodes.map(k => M3N[k].slice()); pts.push(best.p, best.dp);
+  pts = pts.filter((p, i) => i === 0 || D(p, pts[i - 1]) > 1.5);
+  // odstraní body v přímce
+  const s = [pts[0]]; for (let i = 1; i < pts.length - 1; i++){ const a = s[s.length - 1], b = pts[i], c = pts[i + 1]; const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); const v1 = [b[0] - a[0], b[1] - a[1]], v2 = [c[0] - b[0], c[1] - b[1]]; const ang = Math.abs(Math.atan2(v1[0] * v2[1] - v1[1] * v2[0], v1[0] * v2[0] + v1[1] * v2[1])); if (ang > .45 && D(a, b) > 8) s.push(b); } s.push(pts[pts.length - 1]);
+  let len = 0; for (let i = 1; i < s.length; i++) len += D(s[i], s[i - 1]);
+  return {pts:s, m:Math.round(len * M3M), t};
+}
+function m3Steps(R){
+  const P = R.pts, out = [], D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const st = M3START.find(s => s[0] === M3.start)[1];
+  for (let i = 1; i < P.length; i++){
+    const m = Math.max(1, Math.round(D(P[i], P[i - 1]) * M3M / 5) * 5);
+    if (i === 1){ out.push(`Od místa <b>${st}</b> jděte rovně ${m} m`); continue; }
+    const a = P[i - 2], b = P[i - 1], c = P[i]; const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    out.push(i === P.length - 1 ? `<b>${esc(R.t[1])}</b> je po vaší ${cr > 0 ? 'pravé' : 'levé'} ruce` : `Odbočte ${cr > 0 ? 'doprava' : 'doleva'} a pokračujte ${m} m`);
+  }
+  return out;
+}
+
+/* ---- DOM ---- */
+function m3Html(){
+  return `<div class="m3" id="m3">
+    <div class="m3-stage" id="m3stage">
+      <div class="m3-search"><span class="m3-si">${ic('search', 17)}</span><input id="m3q" placeholder="Kam chcete jít? Např. Deichmann" autocomplete="off"><button class="m3-x" id="m3clr" aria-label="Smazat" hidden>${ic('close', 15)}</button><div class="m3-ac" id="m3ac" hidden></div></div>
+      <div class="m3-canvas" id="m3cv"><div class="m3-load">Načítám 3D plánek…</div></div>
+      <div class="m3-tools"><button class="m3-b" id="m3fs" aria-label="Celá obrazovka">${ic('expand', 18)}</button><button class="m3-b" id="m3home" aria-label="Celé centrum">${ic('store', 18)}</button></div>
+      <div class="m3-start"><span class="m3-you"></span><span>Jste zde:</span><select id="m3st">${M3START.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+    </div>
+    <div class="m3-route" id="m3route"></div>
+  </div>`;
+}
+function m3Mount(){
+  const slot = document.getElementById('m3slot'); if (!slot) return;
+  if (!M3.el){ const w = document.createElement('div'); w.innerHTML = m3Html(); M3.el = w.firstElementChild; m3Wire(); }
+  if (M3.el.parentNode !== slot && !M3.fs) slot.appendChild(M3.el);
+  if (M3.fs && M3.el.parentNode !== document.body) document.body.appendChild(M3.el);
+  if (M3.ok === null) m3Init(); else if (M3.three) { m3Resize(); m3Loop(); }
+}
+function m3Wire(){
+  const q = M3.el.querySelector('#m3q'), ac = M3.el.querySelector('#m3ac'), clr = M3.el.querySelector('#m3clr');
+  const list = () => { const n = norm(q.value.trim()); clr.hidden = !q.value; if (!n){ ac.hidden = true; return; }
+    const L = M3T.filter(t => norm(t[1]).includes(n) || norm(M3C[t[2]][0]).includes(n)).slice(0, 6);
+    ac.innerHTML = L.length ? L.map(t => `<button data-m3="${t[0]}"><i style="background:${M3C[t[2]][1]}"></i><b>${esc(t[1])}</b><span>${M3C[t[2]][0]}</span></button>`).join('') : '<div class="m3-none">Nic jsme nenašli</div>'; ac.hidden = false; };
+  q.addEventListener('input', list); q.addEventListener('focus', list);
+  ac.addEventListener('click', e => { const b = e.target.closest('[data-m3]'); if (!b) return; ac.hidden = true; q.blur(); m3Select(b.dataset.m3); });
+  clr.addEventListener('click', () => { q.value = ''; clr.hidden = true; ac.hidden = true; m3Select(null); });
+  M3.el.querySelector('#m3st').addEventListener('change', e => { M3.start = e.target.value; m3Select(M3.sel, true); });
+  M3.el.querySelector('#m3fs').addEventListener('click', m3Full);
+  M3.el.querySelector('#m3home').addEventListener('click', () => m3Fly(m3Home()));
+  M3.el.querySelector('#m3route').addEventListener('click', e => { const b = e.target.closest('[data-m3a]'); if (!b) return;
+    if (b.dataset.m3a === 'again') m3Select(M3.sel, true); if (b.dataset.m3a === 'end') { q.value = ''; clr.hidden = true; m3Select(null); } if (b.dataset.m3a === 'full' && !M3.fs) m3Full(); });
+}
+function m3Full(){
+  M3.fs = !M3.fs; M3.el.classList.toggle('fs', M3.fs); document.body.classList.toggle('m3open', M3.fs);
+  M3.el.querySelector('#m3fs').innerHTML = ic(M3.fs ? 'close' : 'expand', 18);
+  if (M3.fs) document.body.appendChild(M3.el); else { const s = document.getElementById('m3slot'); if (s) s.appendChild(M3.el); }
+  setTimeout(() => { m3Resize(); if (M3.path) m3Fly(m3FrameRoute()); }, 30);
+}
+function m3Go(id){ const s = document.getElementById('m3slot'); if (s && !M3.fs) s.scrollIntoView({behavior:'smooth', block:'start'}); const q = M3.el && M3.el.querySelector('#m3q'); if (q) { q.value = m3T(id)[1]; M3.el.querySelector('#m3clr').hidden = false; } m3Select(id); }
+function m3Select(id, again){
+  M3.sel = id; const box = M3.el && M3.el.querySelector('#m3route'); if (!box) return;
+  if (!id){ M3.path = null; box.innerHTML = ''; m3Draw3(); if (M3.three) m3Fly(m3Home()); return; }
+  const R = m3Route(M3.start, id); M3.path = R; const t = R.t, min = Math.max(1, Math.round(R.m / 70));
+  box.innerHTML = `<div class="m3-card"><div class="m3-h"><i style="background:${M3C[t[2]][1]}"></i><div><b>${esc(t[1])}</b><span>${M3C[t[2]][0]}${t[5] ? ' · <em>' + esc(t[5]) + '</em>' : ''}</span></div><div class="m3-dist"><b>${R.m} m</b><span>${min} min chůze</span></div></div>
+    <ol class="m3-steps">${m3Steps(R).map(s => `<li>${s}</li>`).join('')}</ol>
+    <div class="row" style="gap:8px"><button class="btn ghost3d sm" data-m3a="again">${ic('repeat', 15)}Přehrát trasu</button>${M3.fs ? '' : `<button class="btn ghost3d sm" data-m3a="full">${ic('expand', 15)}Celá obrazovka</button>`}<button class="btn ghost3d sm" data-m3a="end">${ic('close', 15)}Konec</button></div></div>`;
+  m3Draw3();
+}
+
+/* ---- Three.js ---- */
+function m3Init(){
+  M3.ok = false;
+  const go = () => { try { m3Build(); M3.ok = true; } catch (e) { console.warn(e); m3Svg(); } };
+  if (window.THREE) return go();
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  s.onload = go; s.onerror = m3Svg; document.head.appendChild(s);
+}
+function m3Label(text, color, big){
+  const c = document.createElement('canvas'), x = c.getContext('2d'), f = big ? 46 : 36, pad = 22;
+  x.font = `800 ${f}px Inter, system-ui, sans-serif`; const w = Math.ceil(x.measureText(text).width) + pad * 2, h = f + 30;
+  c.width = w; c.height = h; x.font = `800 ${f}px Inter, system-ui, sans-serif`;
+  x.fillStyle = 'rgba(12,18,34,.86)'; x.beginPath(); x.moveTo(h / 2, 0); x.arcTo(w, 0, w, h, h / 2); x.arcTo(w, h, 0, h, h / 2); x.arcTo(0, h, 0, 0, h / 2); x.arcTo(0, 0, w, 0, h / 2); x.fill();
+  x.strokeStyle = color; x.lineWidth = 4; x.stroke(); x.fillStyle = '#F4F6FB'; x.textBaseline = 'middle'; x.fillText(text, pad, h / 2 + 2);
+  const tx = new THREE.CanvasTexture(c); tx.anisotropy = 4; tx.minFilter = THREE.LinearFilter;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tx, depthTest:false, transparent:true})); sp.userData.ar = w / h; sp.userData.px = big ? 27 : 23; sp.renderOrder = 10; return sp;
+}
+function m3Icon(kind){
+  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  const col = {wc:'#3DDC97', atm:'#1D2843', kids:'#F08A4B', bike:'#3FBFD6'}[kind];
+  x.fillStyle = col; x.beginPath(); x.arc(48, 48, 44, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke();
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (kind === 'wc'){ x.font = '900 34px Inter, sans-serif'; x.fillText('WC', 48, 51); }
+  else if (kind === 'atm'){ x.font = '900 26px Inter, sans-serif'; x.fillText('ATM', 48, 51); }
+  else if (kind === 'kids'){ x.beginPath(); x.arc(48, 34, 11, 0, 7); x.fill(); x.fillRect(38, 47, 20, 24); x.fillRect(30, 50, 36, 6); }
+  else { x.lineWidth = 6; x.strokeStyle = '#fff'; [[30, 58], [66, 58]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 13, 0, 7); x.stroke(); }); x.beginPath(); x.moveTo(30, 58); x.lineTo(44, 36); x.lineTo(66, 58); x.moveTo(44, 36); x.lineTo(58, 36); x.stroke(); }
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), depthTest:false, transparent:true})); sp.userData.ar = 1; sp.userData.px = 24; sp.renderOrder = 9; return sp;
+}
+function m3Build(){
+  const T = THREE, host = M3.el.querySelector('#m3cv'); host.innerHTML = '';
+  const r = new T.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setClearColor(0x0C1222); host.appendChild(r.domElement);
+  const sc = new T.Scene(); sc.fog = new T.Fog(0x0C1222, 120, 240);
+  const cam = new T.PerspectiveCamera(38, 1, .5, 600);
+  sc.add(new T.HemisphereLight(0xcfdcff, 0x1a2238, .95)); const dl = new T.DirectionalLight(0xffffff, .75); dl.position.set(-30, 70, 45); sc.add(dl);
+  // okolí a parkoviště
+  const g0 = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({color:0x0F172B})); g0.rotation.x = -Math.PI / 2; g0.position.y = -.05; sc.add(g0);
+  const park = new T.Mesh(new T.PlaneGeometry(84, 16), new T.MeshLambertMaterial({color:0x141E36})); park.rotation.x = -Math.PI / 2; park.position.set(m3x(760), -.02, m3z(1745) + 10); sc.add(park);
+  const lm = new T.LineBasicMaterial({color:0x2A3554}); for (let i = 0; i < 30; i++){ const x = m3x(380) + i * 2.8; const gg = new T.BufferGeometry().setFromPoints([new T.Vector3(x, 0, m3z(1745) + 4), new T.Vector3(x, 0, m3z(1745) + 9)]); sc.add(new T.Line(gg, lm)); }
+  const pl = m3Label('P  Parkoviště', '#3FBFD6'); pl.position.set(m3x(700), 1.5, m3z(1745) + 12); sc.add(pl); M3.spr = [{sp:pl, pri:1}];
+  // podlaha centra a chodby
+  const box = (r0, h, mat, y = 0) => { const w = (r0[2] - r0[0]) * M3K, d = (r0[3] - r0[1]) * M3K; const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(m3x(r0[0]) + w / 2, y + h / 2, m3z(r0[1]) + d / 2); return m; };
+  sc.add(box([284, 1386, 1119, 1745], .3, new T.MeshLambertMaterial({color:0x18213A}), -.3));
+  const wm = new T.MeshLambertMaterial({color:0x2B3758}); M3WALK.forEach(w => sc.add(box(w, .06, wm, 0)));
+  // jednotky
+  const edgeM = new T.LineBasicMaterial({color:0x4A5880, transparent:true, opacity:.75});
+  const fm = new T.MeshLambertMaterial({color:0x26304B});
+  M3F.forEach(f => { const m = box([f[0] + .8, f[1] + .8, f[2] - .8, f[3] - .8], 2.2, fm); sc.add(m); const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), edgeM); e.position.copy(m.position); sc.add(e); });
+  M3.meshes = []; M3.labels = {};
+  M3T.forEach(t => {
+    const col = new T.Color(M3C[t[2]][1]); const mat = new T.MeshStandardMaterial({color:col.clone().multiplyScalar(.62), roughness:.55, metalness:.05, emissive:col, emissiveIntensity:.08});
+    const grp = []; t[3].forEach(r0 => { const m = box([r0[0] + .8, r0[1] + .8, r0[2] - .8, r0[3] - .8], t[4], mat); m.userData.tid = t[0]; sc.add(m); M3.meshes.push(m); grp.push(m);
+      const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), new T.LineBasicMaterial({color:col, transparent:true, opacity:.9})); e.position.copy(m.position); sc.add(e); });
+    const R = m3Rect(t), main = t[3][0]; const lb = m3Label(t[1], M3C[t[2]][1], t[0] === 'albert');
+    lb.position.set(m3x((main[0] + main[2]) / 2), t[4] + 2.2, m3z((main[1] + main[3]) / 2)); sc.add(lb); M3.labels[t[0]] = lb; M3.spr.push({sp:lb, pri:t[0] === 'albert' ? 50 : Math.min(40, (R[2] - R[0]) * (R[3] - R[1]) / 400), tid:t[0], cull:true});
+    t.mat = mat; t.col = col; t.h = t[4]; t.c = [m3x((R[0] + R[2]) / 2), m3z((R[1] + R[3]) / 2)];
+  });
+  M3POI.forEach(([k, x, y]) => { const s = m3Icon(k); s.position.set(m3x(x), 3.2, m3z(y)); sc.add(s); M3.spr.push({sp:s, pri:2, cull:true}); });
+  M3START.forEach(([k, n]) => { const p = M3N[k]; const s = m3Label('↑ ' + n, '#3DDC97'); s.position.set(m3x(p[0]) + (k === 'E' ? 5 : 0), 1.6, m3z(p[1]) + (k === 'E' ? 0 : 3)); s.userData.px = 20; sc.add(s); M3.spr.push({sp:s, pri:60}); });
+  // Jste zde
+  const you = new T.Group(); const dot = new T.Mesh(new T.SphereGeometry(.9, 24, 16), new T.MeshBasicMaterial({color:0x4C7DFF})); dot.position.y = .9; you.add(dot);
+  const ring = new T.Mesh(new T.RingGeometry(1.2, 1.7, 40), new T.MeshBasicMaterial({color:0x8EADFF, transparent:true, side:T.DoubleSide})); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; you.add(ring);
+  sc.add(you);
+  // cíl
+  const pin = new T.Group(); const pm = new T.MeshBasicMaterial({color:0xFF7EA8}); const cone = new T.Mesh(new T.ConeGeometry(.9, 2.2, 24), pm); cone.rotation.x = Math.PI; cone.position.y = 1.1; pin.add(cone); const ball = new T.Mesh(new T.SphereGeometry(1.1, 24, 16), pm); ball.position.y = 2.6; pin.add(ball);
+  const pr = new T.Mesh(new T.RingGeometry(1.4, 2.0, 40), new T.MeshBasicMaterial({color:0xFF7EA8, transparent:true, side:T.DoubleSide})); pr.rotation.x = -Math.PI / 2; sc.add(pr); pr.visible = false; pin.visible = false; sc.add(pin);
+  const walker = new T.Mesh(new T.SphereGeometry(.55, 20, 14), new T.MeshBasicMaterial({color:0xffffff})); walker.visible = false; sc.add(walker);
+  M3.three = {r, sc, cam, you, ring, pin, pr, walker, route:null, t0:0, ctl:{tx:m3x(700), tz:m3z(1565), th:.0, ph:.92, rad:95}, fly:null};
+  m3Controls(r.domElement); m3Resize(); m3Draw3(); M3.three.ctl = Object.assign(M3.three.ctl, m3Home()); m3Loop();
+  window.addEventListener('resize', m3Resize);
+}
+function m3Fit(pts, start){
+  const cv = M3.three.r.domElement, asp = cv.clientWidth / Math.max(1, cv.clientHeight), tH = Math.tan(19 * Math.PI / 180), ph = .72;
+  const cx = (Math.max(...pts.map(p => p[0])) + Math.min(...pts.map(p => p[0]))) / 2, cz = (Math.max(...pts.map(p => p[1])) + Math.min(...pts.map(p => p[1]))) / 2;
+  let best = null;
+  [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(th => {
+    const rx = [Math.cos(th), -Math.sin(th)], fz = [Math.sin(th), Math.cos(th)];
+    const u = pts.map(p => (p[0] - cx) * rx[0] + (p[1] - cz) * rx[1]), v = pts.map(p => (p[0] - cx) * fz[0] + (p[1] - cz) * fz[1]);
+    const w = Math.max(...u) - Math.min(...u) + 8, d = Math.max(...v) - Math.min(...v) + 8;
+    const rad = Math.max(w / (2 * tH * asp), d * Math.cos(ph) / (2 * tH) * 1.5) * 1.12 + 8;
+    const toward = start ? (start[0] - cx) * fz[0] + (start[1] - cz) * fz[1] : 0;
+    const score = rad - toward * 1.4;
+    if (!best || score < best.score) best = {score, tx:cx, tz:cz, th, ph, rad:Math.max(30, Math.min(170, rad))};
+  });
+  return best;
+}
+function m3Home(){ if (!M3.three) return {tx:0, tz:0, th:0, ph:.82, rad:110}; return m3FitTh([[m3x(286), m3z(1388)], [m3x(1118), m3z(1388)], [m3x(286), m3z(1748)], [m3x(1118), m3z(1748)]], 0, .62); }
+function m3FitTh(pts, th, ph){ const cv = M3.three.r.domElement, asp = cv.clientWidth / Math.max(1, cv.clientHeight), tH = Math.tan(19 * Math.PI / 180);
+  const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]); const w = Math.max(...xs) - Math.min(...xs), d = Math.max(...zs) - Math.min(...zs);
+  return {tx:(Math.max(...xs) + Math.min(...xs)) / 2, tz:(Math.max(...zs) + Math.min(...zs)) / 2, th, ph, rad:Math.min(170, Math.max(w / (2 * tH * asp), d * Math.cos(ph) / (2 * tH) * 1.4) * 1.12 + 4)}; }
+function m3FrameRoute(){
+  const pts = M3.path.pts.map(p => [m3x(p[0]), m3z(p[1])]); const t = M3.path.t; if (t.c) pts.push(t.c);
+  return m3Fit(pts, pts[0]);
+}
+function m3Fly(to){ if (!M3.three) return; const c = M3.three.ctl; let th = to.th; while (th - c.th > Math.PI) th -= Math.PI * 2; while (th - c.th < -Math.PI) th += Math.PI * 2; M3.three.fly = {from:{...c}, to:{...to, th}, t0:performance.now(), d:1100}; m3Loop(); }
+function m3Draw3(){
+  const X = M3.three; if (!X) { if (M3.ok === false && M3.svg) m3Svg(); return; }
+  const T = THREE, s = M3N[M3.start]; X.you.position.set(m3x(s[0]), 0, m3z(s[1]));
+  M3T.forEach(t => { if (!t.mat) return; const on = M3.sel === t[0]; t.mat.emissiveIntensity = on ? .75 : (M3.sel ? .03 : .08); t.mat.color.copy(t.col).multiplyScalar(on ? .9 : (M3.sel ? .38 : .62)); });
+  if (X.route){ X.sc.remove(X.route); X.route.geometry.dispose(); X.route = null; }
+  if (!M3.path){ X.pin.visible = false; X.pr.visible = false; X.walker.visible = false; return; }
+  const P = M3.path.pts.map(p => new T.Vector3(m3x(p[0]), .45, m3z(p[1])));
+  const cp = new T.CurvePath(); for (let i = 1; i < P.length; i++) cp.add(new T.LineCurve3(P[i - 1], P[i]));
+  const geo = new T.TubeGeometry(cp, Math.max(40, P.length * 40), .42, 10, false);
+  X.route = new T.Mesh(geo, new T.MeshBasicMaterial({color:0x4C7DFF})); X.route.geometry.setDrawRange(0, 0); X.sc.add(X.route); X.curve = cp;
+  const t = M3.path.t; X.pin.position.set(t.c[0], t.h + .3, t.c[1]); X.pin.visible = true; X.pr.position.set(t.c[0], t.h + .05, t.c[1]); X.pr.visible = true; X.walker.visible = true; X.t0 = performance.now();
+  m3Fly(m3FrameRoute());
+}
+function m3Resize(){ const X = M3.three; if (!X) return; const el = X.r.domElement.parentNode; const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; X.r.setSize(w, h, false); X.r.domElement.style.width = w + 'px'; X.r.domElement.style.height = h + 'px'; X.cam.aspect = w / h; X.cam.updateProjectionMatrix(); }
+function m3Loop(){
+  const X = M3.three; if (!X || X.raf) return;
+  const tick = now => { X.raf = 0; if (!M3.el || !M3.el.isConnected || document.hidden) return;
+    const c = X.ctl;
+    if (X.fly){ const k = Math.min(1, (now - X.fly.t0) / X.fly.d), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; ['tx','tz','th','ph','rad'].forEach(p => c[p] = X.fly.from[p] + (X.fly.to[p] - X.fly.from[p]) * e); if (k >= 1) X.fly = null; }
+    const sp = Math.sin(c.ph); X.cam.position.set(c.tx + c.rad * sp * Math.sin(c.th), c.rad * Math.cos(c.ph), c.tz + c.rad * sp * Math.cos(c.th)); X.cam.lookAt(c.tx, 0, c.tz);
+    const pu = (now / 1100) % 1; X.ring.scale.setScalar(1 + pu * 1.4); X.ring.material.opacity = 1 - pu;
+    if (X.route){ const el = now - X.t0, dr = Math.min(1, el / 1600); const tot = X.route.geometry.index ? X.route.geometry.index.count : 0; X.route.geometry.setDrawRange(0, Math.floor(tot * dr / 6) * 6);
+      const wk = ((el - 300) / 2600) % 1; if (el > 300){ X.walker.position.copy(X.curve.getPointAt(Math.max(0, wk))); X.walker.position.y = .95; }
+      X.pin.position.y = M3.path.t.h + .4 + Math.sin(now / 280) * .35; X.pr.scale.setScalar(1 + pu); X.pr.material.opacity = 1 - pu; }
+    m3Sprites(X); X.r.render(X.sc, X.cam); X.raf = requestAnimationFrame(tick); };
+  X.raf = requestAnimationFrame(tick);
+}
+function m3Sprites(X){
+  const H = X.r.domElement.clientHeight || 400, W = X.r.domElement.clientWidth || 400, tH = Math.tan(19 * Math.PI / 180), v = new THREE.Vector3(), placed = [];
+  const L = M3.spr.slice().sort((a, b) => (b.tid === M3.sel) - (a.tid === M3.sel) || b.pri - a.pri);
+  L.forEach(o => { const sp = o.sp, d = X.cam.position.distanceTo(sp.position), hW = sp.userData.px * 2 * tH * d / H; sp.scale.set(hW * sp.userData.ar, hW, 1);
+    let vis = true;
+    if (o.cull){ v.copy(sp.position).project(X.cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, h = sp.userData.px, w = h * sp.userData.ar, r = [x - w / 2 - 2, y - h / 2 - 2, x + w / 2 + 2, y + h / 2 + 2];
+      vis = !placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); if (vis) placed.push(r); }
+    else { v.copy(sp.position).project(X.cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, h = sp.userData.px, w = h * sp.userData.ar; placed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]); }
+    const dim = M3.sel && o.tid && o.tid !== M3.sel ? .55 : 1; const tg = vis ? dim : 0; const m = sp.material; m.opacity += (tg - m.opacity) * .25; sp.visible = m.opacity > .03; });
+}
+function m3Controls(cv){
+  const pts = new Map(); let down = null, last = null, pinch = null;
+  cv.style.touchAction = 'none';
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1){ down = {x:e.clientX, y:e.clientY, t:performance.now(), btn:e.button, sh:e.shiftKey}; last = [e.clientX, e.clientY]; } else down = null; pinch = null; M3.three.fly = null; });
+  cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); const c = M3.three.ctl;
+    if (pts.size === 1 && last){ const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
+      if (down && (down.btn === 2 || down.sh)) m3Pan(dx, dy); else { c.th -= dx * .008; c.ph = Math.max(.12, Math.min(1.3, c.ph - dy * .006)); } }
+    if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (pinch){ c.rad = Math.max(14, Math.min(170, c.rad * pinch.d / d)); m3Pan(m[0] - pinch.m[0], m[1] - pinch.m[1]); } pinch = {d, m}; } });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size === 1) last = [...pts.values()][0];
+    if (down && pts.size === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7 && performance.now() - down.t < 450) m3Tap(e); if (!pts.size) down = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const c = M3.three.ctl; c.rad = Math.max(14, Math.min(170, c.rad * (1 + e.deltaY * .0012))); }, {passive:false});
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+}
+function m3Pan(dx, dy){ const c = M3.three.ctl, k = c.rad * .0021, s = Math.sin(c.th), o = Math.cos(c.th); c.tx += -s * dy * k - o * dx * k; c.tz += -o * dy * k + s * dx * k; }
+function m3Tap(e){
+  const X = M3.three, T = THREE, rc = X.r.domElement.getBoundingClientRect();
+  const v = new T.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
+  const ray = new T.Raycaster(); ray.setFromCamera(v, X.cam); const hit = ray.intersectObjects(M3.meshes)[0];
+  if (hit){ const id = hit.object.userData.tid; const q = M3.el.querySelector('#m3q'); q.value = m3T(id)[1]; M3.el.querySelector('#m3clr').hidden = false; m3Select(id); }
+}
+
+/* ---- 2D záloha, když zařízení neumí 3D ---- */
+function m3Svg(){
+  M3.ok = false; M3.svg = true; const host = M3.el.querySelector('#m3cv'); const R = M3.path;
+  const rr = (r, f, s) => `<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" rx="2" fill="${f}" stroke="${s}" stroke-width="1"/>`;
+  host.innerHTML = `<svg viewBox="280 1380 845 372" class="m3-svg">${rr([284, 1386, 1119, 1745], '#18213A', '#2A3554')}${M3WALK.map(w => rr(w, '#2B3758', 'none')).join('')}${M3F.map(f => rr(f, '#26304B', '#3A4668')).join('')}
+    ${M3T.map(t => `<g data-m3t="${t[0]}" style="cursor:pointer">${t[3].map(r => rr(r, M3C[t[2]][1] + (M3.sel && M3.sel !== t[0] ? '55' : 'cc'), M3C[t[2]][1])).join('')}<text x="${(t[3][0][0] + t[3][0][2]) / 2}" y="${(t[3][0][1] + t[3][0][3]) / 2}" fill="#fff" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="middle">${esc(t[1].split(' ')[0])}</text></g>`).join('')}
+    ${R ? `<polyline points="${R.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#4C7DFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7"><animate attributeName="stroke-dashoffset" from="34" to="0" dur=".8s" repeatCount="indefinite"/></polyline>` : ''}
+    <circle cx="${M3N[M3.start][0]}" cy="${M3N[M3.start][1]}" r="7" fill="#4C7DFF" stroke="#fff" stroke-width="2"/></svg>`;
+  host.onclick = e => { const g = e.target.closest('[data-m3t]'); if (g) m3Go(g.dataset.m3t); };
+}
