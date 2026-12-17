@@ -509,3 +509,34 @@ input:autofill{background:transparent!important}
 .pcard{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:20px;background:linear-gradient(180deg,#1E2846,#161E36);border:1px solid #2C385A;box-shadow:0 4px 0 #0A0F1F;color:var(--text)}
 .pc-chips{display:flex;gap:4px;margin-top:6px}.pc-chips i{flex:1;height:5px;border-radius:9px;background:#2A3554}.pc-chips i.ok{background:var(--gold)}
 .mehead{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:14px}
+/* ---- ořez fotky ---- */
+.cropov{position:fixed;inset:0;z-index:90;background:rgba(6,10,20,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(20px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));opacity:0;transition:opacity .25s;color:var(--text)}
+.cropov.on{opacity:1}
+.crop-top{position:absolute;top:calc(14px + env(safe-area-inset-top));left:18px;right:18px;display:flex;align-items:center;justify-content:space-between}
+.crop-vp{position:relative;overflow:hidden;border-radius:24px;touch-action:none;background:#000;cursor:grab}
+.crop-vp img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop-ring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2000px rgba(6,10,20,.6),inset 0 0 0 2px rgba(255,255,255,.85);pointer-events:none}
+.crop-zoom{width:100%;max-width:320px;display:flex;align-items:center;gap:10px;color:var(--muted)}
+.crop-zoom input{flex:1;accent-color:var(--accent)}
+.cropov .btn{max-width:340px}
+/* ---- peněženka ---- */
+.hc-hint{display:flex;align-items:center;justify-content:center;gap:6px;font:700 12px var(--f);color:var(--muted);margin-top:-2px}
+.wallet{position:fixed;inset:0;z-index:80}
+.w-bg{position:absolute;inset:0;background:rgba(5,8,18,.0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:background .45s,backdrop-filter .45s}
+.wallet.on .w-bg{background:rgba(5,8,18,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.w-in{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));gap:16px;color:var(--text)}
+.w-top{width:100%;display:flex;justify-content:flex-end;position:relative;min-height:40px;opacity:0;transition:opacity .3s .25s}
+.w-grab{position:absolute;left:50%;top:6px;width:40px;height:5px;margin-left:-20px;border-radius:9px;background:#3A4766}
+.w-card{width:100%;display:flex;justify-content:center}
+.w-card .tcard-wrap{max-width:380px;width:100%;will-change:transform}
+.w-card .tcard{animation:none!important;transform:none;box-shadow:0 2px 0 rgba(255,255,255,.12) inset,0 30px 60px -20px rgba(0,0,0,.9),0 0 60px -10px rgba(76,125,255,.35)}
+.w-body{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;transform:translateY(24px);transition:opacity .35s .3s,transform .45s .3s cubic-bezier(.2,.9,.25,1)}
+.wallet.on .w-body,.wallet.on .w-top{opacity:1;transform:none}
+.w-nfc{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.w-ph{position:relative;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg,#6E95FF,#3A63E3);box-shadow:0 4px 0 #2241B0;margin-bottom:6px}
+.w-ph i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(110,149,255,.7);animation:ring 1.8s ease-out infinite}.w-ph i+i{animation-delay:.9s}
+.w-qr{width:208px;height:208px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 18px 40px -16px rgba(0,0,0,.8);color:#0B0D12}
+.w-qr svg{width:180px;height:180px}
+.w-code{font:800 22px 'Inter',var(--f);letter-spacing:.2em}
+.w-lvl{width:100%;padding:12px 14px;border-radius:16px;background:linear-gradient(180deg,#1E2846,#161E36);border:1px solid #2C385A;display:flex;flex-direction:column;gap:10px}
+.w-bar{height:8px;border-radius:9px;background:#24304D;overflow:hidden}.w-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#C9962B,#F2C14E)}
