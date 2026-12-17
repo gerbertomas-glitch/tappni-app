@@ -713,3 +713,9 @@ body.m3open{overflow:hidden}
 .gbp-at span .ic{color:var(--ok)}
 #m3slot{scroll-margin-top:70px}
 .m3-x[hidden]{display:none}
+.m3-card .row{flex-wrap:wrap}
+.m3-pick{position:absolute;z-index:4;left:10px;right:10px;top:64px;display:flex;align-items:center;gap:8px;background:var(--accent);color:#fff;font-weight:800;font-size:13.5px;border-radius:14px;padding:10px 12px;box-shadow:0 8px 20px rgba(76,125,255,.4);animation:m3in .3s ease}
+.m3-pick[hidden]{display:none}
+.m3-pick button{margin-left:auto;border:0;background:rgba(255,255,255,.2);color:#fff;font:800 12.5px inherit;font-family:inherit;border-radius:10px;padding:6px 10px}
+.m3-go{color:var(--accentT);font-weight:800;font-size:13px;display:flex;gap:4px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--card2)}
+.gbp-btn{border:0;background:none;padding:0;text-align:left;font:inherit;cursor:pointer}
