@@ -809,3 +809,11 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea{f
 .addrdd button:active{background:var(--card)}
 .addrdd button .ic{color:var(--accentT);flex:none}
 .addrnone{padding:10px;color:var(--muted);font-size:14px}
+/* mapa a 3D plánek nesmí překrýt otevřené okno (sheet) */
+.hm,.m3-stage{isolation:isolate;z-index:0}
+.hm.fs{z-index:80}
+.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.scrim{z-index:900;touch-action:none}
+.sheet{z-index:901}
+.toast{z-index:950}
+html.sheet-open,html.sheet-open body{overflow:hidden}

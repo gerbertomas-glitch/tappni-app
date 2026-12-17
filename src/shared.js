@@ -70,14 +70,19 @@ function toast(t, icon = 'check'){
 function openSheet(html){
   const s = $('#sheet'), sc = $('#scrim');
   s.innerHTML = '<div class="grab"></div>' + html; s.hidden = false; sc.hidden = false;
+  document.documentElement.classList.add('sheet-open');
   requestAnimationFrame(() => { s.classList.add('on'); sc.classList.add('on'); });
   s.scrollTop = 0;
 }
 function closeSheet(){
   const s = $('#sheet'), sc = $('#scrim');
   s.classList.remove('on'); sc.classList.remove('on');
+  document.documentElement.classList.remove('sheet-open');
   setTimeout(() => { s.hidden = true; sc.hidden = true; }, 250);
 }
 const sheetHead = (title, sub = '') => `<div class="between"><div><h2>${title}</h2>${sub ? `<div class="small muted">${sub}</div>` : ''}</div><button class="round" data-a="close" aria-label="Zavřít">${ic('close', 18)}</button></div>`;
 const DN = ['ne','po','út','st','čt','pá','so'];
 function nextDays(n = 6){ const out = []; const d = new Date(); for (let i = 1; out.length < n; i++){ const x = new Date(d); x.setDate(d.getDate() + i); if (x.getDay() === 0) continue; out.push({k: DN[x.getDay()], d: `${x.getDate()}. ${x.getMonth() + 1}.`, t: new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()}); } return out; }
+
+/* při otevřeném okně se stránka pod ním nehýbe */
+document.addEventListener('touchmove', e => { if (document.documentElement.classList.contains('sheet-open') && !e.target.closest('#sheet')) e.preventDefault(); }, {passive:false});
