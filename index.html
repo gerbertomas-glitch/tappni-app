@@ -801,6 +801,7 @@ body.m3open{overflow:hidden}
 .hm.fs{position:fixed;inset:0;z-index:80;height:auto;border-radius:0;border:0}
 .hm.fs .hm-seg,.hm.fs .hm-tools{top:calc(env(safe-area-inset-top) + 10px)}
 .hm.fs .hm-card{bottom:calc(env(safe-area-inset-bottom) + 14px)}
+.hm .hm-tiles{filter:saturate(.85) brightness(1.03)}
 #splash{position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#3B5BFF,#6A3CF5 55%,#C042E8);transition:opacity .5s ease,transform .5s ease}
 #splash canvas{display:block}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -1512,7 +1513,9 @@ function hmInit(){
   hmLoad().then(() => {
     const host = HM.el.querySelector('#hmmap'); host.innerHTML = '';
     const map = L.map(host, {zoomControl:false, attributionControl:true, tap:true}).setView(HMC, 14);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+    const SRC = [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap'], ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', '© Esri, © OpenStreetMap']];
+    let si = 0, errs = 0; const tl = L.tileLayer(SRC[0][0], {maxZoom:19, attribution:SRC[0][1], className:'hm-tiles'}).addTo(map);
+    tl.on('tileerror', () => { if (++errs > 4 && si < SRC.length - 1){ si++; errs = 0; tl.setUrl(SRC[si][0]); map.attributionControl.removeAttribution(SRC[si - 1][1]); map.attributionControl.addAttribution(SRC[si][1]); } });
     map.attributionControl.setPrefix(false);
     map.on('click', () => { HM.sel = null; hmCard(); });
     HM.map = map; HM.ok = true; hmMarkers(true); if (!HM.asked){ HM.asked = true; hmLocate(true); }

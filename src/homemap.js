@@ -53,7 +53,9 @@ function hmInit(){
   hmLoad().then(() => {
     const host = HM.el.querySelector('#hmmap'); host.innerHTML = '';
     const map = L.map(host, {zoomControl:false, attributionControl:true, tap:true}).setView(HMC, 14);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+    const SRC = [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap'], ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', '© Esri, © OpenStreetMap']];
+    let si = 0, errs = 0; const tl = L.tileLayer(SRC[0][0], {maxZoom:19, attribution:SRC[0][1], className:'hm-tiles'}).addTo(map);
+    tl.on('tileerror', () => { if (++errs > 4 && si < SRC.length - 1){ si++; errs = 0; tl.setUrl(SRC[si][0]); map.attributionControl.removeAttribution(SRC[si - 1][1]); map.attributionControl.addAttribution(SRC[si][1]); } });
     map.attributionControl.setPrefix(false);
     map.on('click', () => { HM.sel = null; hmCard(); });
     HM.map = map; HM.ok = true; hmMarkers(true); if (!HM.asked){ HM.asked = true; hmLocate(true); }

@@ -795,3 +795,4 @@ body.m3open{overflow:hidden}
 .hm.fs{position:fixed;inset:0;z-index:80;height:auto;border-radius:0;border:0}
 .hm.fs .hm-seg,.hm.fs .hm-tools{top:calc(env(safe-area-inset-top) + 10px)}
 .hm.fs .hm-card{bottom:calc(env(safe-area-inset-bottom) + 14px)}
+.hm .hm-tiles{filter:saturate(.85) brightness(1.03)}
