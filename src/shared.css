@@ -584,7 +584,7 @@ input:autofill{background:transparent!important}
 .w-body.sw{animation:swIn .3s ease-out}
 .w-xpanel{width:100%;border-radius:22px;background:#fff;color:#14171F;overflow:hidden;box-shadow:0 18px 40px -16px rgba(0,0,0,.8)}
 .w-xhead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #E6E9EF}.w-xhead b{font-size:16px}.w-xhead span{font:700 12px var(--f);color:#5E6573}
-.w-xcode{display:flex;align-items:center;justify-content:center;min-height:150px;padding:20px 18px 6px}
+.w-xcode{display:flex;align-items:center;justify-content:center;min-height:150px;padding:14px 4px 2px}
 .w-xcode svg{max-width:100%;height:auto}.w-xcode.qr svg{width:190px;height:190px}
 .w-xnum{display:block;text-align:center;font:700 17px 'Inter',var(--f);letter-spacing:.08em;padding:4px 12px 18px}
 .btn.sure{color:#FF8A8F}

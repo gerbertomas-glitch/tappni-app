@@ -412,7 +412,7 @@ async function drawCode(box, c){
   if (c.fmt === 'qr'){ try { const q = qrcode(0, 'M'); q.addData(num); q.make(); box.innerHTML = q.createSvgTag({cellSize:6, margin:1}); } catch (e) { box.innerHTML = ic('qr', 150); } return; }
   try { await loadScript(JSB, 'JsBarcode'); const d = num.replace(/\s/g, ''); box.innerHTML = '<svg></svg>';
     const fmt = eanOk(d) ? 'EAN13' : /^\d{8}$/.test(d) ? 'EAN8' : 'CODE128';
-    try { JsBarcode(box.firstChild, d, {format:fmt, displayValue:false, height:110, margin:0, width:2.4, background:'transparent'}); } catch (e) { JsBarcode(box.firstChild, d, {format:'CODE128', displayValue:false, height:110, margin:0, width:2, background:'transparent'}); }
+    try { JsBarcode(box.firstChild, d, {format:fmt, displayValue:false, height:110, margin:26, width:2.4, background:'#ffffff'}); } catch (e) { JsBarcode(box.firstChild, d, {format:'CODE128', displayValue:false, height:110, margin:24, width:2, background:'#ffffff'}); }
   } catch (e) { box.innerHTML = `<span class="small" style="color:#5E6573">Čárový kód se načte po připojení k internetu</span>`; }
 }
 const spaced = n => { const d = (n || '').replace(/\s/g, ''); return /^\d+$/.test(d) ? d.replace(/(\d{4})(?=\d)/g, '$1 ') : (n || ''); };
