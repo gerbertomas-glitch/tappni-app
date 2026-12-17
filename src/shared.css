@@ -637,3 +637,15 @@ input:autofill{background:transparent!important}
 .stamps.many{grid-template-columns:repeat(10,22px);gap:7px}.stamps.many i{width:22px;height:22px}
 .club{flex-direction:row!important;align-items:center!important;text-align:left!important;justify-content:flex-start!important}
 .cl-heart{display:none}
+/* ---- akce z okolí ---- */
+.evc{flex:none;width:220px;border:0;padding:0;border-radius:20px;overflow:hidden;background:var(--card2);color:var(--text);text-align:left;display:flex;flex-direction:column}
+.evc-ph{position:relative;display:block}.evc-ph .ph{height:118px;border-radius:0}
+.evc-date{position:absolute;left:10px;top:10px;width:46px;padding:5px 0 6px;border-radius:12px;background:rgba(255,255,255,.95);color:#14171F;display:flex;flex-direction:column;align-items:center;line-height:1;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}
+.evc-date small{font:800 9.5px var(--f);letter-spacing:.06em;color:#E5484D}.evc-date b{font:800 19px/1.05 var(--f)}.evc-date small:last-child{color:#5E6573}
+.evc-date.big{left:12px;top:12px;width:56px}.evc-date.big b{font-size:23px}
+.evc-go{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:9px;background:var(--gold);color:#1A1400;font:800 11px var(--f)}
+.evc-bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px}
+.evc-bd b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.evc-why{display:inline-flex;align-items:center;gap:5px;margin-top:3px;padding:4px 9px;border-radius:9px;background:rgba(76,125,255,.16);color:var(--accentT);font:800 11px var(--f);align-self:flex-start}
+.evc-tag{font:700 11px var(--f);color:var(--muted);margin-top:3px}
+.evs-ph{position:relative}

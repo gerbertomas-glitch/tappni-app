@@ -347,6 +347,7 @@ function reminders(){
   if (false) PL().filter(p => p.interval).forEach(p => { const v = S.visits.find(x => x.placeId === p.id && x.status === 'ok'); if (!v) return; const days = Math.round((now() - v.created) / DAY); if (days >= p.interval - 3) out.push({k:'svc', id:p.id, ic:p.ic, col:'var(--accentT)', bg:'var(--soft)', t:`Je čas zase zajít: ${p.name}`, s:`Naposledy před ${days} dny · obvykle po ${p.interval} dnech`, n:5}); });
   const mth = new Date().getMonth(), tyr = (S.me.routines || {}).tyres; if (S.me.car && tyr !== '0'){ if ((mth >= 9 || mth <= 1) && /letn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na zimní pneu', s:`${esc(S.me.car.name)} · máte letní, pod 7 °C už nestačí`, n:7}); if (mth >= 2 && mth <= 4 && /zimn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na letní pneu', s:`${esc(S.me.car.name)} · nad 7 °C je čas na letní`, n:7}); }
   if (S.me.car && S.me.car.stk && (S.me.routines || {}).service !== '0'){ const m = S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
+  (S.me.goEvents || []).forEach(id => { const e = EVT.find(x => x.id === id); if (e && e.d <= 2 && P(e.place)) out.push({k:'ev', id, ic:'star', col:'var(--gold)', bg:'var(--warnSoft)', t:`${e.d === 0 ? 'Dnes' : e.d === 1 ? 'Zítra' : 'Pozítří'}: ${e.t}`, s:`${P(e.place).name} · ${e.time}`, n:e.d}); });
   return out.sort((a, b) => a.n - b.n);
 }
 const hhmm = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -645,12 +646,51 @@ function vHome(){
    ${clubs.length ? `<div class="hscroll">${clubs.map(club).join('')}</div>` : `<button class="empty" data-a="tab" data-id="discover" style="background:none;color:var(--muted)">Zatím žádný klub. Dejte podniku srdíčko nebo u něj sbírejte razítka.<br><b style="color:var(--accentT)">Najít podniky v okolí</b></button>`}
    <div class="sec"><h2>Nabídky na míru z okolí</h2><button class="link" data-a="tab" data-id="discover">Vše</button></div>
    ${list.length ? `<div class="hscroll">${list.map(oc2).join('')}</div>` : `<div class="empty">Zatím žádné nabídky.</div>`}
+   ${evSection()}
    <div class="sec"><h2>Hlídám za vás</h2>${R.length ? `<span class="small" style="color:var(--gold);font-weight:800">${R.length}</span>` : ''}</div>
    ${R.length ? `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => `<button class="listrow" data-a="rem" data-id="${r.k}" data-i="${r.i ?? r.id ?? ''}" style="padding:12px"><span class="ico" style="background:${r.bg};color:${r.col}">${ic(r.ic, 21)}</span><span class="tx"><b>${esc(r.t)}</b><span class="small muted">${r.s}</span></span>${ic('chev', 16)}</button>`).join('')}</div>`
    : `<button class="empty" data-a="profile" style="background:none;color:var(--muted)">Přidejte narozeniny blízkých, auto nebo kadeřníka.<br><b style="color:var(--accentT)">Pak vám pohlídám termíny i akce.</b></button>`}
    ${P('oc') ? `<button class="listrow" data-a="place" data-id="oc">${photo('mall', 'store')}<span class="tx"><span class="badge ok" style="align-self:flex-start">Průvodce centrem</span><b>OC Chomutovka</b><span class="small muted">Plánek, navigace k obchodu, akce nájemců</span></span>${ic('chev', 16)}</button>` : ''}
   </div>`;
 }
+/* ---------- akce z okolí (události podniků) ---------- */
+const EVT = [
+ {id:'e1', t:'Jazzový večer na terase', place:'dvorek', d:2, time:'19:00', price:'Vstup zdarma', img:'coffee', tags:['koncert','kultura'], desc:'Živé jazzové trio, svařené víno a dorty. Rezervace stolu doporučená.'},
+ {id:'e2', t:'Dětský den s malováním na obličej', place:'oc', d:3, time:'10:00–16:00', price:'Zdarma', img:'toys', tags:['deti','rodina'], desc:'Skákací hrad, malování na obličej, soutěže o ceny a mikulášská nadílka pro děti do 10 let.'},
+ {id:'e3', t:'Degustace vín a sýrů', place:'bistro', d:4, time:'18:30', price:'490 Kč', img:'lunch', tags:['gastro'], desc:'6 moravských vín, výběr sýrů a povídání se sommelierem. Kapacita 20 míst.'},
+ {id:'e4', t:'Pohádkové čtení a dýňové muffiny', place:'dvorek', d:5, time:'16:00', price:'Zdarma', img:'books', tags:['deti','rodina','kultura'], desc:'Čtení pohádek pro děti od 3 let, rodiče mezitím s kávou za zvýhodněnou cenu.'},
+ {id:'e5', t:'Vánoční trhy a koncert sboru', place:'oc', d:6, time:'17:00', price:'Vstup zdarma', img:'mall', tags:['koncert','rodina','kultura'], desc:'Stánky s dárky, punč a vystoupení dětského pěveckého sboru na hlavním náměstí centra.'},
+ {id:'e6', t:'Workshop: adventní věnce', place:'kvetiny', d:1, time:'17:30', price:'350 Kč', img:'flowers', tags:['workshop','tvoreni'], desc:'Uvážete si vlastní věnec, materiál i čaj v ceně. Vhodné i pro začátečníky.'},
+];
+const EVTAG = {deti:'Pro děti', rodina:'Pro rodiny', koncert:'Koncerty', kultura:'Kultura', gastro:'Gastro', workshop:'Workshopy', tvoreni:'Tvoření', sport:'Sport'};
+const EVF = [['all','Vše'],['deti','Pro děti'],['koncert','Koncerty'],['gastro','Gastro'],['workshop','Workshopy']];
+function evDate(e){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + e.d); return d; }
+function evWhy(e){
+  const m = S.me, I = m.interests || [], kids = m.household === 'family' || (m.kids || []).length || I.includes('Děti a rodina');
+  if (kids && e.tags.some(t => t === 'deti' || t === 'rodina')) return 'máte děti';
+  if (I.includes('Kultura a akce') && e.tags.some(t => t === 'koncert' || t === 'kultura')) return 'máte rádi kulturu';
+  if (I.includes('Jídlo a káva') && e.tags.includes('gastro')) return 'máte rádi dobré jídlo';
+  if (I.includes('Domácnost a opravy') && e.tags.includes('tvoreni')) return 'rádi tvoříte';
+  if (I.includes('Zdraví a pohyb') && e.tags.includes('sport')) return 'sportujete';
+  if (myFavs().has(e.place)) return 'oblíbený podnik';
+  return ''; }
+function evList(){ const f = S.evf || 'all', go = new Set(S.me.goEvents || []);
+  return EVT.filter(e => P(e.place) && (f === 'all' || e.tags.includes(f))).map(e => ({...e, why:evWhy(e), go:go.has(e.id)})).sort((a, b) => (!!b.why - !!a.why) || (b.go - a.go) || (a.d - b.d)); }
+function evCard(e){ const dt = evDate(e), p = P(e.place);
+  return `<button class="evc" data-a="evopen" data-id="${e.id}"><span class="evc-ph">${photo(e.img, 'cal')}<span class="evc-date"><small>${DN[dt.getDay()].toUpperCase()}</small><b>${dt.getDate()}.</b><small>${dt.getMonth() + 1}.</small></span>${e.go ? `<span class="evc-go">${ic('star', 12, 'fill')}Mám zájem</span>` : ''}</span>
+   <span class="evc-bd"><b>${esc(e.t)}</b><span class="small muted">${esc(p.name)} · ${esc(e.time)}</span>${e.why ? `<span class="evc-why">${ic('spark', 12)}Pro vás · ${e.why}</span>` : `<span class="evc-tag">${e.tags.map(t => EVTAG[t]).slice(0, 2).join(' · ')} · ${esc(e.price)}</span>`}</span></button>`; }
+function evSection(){ const L = evList(), f = S.evf || 'all';
+  return `<div class="sec"><h2>Akce z okolí</h2><span class="small muted">${L.length} ${L.length === 1 ? 'akce' : L.length < 5 ? 'akce' : 'akcí'}</span></div>
+   <div class="chips">${EVF.map(([k, l]) => `<button class="chip" data-a="evf" data-id="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
+   ${L.length ? `<div class="hscroll">${L.map(evCard).join('')}</div>` : `<div class="empty">V tomhle filtru teď žádná akce není.</div>`}`; }
+function evSheet(id){ const e = EVT.find(x => x.id === id); if (!e) return; const p = P(e.place), dt = evDate(e), go = (S.me.goEvents || []).includes(id), why = evWhy(e);
+  openSheet(`<div class="evs-ph">${photo(e.img, 'cal', '', 'height:180px;border-radius:20px')}<span class="evc-date big"><small>${DN[dt.getDay()].toUpperCase()}</small><b>${dt.getDate()}.</b><small>${dt.getMonth() + 1}.</small></span><button class="round glass" data-a="close" aria-label="Zavřít" style="position:absolute;top:10px;right:10px">${ic('close', 18)}</button></div>
+   <div><span class="small" style="color:var(--gold);font-weight:800">${e.tags.map(t => EVTAG[t]).join(' · ').toUpperCase()}</span><h2 style="font-size:22px;margin-top:4px">${esc(e.t)}</h2></div>
+   ${why ? `<span class="evc-why" style="align-self:flex-start">${ic('spark', 13)}Doporučeno pro vás · ${why}</span>` : ''}
+   <div class="card" style="gap:8px"><div class="between small"><span class="muted">Kdy</span><b>${fmtD(dt.getTime())} · ${esc(e.time)}</b></div><div class="between small"><span class="muted">Kde</span><button class="link" data-a="place" data-id="${e.place}">${esc(p.name)} ${ic('chev', 12)}</button></div><div class="between small"><span class="muted">Vstup</span><b>${esc(e.price)}</b></div></div>
+   <p style="font-size:14.5px;line-height:1.5">${esc(e.desc)}</p>
+   <div class="row" style="gap:8px"><button class="btn ${go ? 'gold' : 'primary'}" style="flex:1;min-height:50px" data-a="evgo" data-id="${id}">${ic('star', 17, go ? 'fill' : '')}${go ? 'Mám zájem' : 'Chci jít'}</button><button class="btn ghost3d" style="flex:1;min-height:50px" data-a="route" data-id="${e.place}">${ic('nav', 17)}Trasa</button></div>
+   <span class="hint" style="text-align:center">${go ? 'Den předem vám akci připomeneme.' : 'Klepněte na „Chci jít“ a den předem vám akci připomeneme.'}</span>`); }
 /* ---------- Moje aktivity: rezervace, nákupy, poptávky ---------- */
 const INQ = [['car','Pojištění auta','#4C7DFF',['Povinné ručení i havarijní','Porovnáme nabídky pojišťoven']],['home','Pojištění domácnosti','#3DDC97',['Domácnost a nemovitost','Hlídáme i výročí smlouvy']],
  ['heart','Životní pojištění','#FF7EA8',['Pro vás i rodinu','Bez závazku']],['bolt','Energie','#F2C14E',['Elektřina a plyn','Než skončí fixace']],['wallet','Hypotéka a úvěr','#7FD8BE',['Refinancování i nová hypotéka','Porovnání sazeb']],
@@ -847,6 +887,7 @@ function navSheet(name){
 
 /* toky */
 function remSheet(k, i){
+  if (k === 'ev') return evSheet(i);
   if (k === 'person'){ const p = S.me.people[+i];
     openSheet(`${sheetHead('Dárek: ' + esc(p.name), `Narozeniny ${esc(p.date)} · ${esc((p.likes || []).join(', '))}`)}
     ${[['lea','Dárkový poukaz na ošetření','voucher','Koupit poukaz'],['kvetiny','Kytice s doručením','order','Objednat'],['dvorek','Dort na oslavu','order','Objednat']].filter(([id]) => P(id)).map(([id, t, a, b]) => `<div class="listrow">${photo(P(id).img, P(id).ic)}<span class="tx"><b>${t}</b><span class="small muted">${esc(P(id).name)}</span><button class="btn sm primary" style="align-self:flex-start;margin-top:4px" data-a="${a}" data-id="${id}">${b}</button></span></div>`).join('')}`); }
@@ -1060,6 +1101,9 @@ document.addEventListener('click', async e => {
     case 'ben': benToggle(id); break;
     case 'avatar': avatarSheet(); break;
     case 'acttab': S.actTab = id; draw(true); break;
+    case 'evf': S.evf = id; draw(true); break;
+    case 'evopen': evSheet(id); break;
+    case 'evgo': { const g = new Set(S.me.goEvents || []); const on = !g.has(id); on ? g.add(id) : g.delete(id); S.me.goEvents = [...g]; await API.upd('users', uid, {goEvents:[...g]}); evSheet(id); toast(on ? 'Super, den předem vám akci připomeneme' : 'Zájem zrušen', on ? 'star' : 'check'); break; }
     case 'ackcancel': await API.upd('bookings', id, {ackCancel:true}); break;
     case 'actall': closeSheet(); S.stack.push('#act'); draw(); break;
     case 'actcancel': { if (!el.classList.contains('sure')){ el.classList.add('sure'); el.innerHTML = `${ic('close', 14)}Opravdu zrušit?`; break; } if (id.startsWith('v') && !S.bookings.find(x => x.id === id)) await API.upd('visits', id.slice(1), {status:'cancel', cancelledBy:'user', cancelledAt:now()}); else await API.upd('bookings', id, {status:'cancel', cancelledBy:'user', cancelledAt:now()}); toast('Zrušeno – podnik dostal upozornění', 'check'); break; }
