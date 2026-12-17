@@ -284,7 +284,7 @@ function startData(user){
 async function seed(){
   try {
     for (const p of SEED_PLACES) await API.set('places', p.id, {...p, services:p.services ? p.services.map(([n, c]) => ({n, c})) : null, menu:p.menu ? p.menu.map(([n, c]) => ({n, c})) : null}, false);
-    let i = 0; for (const o of SEED_OFFERS) await API.add('offers', {...o, active:true, created:now() - (i++) * 6e4, until:now() + 14 * DAY});
+    let i = 0; for (const o of SEED_OFFERS) await API.set('offers', 'seed' + i, {...o, active:true, created:now() - (i++) * 6e4, until:now() + 14 * DAY}, false);
     toast('Testovací podniky nahrány do databáze', 'check');
   } catch (e) { err(e); }
 }
@@ -318,8 +318,9 @@ async function clubSync(){
   const add = Object.keys(S.stamps).filter(id => P(id) && !f.has(id) && !left.has(id)); if (!add.length) return;
   clubBusy = true; add.forEach(id => f.add(id)); S.me.favs = [...f]; try { await API.upd('users', S.auth.uid, {favs:[...f]}); } catch (e) {} clubBusy = false; }
 const stampCount = id => S.stamps[id]?.count || 0;
+const isSeedOffer = o => SEED_OFFERS.some(x => x.place === o.place && x.title === o.title);
 function seesOffer(o){
-  if (!o.active || (o.until && o.until < now())) return false;
+  if (!o.active || (o.until && o.until < now() && !isSeedOffer(o))) return false;
   if (o.aud === 'all') return true;
   if (o.aud === 'fav') return myFavs().has(o.place);
   if (o.aud === 'cust') return !!S.stamps[o.place];
@@ -327,7 +328,7 @@ function seesOffer(o){
   if (o.aud === 'int') return (S.me.interests || []).some(i => (INT_CAT[i] || []).includes(P(o.place)?.cat)) || myFavs().has(o.place);
   return false;
 }
-const myOffers = () => S.offers.filter(o => P(o.place) && seesOffer(o));
+const myOffers = () => { const seen = new Set(); return S.offers.filter(o => P(o.place) && seesOffer(o)).filter(o => { const k = o.place + '|' + (o.title || '').trim().toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }); };
 function offerCard(o){
   const p = P(o.place); const pct = o.old ? Math.round((1 - o.price / o.old) * 100) : 0;
   const tag = o.aud === 'all' ? '' : `<span class="badge fav">${ic('heart', 12)}${o.aud === 'fav' ? 'Pro fanoušky' : 'Pro vás'}</span>`;
@@ -890,7 +891,7 @@ function vMe(){
    <div class="card"><h3>Oblíbené podniky</h3>${[...myFavs()].filter(P).map(id => `<button class="between" data-a="place" data-id="${id}" style="border:0;background:none;padding:6px 0;border-top:1px solid var(--line);text-align:left;width:100%"><b style="font-size:14px">${esc(P(id).name)}</b>${ic('chev', 16)}</button>`).join('') || '<span class="hint">Přidejte srdíčkem u podniku.</span>'}</div>
    <div class="card dark" style="gap:8px"><b style="font-size:17px">Aplikace pro podniky</b><span class="small" style="opacity:.8">Pro test si můžete zahrát obsluhu kteréhokoli testovacího podniku: potvrzovat návštěvy, zadávat nabídky a vyřizovat rezervace.</span><button class="btn" data-a="bizpick" style="background:var(--card);color:var(--text);border:0">${ic('store', 18)}Přepnout do režimu podniku</button></div>
    <button class="btn full" data-a="logout">Odhlásit se</button>
-   <p class="hint" style="text-align:center">Tappni · testovací verze VIEW</p></div>`;
+   <p class="hint" style="text-align:center">Tappni · testovací verze VIEW · ${APP_VER}</p></div>`;
 }
 function profileSheet(){
   const m = S.me; S.pf = S.pf || {interests:[...(m.interests || [])], people:JSON.parse(JSON.stringify(m.people || [])), car:{...(m.car || {})}, birthday:m.birthday || '', first:m.firstName || first(m.name), last:m.lastName || (m.name || '').split(' ').slice(1).join(' ')};

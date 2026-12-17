@@ -53,8 +53,8 @@ function hmInit(){
   hmLoad().then(() => {
     const host = HM.el.querySelector('#hmmap'); host.innerHTML = '';
     const map = L.map(host, {zoomControl:false, attributionControl:true, tap:true}).setView(HMC, 14);
-    const SRC = [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap'], ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', '© Esri, © OpenStreetMap']];
-    let si = 0, errs = 0; const tl = L.tileLayer(SRC[0][0], {maxZoom:19, attribution:SRC[0][1], className:'hm-tiles'}).addTo(map);
+    const SRC = [['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', 'Mapa © Esri, HERE, Garmin, © OpenStreetMap'], ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap']];
+    let si = 0, errs = 0; const tl = L.tileLayer(SRC[0][0], {maxZoom:19, maxNativeZoom:19, attribution:SRC[0][1], className:'hm-tiles', referrerPolicy:'strict-origin-when-cross-origin', crossOrigin:false}).addTo(map);
     tl.on('tileerror', () => { if (++errs > 4 && si < SRC.length - 1){ si++; errs = 0; tl.setUrl(SRC[si][0]); map.attributionControl.removeAttribution(SRC[si - 1][1]); map.attributionControl.addAttribution(SRC[si][1]); } });
     map.attributionControl.setPrefix(false);
     map.on('click', () => { HM.sel = null; hmCard(); });

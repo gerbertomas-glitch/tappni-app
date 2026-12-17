@@ -37,7 +37,7 @@ const M3T = [
  ['o2','O2','oper',[[685,1503,703,1547]],2.8,'',''],
  ['lindex','Lindex','fashion',[[706,1425,747,1546],[676,1425,706,1495]],3.4,'',''],
  ['newyorker','New Yorker','fashion',[[751,1389,786,1546]],3.6,'',''],
- ['deichmann','Deichmann','shoes',[[790,1389,825,1546]],3.6,'Zimní boty −25 %','boots'],
+ ['deichmann','Deichmann','shoes',[[790,1389,825,1546]],3.6,'Kozačky −30 %','boots'],
  ['kamalion','Kamalion','fashion',[[829,1518,843,1546]],2.6,'',''],
  ['reserved','Reserved','fashion',[[829,1389,969,1505],[848,1505,916,1546]],3.8,'',''],
  ['bushman','Bushman','fashion',[[921,1505,941,1546]],2.8,'',''],
