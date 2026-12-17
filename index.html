@@ -622,6 +622,27 @@ input:autofill{background:transparent!important}
 .actbtns>.row{margin-top:2px!important}
 .ptop{position:static;height:0;margin:0}
 .ptop-in{position:fixed;z-index:35;left:max(14px,calc(50% - 201px));right:max(14px,calc(50% - 201px));top:calc(env(safe-area-inset-top) + 10px)}
+/* plné srdíčko */
+.ic.fill{fill:currentColor}
+.favbtn{color:#fff!important}.favbtn.on{color:#FF6B9A!important}
+.favbtn.on svg{animation:hpop .45s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes hpop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+/* dlaždice klubu s kruhovým ukazatelem */
+.club{flex:none;width:260px;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:18px;background:linear-gradient(180deg,#212B49,#171F38);border:1px solid #2C385A;box-shadow:0 4px 0 #0A0F1F;color:var(--text);text-align:left;position:relative}
+.cl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cl-tx b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-tx span{font:600 11.5px/1.3 var(--f);color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cl-tx .cl-ok{color:var(--ok);font-weight:800}
+.cl-ring{--p:0;width:50px;height:50px;flex:none;border-radius:50%;position:relative;display:flex;align-items:baseline;justify-content:center;padding-top:15px;box-sizing:border-box;background:conic-gradient(#F2C14E calc(var(--p) * 1%),#2A3554 0)}
+.cl-ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#18213B}
+.cl-ring b,.cl-ring small{position:relative}
+.cl-ring b{font:800 15px/1 var(--f)}.cl-ring small{font:700 10px/1 var(--f);color:var(--muted)}
+.cl-ring.done{background:conic-gradient(#3DDC97 100%,#2A3554 0);box-shadow:0 0 14px rgba(61,220,151,.45)}
+.cl-heart{position:absolute;top:7px;right:9px;color:#FF6B9A;opacity:.9}
+.stamps{display:grid;grid-template-columns:repeat(6,28px);gap:8px 10px}
+.stamps.many{grid-template-columns:repeat(10,22px);gap:7px}.stamps.many i{width:22px;height:22px}
+.club{flex-direction:row!important;align-items:center!important;text-align:left!important;justify-content:flex-start!important}
+.cl-heart{display:none}
 
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:radial-gradient(120% 80% at 50% 35%,#24326a 0%,#141c3d 45%,#0B0D12 100%);pointer-events:none;transition:opacity .6s ease,transform .6s ease;perspective:900px}
 #splash.out{opacity:0;transform:scale(1.06)}
@@ -674,7 +695,7 @@ const IC = {
  send:'<path d="M4.5 12 20 4.5 13.5 20l-2.3-6.7zM11.2 13.3 20 4.5"/>',
  cal:'<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
  bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
- heart:'<path d="M12 20s-7.5-4.6-9.5-9C1 7.8 3 4.5 6.6 4.5c2.2 0 3.8 1.3 4.7 2.8l.7 1.1.7-1.1c.9-1.5 2.5-2.8 4.7-2.8 3.6 0 5.6 3.3 4.1 6.5C19.5 15.4 12 20 12 20z"/>',
+ heart:'<path d="M12 20.6 4.6 13.4C2.5 11.4 2 9.9 2 8.3 2 5.4 4.3 3.2 7.1 3.2c1.8 0 3.6.9 4.9 2.5 1.3-1.6 3.1-2.5 4.9-2.5 2.8 0 5.1 2.2 5.1 5.1 0 1.6-.5 3.1-2.6 5.1z"/>',
  nfc:'<path d="M8.5 8.5a5 5 0 0 1 0 7M11.5 6a8.5 8.5 0 0 1 0 12M5.5 11a1.5 1.5 0 0 1 0 2"/><rect x="14.5" y="7" width="6" height="10" rx="1.5"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
  close:'<path d="M6 6l12 12M18 6 6 18"/>',
@@ -1183,7 +1204,7 @@ function offerCard(o){
     <div class="bd"><span class="small muted">${esc(p.name)} · ${p.dist}</span><b style="font-size:14.5px;line-height:1.25">${esc(o.title)}</b><div class="price"><b>${kc(o.price)} Kč</b>${o.old ? `<s>${kc(o.old)} Kč</s>` : ''}</div></div></button>`;
 }
 function placeRow(p){
-  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${[esc(p.cat), p.dist, p.open].filter(Boolean).join(' · ')}</span>${p.rating ? `<span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span>` : `<span class="badge ok" style="align-self:flex-start">Nově v Tappni</span>`}</span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18)}</span>` : ic('chev', 16)}</button>`;
+  return `<button class="listrow" data-a="place" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${[esc(p.cat), p.dist, p.open].filter(Boolean).join(' · ')}</span>${p.rating ? `<span class="small"><b style="font-size:12.5px">${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)} <span class="muted">(${kc(p.reviews)})</span></span>` : `<span class="badge ok" style="align-self:flex-start">Nově v Tappni</span>`}</span>${myFavs().has(p.id) ? `<span style="color:var(--pink)">${ic('heart', 18, 'fill')}</span>` : ic('chev', 16)}</button>`;
 }
 const totalStamps = () => Object.values(S.stamps).reduce((a, s) => a + (s.count || 0), 0);
 const walletCard = () => `<div style="border-radius:22px;padding:18px;background:linear-gradient(135deg,#0B0D12 0%,#1E2A55 100%);color:#fff;display:flex;flex-direction:column;gap:22px">
@@ -1211,8 +1232,11 @@ function oc2(o){
    <span class="bd"><b style="font-size:14px;line-height:1.3">${esc(o.title)}</b><span class="small muted">${esc(p.name)}${o.aud !== 'all' ? ' · jen pro vás' : ''}</span>${fl ? `<span class="flash">${fl}</span>` : `<span style="font-weight:800;font-size:14px">${kc(o.price)} Kč${o.old ? ` <s class="small muted" style="font-weight:600">${kc(o.old)}</s>` : ''}</span>`}</span></button>`;
 }
 function club(p){
-  const c = stampCount(p.id), of = p.of || 10;
-  return `<button class="club" data-a="place" data-id="${p.id}"><span class="row" style="gap:10px">${photo(p.img, p.ic, '', 'width:38px;height:38px;border-radius:12px;flex:none')}<span style="min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</b><span style="font:700 11.5px Manrope,sans-serif;color:var(--muted)">${Math.min(c, of)}/${of} · ${c >= of ? '<b style="color:var(--ok)">odměna čeká</b>' : esc(p.reward || 'odměna')}</span></span><span style="margin-left:auto;color:var(--pink);flex:none">${ic('heart', 15)}</span></span><span class="dots">${Array.from({length:of}, (_, k) => `<i class="${k < c ? 'f' : ''}"></i>`).join('')}</span></button>`;
+  const c = stampCount(p.id), of = p.of || 10, done = c >= of, pct = Math.min(100, Math.round(c / of * 100)), left = Math.max(0, of - c);
+  return `<button class="club" data-a="place" data-id="${p.id}">${photo(p.img, p.ic, '', 'width:44px;height:44px;border-radius:13px;flex:none')}
+   <span class="cl-tx"><b>${esc(p.name)}</b><span class="${done ? 'cl-ok' : ''}">${done ? `${ic('gift', 12)} Odměna čeká: ${esc(p.reward || 'odměna')}` : c ? `ještě ${left} do: ${esc(p.reward || 'odměny')}` : esc(p.reward || 'Sbírejte razítka')}</span></span>
+   <span class="cl-ring ${done ? 'done' : ''}" style="--p:${pct}"><b>${Math.min(c, of)}</b><small>/${of}</small></span>
+   <span class="cl-heart">${ic('heart', 13, 'fill')}</span></button>`;
 }
 function uRender(){
   const top = S.stack[S.stack.length - 1];
@@ -1658,7 +1682,7 @@ function vPlace(id){
   const offers = S.offers.filter(o => o.place === id && seesOffer(o));
   const c = stampCount(id);
   const pend = S.visits.find(v => v.placeId === id && v.status === 'pending');
-  return `<div class="view nopad">${ptop(`<button class="round glass" data-a="fav" data-id="${id}" aria-pressed="${fav}" aria-label="Oblíbené" style="color:${fav ? 'var(--pink)' : '#fff'}">${ic('heart', 19)}</button>`)}<div class="hero">${photo(p.img, p.ic)}</div>
+  return `<div class="view nopad">${ptop(`<button class="round glass favbtn ${fav ? 'on' : ''}" data-a="fav" data-id="${id}" aria-pressed="${fav}" aria-label="Oblíbené" style="color:${fav ? 'var(--pink)' : '#fff'}">${ic('heart', 20, fav ? 'fill' : '')}</button>`)}<div class="hero">${photo(p.img, p.ic)}</div>
    <div><div class="small muted">${esc(p.cat)} · ${esc(p.addr)} · ${p.open}</div><h1 style="margin-top:2px">${esc(p.name)}</h1>
     <div class="row small" style="margin-top:4px;gap:6px"><span class="gl">G</span><b>${String(p.rating).replace('.', ',')}</b>${stars(p.rating)}<span class="muted">${kc(p.reviews)} recenzí</span></div></div>
    ${pend ? `<div class="card" style="background:var(--soft);border-color:transparent;flex-direction:row;align-items:center">${ic('clock', 22)}<span style="flex:1"><b>Čeká na potvrzení obsluhou</b><div class="small muted">Návštěva odeslána ${ago(pend.created)}</div></span></div>` : ''}
@@ -1667,13 +1691,13 @@ function vPlace(id){
    ${offers.map(o => `<button class="card" data-a="offer" data-id="${o.id}" style="flex-direction:row;align-items:center;text-align:left"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('tag', 20)}</span><span style="flex:1"><b>${esc(o.title)}</b><div class="small muted">${o.aud === 'all' ? 'Pro všechny' : 'Jen pro vás'} · ${kc(o.price)} Kč${o.old ? ` místo ${kc(o.old)} Kč` : ''}</div></span>${ic('chev', 16)}</button>`).join('')}
    ${p.services ? `<div class="card"><h3>${p.kind === 'stay' ? 'Pokoje' : 'Ceník'}</h3>${p.services.map(([n, cc]) => `<div class="between" style="border-top:1px solid var(--line);padding-top:8px"><span>${esc(n)}</span><span class="row" style="gap:10px"><b>${kc(cc)} Kč</b><button class="btn sm soft" data-a="book" data-id="${id}" data-s="${esc(n)}">${p.kind === 'stay' ? 'Poptat' : 'Objednat'}</button></span></div>`).join('')}</div>` : ''}
    ${p.menu ? `<div class="card"><h3>${food ? 'Menu' : 'Nabídka'}</h3>${p.menu.map(([n, cc]) => `<div class="between" style="border-top:1px solid var(--line);padding-top:8px"><span>${esc(n)}</span><b>${kc(cc)} Kč</b></div>`).join('')}</div>` : ''}
-   ${p.of ? `<div class="card"><div class="between"><h3>Vaše razítka ${c} / ${p.of}</h3><span class="small muted">${esc(p.reward)}</span></div><div class="stamps">${Array.from({length:p.of}, (_, i) => `<i class="${i < c ? 'f' : ''}"></i>`).join('')}</div>${c >= p.of ? `<b style="color:var(--ok)">${ic('gift', 16)} Odměna je připravená. Řekněte si o ni obsluze.</b>` : '<span class="hint">Razítko dostanete, když obsluha potvrdí návštěvu nebo vyřídí objednávku.</span>'}</div>` : ''}
+   ${p.of ? `<div class="card"><div class="between"><h3>Vaše razítka ${c} / ${p.of}</h3><span class="small muted">${esc(p.reward)}</span></div><div class="stamps ${p.of > 12 ? 'many' : ''}">${Array.from({length:p.of}, (_, i) => `<i class="${i < c ? 'f' : ''}"></i>`).join('')}</div>${c >= p.of ? `<b style="color:var(--ok)">${ic('gift', 16)} Odměna je připravená. Řekněte si o ni obsluze.</b>` : '<span class="hint">Razítko dostanete, když obsluha potvrdí návštěvu nebo vyřídí objednávku.</span>'}</div>` : ''}
    <div class="card"><h3>O podniku</h3><p class="small">${esc(p.desc)}</p><div class="between small"><span class="muted">Otevírací doba</span><b>${esc(p.hours)}</b></div><div class="between small"><span class="muted">Adresa</span><b>${esc(p.addr)}</b></div></div>
   </div>`;
 }
 function vMall(p){
   const fl = S.floor || 'přízemí';
-  return `<div class="view nopad">${ptop('')}<div class="hero" style="height:230px">${photo('mall', 'store')}<div class="tr"><button class="round glass" data-a="fav" data-id="oc" aria-label="Oblíbené" style="color:${myFavs().has('oc') ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
+  return `<div class="view nopad">${ptop('')}<div class="hero" style="height:230px">${photo('mall', 'store')}<div class="tr"><button class="round glass favbtn ${myFavs().has('oc') ? 'on' : ''}" data-a="fav" data-id="oc" aria-label="Oblíbené" style="color:${myFavs().has('oc') ? 'var(--pink)' : 'var(--ink)'}">${ic('heart', 19)}</button></div></div>
    <div><span class="badge ok">${ic('nfc', 12)}Průvodce centrem</span><h1 style="margin-top:6px">${esc(p.name)}</h1><div class="small muted">35 obchodů · ${p.open} · parkování 600 míst</div></div>
    <div class="card" style="padding:12px"><div class="between"><h3>Plánek</h3><div class="row" style="gap:6px">${['přízemí','1. patro'].map(f => `<button class="chip" style="min-height:32px" data-a="floor" data-id="${f}" aria-pressed="${f === fl}">${f}</button>`).join('')}</div></div>${floorSvg(fl)}</div>
    <div class="sec"><h2>Akce nájemců</h2></div>
