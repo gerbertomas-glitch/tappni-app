@@ -267,7 +267,9 @@ function startData(user){
     const arr = L => L ? L.map(x => Array.isArray(x) ? x : [x.n, x.c]) : undefined;
     S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); m3Apply(); draw(true); checkTag();
   }, err));
-  S.subs.push(API.subCol('offers', null, list => { S.offers = list.sort((a, b) => b.created - a.created); draw(true); }, err));
+  S.subs.push(API.subCol('offers', null, list => { const had = S.offersLoaded ? new Set(S.offers.map(o => o.id)) : null; S.offers = list.sort((a, b) => b.created - a.created); S.offersLoaded = true;
+    if (had && S.me){ const nw = myOffers().filter(o => !had.has(o.id)); if (nw.length) toast(`Nová akce: ${nw[0].title} · ${P(nw[0].place).name}`, 'bell'); }
+    draw(true); }, err));
   S.subs.push(API.subCol('stamps', ['uid', '==', uid], list => { S.stamps = Object.fromEntries(list.map(s => [s.placeId, s])); clubSync(); draw(true); }, err));
   S.subs.push(API.subCol('bookings', ['uid', '==', uid], list => { S.bookings = list.sort((a, b) => b.created - a.created); draw(true); }, err));
   S.subs.push(API.subCol('visits', ['uid', '==', uid], list => {
@@ -350,6 +352,7 @@ function reminders(){
   if (S.me.car && S.me.car.stk && (S.me.routines || {}).service !== '0'){ const m = S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
   (S.me.contracts || []).forEach((c, i) => { const n = monthsLeft(c.end); if (n === null || n > 75) return; const T = CTYPES.find(x => x[0] === c.type) || CTYPES[7];
     out.push({k:'ctr', i, ic:T[1], col:'var(--gold)', bg:'var(--warnSoft)', t:`${c.type.replace(' – konec fixace', '')}: ${n < 0 ? 'smlouva už skončila' : `končí za ${n} dní`}`, s:`${c.who ? esc(c.who) + ' · ' : ''}${ymText(c.end)} · najdeme lepší nabídku`, n}); });
+  (S.me.custom || []).forEach((c, i) => { const n = customDays(c); if (n !== null && n <= (c.lead || 14)) out.push({k:'custom', i, ic:CUSTIC[c.kind] || 'clock', col:'var(--accentT)', bg:'var(--soft)', t:`${c.t}: ${n === 0 ? 'dnes' : `za ${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'}`}`, s:`${fmtYMD(c.date)}${c.yearly ? ' · každý rok' : ''}`, n}); });
   (S.me.goEvents || []).forEach(id => { const e = EVT.find(x => x.id === id); if (e && e.d <= 2 && P(e.place)) out.push({k:'ev', id, ic:'star', col:'var(--gold)', bg:'var(--warnSoft)', t:`${e.d === 0 ? 'Dnes' : e.d === 1 ? 'Zítra' : 'Pozítří'}: ${e.t}`, s:`${P(e.place).name} · ${e.time}`, n:e.d}); });
   return out.sort((a, b) => a.n - b.n);
 }
@@ -639,7 +642,7 @@ function vHome(){
   const qa = (i, col, t, a, id = '') => `<button class="qa" data-a="${a}" data-id="${id}">${key3d(i, col, 50)}<span>${t}</span></button>`;
   return `<div class="view dv">
    <div class="dhead dh2"><div class="between"><button class="row" data-a="avatar" style="border:0;background:none;padding:0;gap:12px;color:var(--text);text-align:left">${avatar(m, 46, !m.avatar)}<span><span class="small muted" style="font-weight:600">${hi}</span><b style="display:block;font-size:21px">${esc(first(m.name))}</b></span></button>
-     <button class="round" data-a="tab" data-id="me" aria-label="Profil" style="background:var(--card2);border:0;position:relative">${ic('bell', 19)}${R.length ? `<i class="dotn">${R.length}</i>` : ''}</button></div>
+     ${(() => { const u = notifs().filter(n => !n.read).length; if (u > (S.bellSeen ?? u)) S.ringUntil = now() + 2500; const ring = now() < (S.ringUntil || 0) ? ' ring' : ''; S.bellSeen = u; return `<button class="round bell${u ? ' has' : ''}${ring}" data-a="notifs" aria-label="Upozornění" style="background:var(--card2);border:0;position:relative">${ic('bell', 19)}${u ? `<i class="dotn">${u > 9 ? '9+' : u}</i>` : ''}</button>`; })()}</div>
     <button class="hcard" data-a="wallet" aria-label="Otevřít kartu">${myCard('home')}</button>
     <span class="hc-hint">${ic('nfc', 13)}Klepněte na kartu a ukažte ji u pokladny</span></div>
    <div class="qarow3">${qa2('nfc', '#7FD8BE', 'Jsem v podniku', 'Razítko a body', 'tapsheet')}${qa2('tag', '#F2A3A0', 'Akce okolo', (n => `${n} ${n === 1 ? 'nabídka' : n > 1 && n < 5 ? 'nabídky' : 'nabídek'}`)(myOffers().length), 'tab', 'discover')}${qa2('spark', '#E9C98A', 'Asistent', 'Poradí a najde', 'tab', 'ai')}</div>
@@ -650,7 +653,7 @@ function vHome(){
    <div class="sec"><h2>Nabídky na míru z okolí</h2><button class="link" data-a="tab" data-id="discover">Vše</button></div>
    ${list.length ? `<div class="hscroll">${list.map(oc2).join('')}</div>` : `<div class="empty">Zatím žádné nabídky.</div>`}
    ${evSection()}
-   <div class="sec"><h2>Hlídám za vás</h2><button class="link" data-a="cnew" data-id="0">${ic('plus', 13)} Smlouva</button></div>
+   <div class="sec"><h2>Hlídám za vás</h2><button class="link" data-a="watchadd">${ic('plus', 13)} Přidat hlídání</button></div>
    ${(() => { const H = watchHints(R), row = (r, hint) => `<button class="listrow ${hint ? 'whint' : ''}" data-a="rem" data-id="${r.k}" data-i="${r.i ?? r.id ?? ''}" style="padding:12px"><span class="ico" style="background:${r.bg};color:${r.col}">${ic(r.ic, 21)}</span><span class="tx"><b>${esc(r.t)}</b><span class="small muted">${r.s}</span></span>${hint ? `<span class="wset">Nastavit</span>` : ic('chev', 16)}</button>`;
      return `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => row(r, false)).join('')}${H.filter(h => h.real).map(h => row(h, false)).join('')}${H.filter(h => h.hint).slice(0, 4).map(h => row(h, true)).join('')}</div>`; })()}
   </div>`;
@@ -975,6 +978,7 @@ function navSheet(name){
 /* toky */
 function remSheet(k, i){
   if (k === 'ev') return evSheet(i);
+  if (k === 'custom') return customSheet(+i);
   if (k === 'ctr') return contractSheet(+i);
   if (k === 'cnew'){ contractSheet(-1); S.ctr.type = CTYPES[+i || 0][0]; return contractSheet2(); }
   if (k === 'carset') return obStart(2, true);
@@ -1033,9 +1037,101 @@ function voucherSheet(id){
 function done(title, lines, extra = '', bad){
   openSheet(`<div style="text-align:center;display:flex;flex-direction:column;gap:6px"><div class="okbig" ${bad ? 'style="background:var(--warnSoft);color:var(--warn)"' : ''}>${ic(bad ? 'close' : 'check', 38)}</div><h2 style="margin-top:6px">${title}</h2><span class="muted">${lines}</span></div>${extra}<button class="btn primary full" data-a="close">Hotovo</button>`);
 }
-function tapSheet(){
-  openSheet(`${sheetHead('Kde právě jste?', 'V ostrém provozu stačí přiložit telefon k tagu na pultu')}
-   ${PL().filter(p => p.kind !== 'mall' && !p.vacant).map(p => `<button class="listrow" data-a="tap" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${p.dist}</span></span>${ic('chev', 16)}</button>`).join('')}`);
+function tapSheet(q){
+  const qq = norm((q ?? S.tapq ?? '').trim()); S.tapq = q ?? S.tapq ?? '';
+  const L = PL().filter(p => !p.vacant).filter(p => !qq || norm(p.name + ' ' + p.cat + ' ' + (p.addr || '')).includes(qq)).sort((a, b) => distM(a) - distM(b));
+  const hasNFC = 'NDEFReader' in window;
+  openSheet(`${sheetHead('Jsem v podniku', 'Spárujte se s podnikem a sbírejte razítka, body a akce')}
+   <div class="tapgrid">
+    <button class="tapopt" data-a="tapnfc"><span class="tap-anim">${ic('nfc', 26)}<i></i><i></i></span><b>Přiložit k NFC</b><small>${hasNFC ? 'Klepněte a přiložte telefon ke štítku' : 'Přiložte iPhone ke štítku na pultu, aplikace se spáruje sama'}</small></button>
+    <button class="tapopt" data-a="tapqr"><span class="tap-ico">${ic('qr', 26)}</span><b>Naskenovat QR</b><small>Kód na pultu nebo stolku</small></button>
+   </div>
+   <label class="dsearch">${ic('search', 18)}<input id="tapq" placeholder="Nebo najděte podnik, kde jste" value="${esc(S.tapq || '')}" autocomplete="off"></label>
+   <div class="small muted" style="font-weight:800;margin-top:2px">${qq ? `Nalezeno ${L.length}` : 'Nejblíže vám'}</div>
+   <div id="taplist" style="display:flex;flex-direction:column;gap:8px">${L.slice(0, qq ? 30 : 6).map(p => `<button class="listrow" data-a="tappick" data-id="${p.id}">${photo(p.img, p.ic)}<span class="tx"><b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)} · ${p.mall ? 'OC Olympia' : esc(p.dist || '')}</span></span><span class="tap-go">Spárovat</span></button>`).join('') || '<div class="empty">Podnik jsme nenašli</div>'}</div>`);
+}
+/* odkaz z NFC/QR: …?p=<id> */
+function tagId(txt){ try { const u = new URL(txt, location.href); const id = u.searchParams.get('p'); if (id) return {id, at:u.searchParams.get('at')}; } catch (e) {} const m = String(txt).match(/[?&]p=([\w-]+)/); return m ? {id:m[1]} : (P(String(txt).trim()) ? {id:String(txt).trim()} : null); }
+function pairFrom(txt){ const t = tagId(txt); if (!t || !P(t.id)){ toast('Tento kód nepatří žádnému podniku v Tappni', 'close'); return false; } closeSheet(); if (t.at) S.pendingAt = t.at; openTag(t.id); return true; }
+async function tapNFC(){
+  if (!('NDEFReader' in window)){ toast('Na iPhonu stačí přiložit telefon ke štítku, i se zamčenou obrazovkou', 'nfc'); return; }
+  try { const r = new NDEFReader(); await r.scan(); toast('Přiložte telefon ke štítku…', 'nfc');
+    r.onreading = ev => { for (const rec of ev.message.records){ try { const t = new TextDecoder().decode(rec.data); if (pairFrom(t)) return; } catch (e) {} } };
+  } catch (e) { toast('NFC se nepodařilo spustit', 'close'); }
+}
+async function tapQR(){
+  const ov = document.createElement('div'); ov.className = 'cropov on scanov';
+  ov.innerHTML = `<div class="crop-top"><button class="round" data-s="x" aria-label="Zavřít">${ic('close', 18)}</button><b>Naskenujte QR v podniku</b><span style="width:40px"></span></div>
+   <div class="scan-vp"><video playsinline muted></video><i class="scan-frame"></i><i class="scan-line"></i></div><p class="small muted" style="text-align:center">Namiřte fotoaparát na QR kód Tappni na pultu nebo stolku</p>`;
+  document.body.appendChild(ov);
+  let reader, done = false; const stop = () => { try { reader && reader.reset(); } catch (e) {} ov.remove(); };
+  ov.addEventListener('click', e => { if (e.target.closest('[data-s]')) stop(); });
+  try { const Z = await loadScript(ZXU, 'ZXing'); reader = new Z.BrowserQRCodeReader();
+    await reader.decodeFromConstraints({video:{facingMode:'environment'}}, ov.querySelector('video'), r => { if (!r || done) return; done = true; stop(); pairFrom(r.getText()); });
+  } catch (x) { stop(); toast('Fotoaparát není dostupný – najděte podnik v seznamu', 'close'); }
+}
+/* ---------- upozornění (zvoneček) ---------- */
+function notifs(){
+  if (!S.me) return [];
+  const rd = new Set(S.me.nread || []), out = [], since = S.me.created || 0, add = n => out.push({...n, read:rd.has(n.id)});
+  myOffers().forEach(o => { const p = P(o.place); add({id:'o:' + o.id, g:'Akce', ts:o.created || 0, ic:o.type === 'flash' ? 'bolt' : 'tag', col:'var(--gold)', t:`${o.type === 'flash' ? 'Blesková akce' : o.aud !== 'all' ? 'Akce jen pro vás' : 'Nová akce'}: ${o.title}`, s:`${p.name}${o.price ? ' · ' + kc(o.price) + ' Kč' : ''}`, a:'offer', aid:o.id}); });
+  PL().filter(p => p.mall && p.deal && (myFavs().has(p.id) || myFavs().has('oc'))).forEach(p => add({id:'d:' + p.id + ':' + p.deal, g:'Akce', ts:0, ic:'tag', col:'var(--gold)', t:`Akce v OC Olympia: ${p.deal}`, s:p.name, a:'place', aid:p.id}));
+  S.bookings.forEach(b => { if (!['ok', 'prep', 'done', 'deny'].includes(b.status)) return; const p = P(b.placeId); if (!p) return;
+    const T = {ok:['Potvrzeno', 'check', 'var(--ok)'], prep:['Připravuje se', 'clock', 'var(--accentT)'], done:['Hotovo, můžete vyzvednout', 'check', 'var(--ok)'], deny:['Bohužel zamítnuto', 'close', 'var(--red)']}[b.status];
+    add({id:'b:' + b.id + ':' + b.status, g:'Pro vás', ts:b.at || b.created, ic:T[1], col:T[2], t:`${p.name}: ${T[0]}`, s:esc(b.item || b.title || b.service || (b.kind === 'inquiry' ? 'Poptávka' : 'Rezervace')), a:'act'}); });
+  S.visits.filter(v => v.status === 'ok').slice(0, 10).forEach(v => { const p = P(v.placeId); if (p) add({id:'v:' + v.id, g:'Pro vás', ts:v.at || v.created, ic:'check', col:'var(--ok)', t:`+1 razítko: ${p.name}`, s:'Návštěva potvrzena · +20 bodů', a:'place', aid:p.id}); });
+  myClubs().filter(p => stampCount(p.id) >= (p.of || 10)).forEach(p => add({id:'r:' + p.id + ':' + stampCount(p.id), g:'Pro vás', ts:now(), ic:'gift', col:'var(--pink)', t:`Odměna čeká: ${p.reward || 'odměna'}`, s:`${p.name} · nasbírali jste všechna razítka`, a:'place', aid:p.id}));
+  reminders().forEach(r => add({id:'m:' + r.k + ':' + (r.i ?? r.id ?? '') + ':' + r.t, g:'Hlídám za vás', ts:now() - (r.n || 0) * 6e4, ic:r.ic, col:r.col, t:r.t, s:r.s, a:'rem', aid:r.k, ai:r.i ?? r.id ?? ''}));
+  return out.filter(n => n.g !== 'Pro vás' || n.ts >= since - 1).sort((a, b) => (a.read - b.read) || (b.ts - a.ts));
+}
+function notifSheet(){
+  const L = notifs(), N = L.filter(n => !n.read), O = L.filter(n => n.read).slice(0, 15);
+  S.nlist = L;
+  const row = n => `<button class="listrow nrow${n.read ? '' : ' unread'}" data-a="nopen" data-id="${esc(n.id)}"><span class="ico" style="background:var(--card2);color:${n.col}">${ic(n.ic, 19)}</span><span class="tx"><span class="small muted" style="font-weight:800">${n.g}${n.ts && n.g !== 'Hlídám za vás' ? ' · ' + ago(n.ts) : ''}</span><b>${esc(n.t)}</b><span class="small muted">${n.s}</span></span>${n.read ? '' : '<i class="ndot"></i>'}</button>`;
+  openSheet(`${sheetHead('Upozornění', N.length ? `${N.length} ${N.length === 1 ? 'nové' : N.length < 5 ? 'nové' : 'nových'}` : 'Vše přečteno')}
+   ${N.length ? `<div class="small muted" style="font-weight:800">Nové</div>${N.map(row).join('')}` : '<div class="empty">Nic nového. Jakmile podnik zveřejní akci nebo se změní vaše rezervace, ozveme se tady.</div>'}
+   ${O.length ? `<div class="small muted" style="font-weight:800;margin-top:6px">Dříve</div>${O.map(row).join('')}` : ''}`);
+  if (N.length) setTimeout(() => { const ids = [...new Set([...(S.me.nread || []), ...N.map(n => n.id)])].slice(-300); S.me.nread = ids; S.bellSeen = 0; API.upd('users', S.auth.uid, {nread:ids}).catch(() => {}); }, 400);
+}
+function notifOpen(id){
+  const n = (S.nlist || []).find(x => x.id === id); if (!n) return; closeSheet();
+  if (n.a === 'offer') return offerSheet(n.aid);
+  if (n.a === 'place'){ S.stack = [n.aid]; return draw(); }
+  if (n.a === 'act'){ S.stack = ['#act']; return draw(); }
+  if (n.a === 'rem') return remSheet(n.aid, n.ai);
+}
+/* ---------- přidat hlídání ---------- */
+const CUSTIC = {bday:'gift', anniv:'heart', doc:'doc', health:'med', home:'home', other:'clock'};
+function customDays(c){ const m = String(c.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null; const t = new Date(); t.setHours(0, 0, 0, 0); let d = new Date(+m[1], +m[2] - 1, +m[3]); if (c.yearly){ d = new Date(t.getFullYear(), +m[2] - 1, +m[3]); if (d < t) d = new Date(t.getFullYear() + 1, +m[2] - 1, +m[3]); } const n = Math.round((d - t) / DAY); return n < 0 ? null : n; }
+const fmtYMD = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[3]}. ${+m[2]}. ${m[1]}` : ''; };
+function watchAdd(){
+  const T = (i, col, t, d, a, id = '') => `<button class="wadd" data-a="${a}" data-id="${id}"><span class="ico" style="background:var(--card2);color:${col}">${ic(i, 21)}</span><span class="tx"><b>${t}</b><span class="small muted">${d}</span></span>${ic('chev', 16)}</button>`;
+  openSheet(`${sheetHead('Co vám máme pohlídat?', 'Připomeneme to včas a nabídneme, co se hodí')}
+   ${T('gift', 'var(--pink)', 'Narozeniny a svátky blízkých', 'Připomeneme předem a poradíme s dárkem', 'rem', 'people')}
+   ${T('heart', 'var(--pink)', 'Výročí a důležitá data', 'Svatební výročí, den seznámení…', 'wcustom', 'new-anniv')}
+   ${T('doc', 'var(--gold)', 'Smlouvy a pojištění', 'Energie, pojištění, hypotéka, mobil', 'cnew', '0')}
+   ${T('car', 'var(--ok)', 'Auto: STK, přezutí, servis', 'Termíny podle vašeho auta', 'rem', 'carset')}
+   ${T('repeat', 'var(--accentT)', 'Pravidelné služby', 'Kadeřník, kosmetika, úklid…', 'rem', 'routine')}
+   ${T('clock', 'var(--accentT)', 'Vlastní připomínka', 'Cokoli s datem, jednorázově nebo každý rok', 'wcustom', 'new-other')}`);
+}
+function customSheet(i = -1, kind = 'other'){
+  const c = i >= 0 ? (S.me.custom || [])[i] : {t:'', date:'', yearly:kind === 'anniv', kind, lead:14};
+  S.cust = {i, ...c};
+  const K = [['anniv','Výročí'],['bday','Narozeniny'],['doc','Doklady'],['health','Zdraví'],['home','Domácnost'],['other','Jiné']];
+  openSheet(`${sheetHead(i >= 0 ? 'Upravit hlídání' : 'Nové hlídání', 'Ozveme se v předstihu, který si zvolíte')}
+   <div class="wrapchips">${K.map(([k, l]) => `<button class="chip" data-a="wckind" data-id="${k}" aria-pressed="${c.kind === k}">${ic(CUSTIC[k], 14)}${l}</button>`).join('')}</div>
+   <div><label class="lb" for="wct">Co hlídáme</label><input id="wct" class="input" style="margin-top:6px" placeholder="Např. výročí svatby, platnost pasu" value="${esc(c.t)}"></div>
+   <div class="row" style="gap:10px"><div style="flex:1"><label class="lb" for="wcd">Datum</label><input id="wcd" class="input" type="date" style="margin-top:6px" value="${esc(c.date)}"></div>
+    <div style="flex:1"><label class="lb" for="wcl">Upozornit předem</label><select id="wcl" class="input" style="margin-top:6px">${[[3,'3 dny'],[7,'týden'],[14,'2 týdny'],[30,'měsíc'],[60,'2 měsíce']].map(([v, l]) => `<option value="${v}" ${+c.lead === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+   <label class="row" style="gap:10px;font-weight:700"><input id="wcy" type="checkbox" ${c.yearly ? 'checked' : ''} style="width:20px;height:20px">Opakovat každý rok</label>
+   <div class="row" style="gap:8px">${i >= 0 ? `<button class="btn ghost3d" style="flex:1" data-a="wcdel" data-id="${i}">${ic('trash', 16)}Smazat</button>` : ''}<button class="btn primary" style="flex:2;min-height:50px" data-a="wcsave">${ic('check', 17)}Uložit</button></div>`);
+}
+async function customSave(){
+  const c = S.cust, t = ($('#wct')?.value || '').trim(), d = $('#wcd')?.value || '';
+  if (!t) return toast('Napište, co máme hlídat', 'close'); if (!d) return toast('Vyberte datum', 'close');
+  const item = {t, date:d, yearly:!!$('#wcy')?.checked, kind:c.kind || 'other', lead:+($('#wcl')?.value || 14)};
+  const L = [...(S.me.custom || [])]; c.i >= 0 ? L[c.i] = item : L.push(item);
+  await API.upd('users', S.auth.uid, {custom:L}); closeSheet(); toast('Hlídáme: ' + t, 'check');
 }
 async function visit(id, offer){
   if (S.visits.find(v => v.placeId === id && v.status === 'pending' && !offer)){ toast('Návštěva už čeká na potvrzení', 'clock'); return; }
@@ -1254,6 +1350,16 @@ document.addEventListener('click', async e => {
     case 'offer': offerSheet(id); break;
     case 'redeem': { const o = S.offers.find(x => x.id === id); await visit(o.place, o); break; }
     case 'tapsheet': tapSheet(); break;
+    case 'tappick': closeSheet(); openTag(id); break;
+    case 'tapqr': tapQR(); break;
+    case 'tapnfc': tapNFC(); break;
+    case 'notifs': notifSheet(); break;
+    case 'nopen': notifOpen(id); break;
+    case 'watchadd': watchAdd(); break;
+    case 'wcustom': id.startsWith('new') ? customSheet(-1, id.slice(4)) : customSheet(+id); break;
+    case 'wcsave': customSave(); break;
+    case 'wckind': S.cust.kind = id; document.querySelectorAll('[data-a=wckind]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); break;
+    case 'wcdel': { const L = [...(S.me.custom || [])]; L.splice(+id, 1); await API.upd('users', uid, {custom:L}); closeSheet(); toast('Hlídání odebráno', 'check'); break; }
     case 'tap': await visit(id); break;
     case 'book': bookSheet(id, el.dataset.s); break;
     case 'bksvc': S.bk.svc = id; bookSheet(S.bk.id); break;
@@ -1315,7 +1421,7 @@ document.addEventListener('click', async e => {
       S.nf = null; closeSheet(); S.btab = 'home'; draw(); toast(`Akce odeslána · ${AUDL[f.aud] || ''}`, 'send'); break; }
     case 'ofsw': { const o = S.offers.find(x => x.id === id); await API.upd('offers', id, {active:!o.active}); break; }
     case 'bkitem': bkItem(id); break;
-    case 'bkst': { const s = el.dataset.s, x = S.b.bookings.find(b => b.id === id); await API.upd('bookings', id, {status:s, by:uid}); if (s === 'done') await giveStamp(x.uid, x.userName, x.placeId); closeSheet(); toast('Stav změněn, zákazník to vidí', 'check'); break; }
+    case 'bkst': { const s = el.dataset.s, x = S.b.bookings.find(b => b.id === id); await API.upd('bookings', id, {status:s, by:uid, at:now()}); if (s === 'done') await giveStamp(x.uid, x.userName, x.placeId); closeSheet(); toast('Stav změněn, zákazník to vidí', 'check'); break; }
     case 'ofn': await API.upd('places', S.biz, {of:+id}); break;
     case 'bizsave': { const h = $('#ehours').value.trim(); await API.upd('places', S.biz, {name:$('#ename').value.trim() || B().name, addr:$('#eaddr').value.trim(), hours:h, open:h ? 'dnes ' + h.replace(/^[^0-9]*/, '') : '', desc:$('#edesc').value.trim()}); toast('Údaje uloženy, zákazníci je vidí', 'check'); break; }
     case 'rwsave': await API.upd('places', S.biz, {reward:$('#rw').value.trim()}); toast('Uloženo', 'check'); break;
@@ -1325,6 +1431,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => { if (e.target.id === 'xphoto'){ xPhoto(e.target.files[0]); e.target.value = ''; return; } if (e.target.id === 'avfile'){ openCropper(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
 document.addEventListener('change', e => { if (e.target.id === 'dsort'){ S.dsort = e.target.value; draw(true); } });
+document.addEventListener('input', e => { if (e.target.id === 'tapq'){ const v = e.target.value, pos = e.target.selectionStart; tapSheet(v); const n = $('#tapq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } });
 document.addEventListener('input', e => { if (e.target.id === 'xq' && S.xf){ S.xf.q = e.target.value; const pos = e.target.selectionStart; xAddSheet(0); const n = $('#xq'); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
