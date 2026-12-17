@@ -52,7 +52,7 @@ function obRender(){
   const o = S.ob; $('#nav').innerHTML = '';
   if (o.done) return obSummary();
   const k = OB_STEPS[o.step], [t, sub] = OB_TITLE[k];
-  const bars = o.single ? '' : OB_STEPS.map((_, i) => `<i style="flex:1;height:5px;border-radius:9px;background:${i <= o.step ? 'var(--accent)' : '#2A3554'}"></i>`).join('');
+  const bars = o.single ? '' : OB_STEPS.map((_, i) => `<i style="flex:1;height:5px;border-radius:9px;background:${i <= o.step ? 'var(--accent)' : '#362B5E'}"></i>`).join('');
   $('#view').innerHTML = `<div class="view" style="min-height:100vh;box-sizing:border-box;padding-bottom:calc(24px + env(safe-area-inset-bottom));gap:16px">
    <div style="display:flex;align-items:center;gap:12px"><button type="button" class="round" data-a="obBack" aria-label="Zpět" style="background:var(--card);${!o.single && o.step === 0 ? 'visibility:hidden' : ''}">${ic(o.single ? 'close' : 'back')}</button><div style="flex:1;display:flex;gap:5px">${bars}</div>${o.single ? '' : `<button type="button" class="link" data-a="obLater" style="color:var(--muted)">Později</button>`}</div>
    <div>${o.single ? '' : `<div style="font:800 12.5px Manrope,sans-serif;color:var(--accentT);letter-spacing:.02em">KROK ${o.step + 1} Z ${OB_STEPS.length}</div>`}<h1 style="margin-top:6px;font-size:26px;line-height:1.12">${t}</h1><p class="muted" style="margin-top:8px;font-size:14.5px;line-height:1.45">${sub}</p></div>

@@ -212,7 +212,7 @@ function m3Label(text, color, big){
 }
 function m3Icon(kind){
   const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
-  const col = {wc:'#3DDC97', atm:'#1D2843', kids:'#F08A4B', bike:'#3FBFD6', nfc:'#4C7DFF'}[kind];
+  const col = {wc:'#3DDC97', atm:'#241C44', kids:'#F08A4B', bike:'#3FBFD6', nfc:'#7B5CFF'}[kind];
   x.fillStyle = col; x.beginPath(); x.arc(48, 48, 44, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke();
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
   if (kind === 'wc'){ x.font = '900 34px Inter, sans-serif'; x.fillText('WC', 48, 51); }
@@ -224,22 +224,22 @@ function m3Icon(kind){
 }
 function m3Build(){
   const T = THREE, host = M3.el.querySelector('#m3cv'); host.innerHTML = '';
-  const r = new T.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setClearColor(0x0C1222); host.appendChild(r.domElement);
-  const sc = new T.Scene(); sc.fog = new T.Fog(0x0C1222, 120, 240);
+  const r = new T.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setClearColor(0x0F0B22); host.appendChild(r.domElement);
+  const sc = new T.Scene(); sc.fog = new T.Fog(0x0F0B22, 120, 240);
   const cam = new T.PerspectiveCamera(38, 1, .5, 600);
   sc.add(new T.HemisphereLight(0xcfdcff, 0x1a2238, .95)); const dl = new T.DirectionalLight(0xffffff, .75); dl.position.set(-30, 70, 45); sc.add(dl);
   // okolí a parkoviště
-  const g0 = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({color:0x0F172B})); g0.rotation.x = -Math.PI / 2; g0.position.y = -.05; sc.add(g0);
-  const park = new T.Mesh(new T.PlaneGeometry(84, 16), new T.MeshLambertMaterial({color:0x141E36})); park.rotation.x = -Math.PI / 2; park.position.set(m3x(760), -.02, m3z(1745) + 10); sc.add(park);
-  const lm = new T.LineBasicMaterial({color:0x2A3554}); for (let i = 0; i < 30; i++){ const x = m3x(380) + i * 2.8; const gg = new T.BufferGeometry().setFromPoints([new T.Vector3(x, 0, m3z(1745) + 4), new T.Vector3(x, 0, m3z(1745) + 9)]); sc.add(new T.Line(gg, lm)); }
+  const g0 = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({color:0x120D26})); g0.rotation.x = -Math.PI / 2; g0.position.y = -.05; sc.add(g0);
+  const park = new T.Mesh(new T.PlaneGeometry(84, 16), new T.MeshLambertMaterial({color:0x17122E})); park.rotation.x = -Math.PI / 2; park.position.set(m3x(760), -.02, m3z(1745) + 10); sc.add(park);
+  const lm = new T.LineBasicMaterial({color:0x362B5E}); for (let i = 0; i < 30; i++){ const x = m3x(380) + i * 2.8; const gg = new T.BufferGeometry().setFromPoints([new T.Vector3(x, 0, m3z(1745) + 4), new T.Vector3(x, 0, m3z(1745) + 9)]); sc.add(new T.Line(gg, lm)); }
   const pl = m3Label('P  Parkoviště', '#3FBFD6'); pl.position.set(m3x(700), 1.5, m3z(1745) + 12); sc.add(pl); M3.spr = [{sp:pl, pri:1}];
   // podlaha centra a chodby
   const box = (r0, h, mat, y = 0) => { const w = (r0[2] - r0[0]) * M3K, d = (r0[3] - r0[1]) * M3K; const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(m3x(r0[0]) + w / 2, y + h / 2, m3z(r0[1]) + d / 2); return m; };
-  sc.add(box([284, 1386, 1119, 1745], .3, new T.MeshLambertMaterial({color:0x18213A}), -.3));
-  const wm = new T.MeshLambertMaterial({color:0x2B3758}); M3WALK.forEach(w => sc.add(box(w, .06, wm, 0)));
+  sc.add(box([284, 1386, 1119, 1745], .3, new T.MeshLambertMaterial({color:0x1C1638}), -.3));
+  const wm = new T.MeshLambertMaterial({color:0x33295F}); M3WALK.forEach(w => sc.add(box(w, .06, wm, 0)));
   // jednotky
-  const edgeM = new T.LineBasicMaterial({color:0x4A5880, transparent:true, opacity:.75});
-  const fm = new T.MeshLambertMaterial({color:0x26304B});
+  const edgeM = new T.LineBasicMaterial({color:0x56497F, transparent:true, opacity:.75});
+  const fm = new T.MeshLambertMaterial({color:0x2A2350});
   M3.meshes = []; M3.labels = {};
   M3T.forEach(t => {
     const col = new T.Color(M3C[t[2]][1]); const mat = new T.MeshStandardMaterial({color:col.clone().multiplyScalar(t[1] ? .62 : .5), roughness:.55, metalness:.05, emissive:col, emissiveIntensity:.08});
@@ -252,8 +252,8 @@ function m3Build(){
   M3NFC.forEach(([k, n, x, y]) => { const s = m3Icon('nfc'); s.position.set(m3x(x), 2.4, m3z(y)); s.userData.px = 20; sc.add(s); M3.spr.push({sp:s, pri:3, cull:true}); });
   M3START.forEach(([k, n]) => { const p = M3N[k]; const s = m3Label('↑ ' + n, '#3DDC97'); s.position.set(m3x(p[0]) + (k === 'E' ? 5 : 0), 1.6, m3z(p[1]) + (k === 'E' ? 0 : 3)); s.userData.px = 20; sc.add(s); M3.spr.push({sp:s, pri:60}); });
   // Jste zde
-  const you = new T.Group(); const dot = new T.Mesh(new T.SphereGeometry(.9, 24, 16), new T.MeshBasicMaterial({color:0x4C7DFF})); dot.position.y = .9; you.add(dot);
-  const ring = new T.Mesh(new T.RingGeometry(1.2, 1.7, 40), new T.MeshBasicMaterial({color:0x8EADFF, transparent:true, side:T.DoubleSide})); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; you.add(ring);
+  const you = new T.Group(); const dot = new T.Mesh(new T.SphereGeometry(.9, 24, 16), new T.MeshBasicMaterial({color:0x7B5CFF})); dot.position.y = .9; you.add(dot);
+  const ring = new T.Mesh(new T.RingGeometry(1.2, 1.7, 40), new T.MeshBasicMaterial({color:0xB9A6FF, transparent:true, side:T.DoubleSide})); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; you.add(ring);
   sc.add(you);
   // cíl
   const pin = new T.Group(); const pm = new T.MeshBasicMaterial({color:0xFF7EA8}); const cone = new T.Mesh(new T.ConeGeometry(.9, 2.2, 24), pm); cone.rotation.x = Math.PI; cone.position.y = 1.1; pin.add(cone); const ball = new T.Mesh(new T.SphereGeometry(1.1, 24, 16), pm); ball.position.y = 2.6; pin.add(ball);
@@ -296,7 +296,7 @@ function m3Draw3(){
   const P = M3.path.pts.map(p => new T.Vector3(m3x(p[0]), .45, m3z(p[1])));
   const cp = new T.CurvePath(); for (let i = 1; i < P.length; i++) cp.add(new T.LineCurve3(P[i - 1], P[i]));
   const geo = new T.TubeGeometry(cp, Math.max(40, P.length * 40), .42, 10, false);
-  X.route = new T.Mesh(geo, new T.MeshBasicMaterial({color:0x4C7DFF})); X.route.geometry.setDrawRange(0, 0); X.sc.add(X.route); X.curve = cp;
+  X.route = new T.Mesh(geo, new T.MeshBasicMaterial({color:0x7B5CFF})); X.route.geometry.setDrawRange(0, 0); X.sc.add(X.route); X.curve = cp;
   const t = M3.path.t; X.pin.position.set(t.c[0], t.h + .3, t.c[1]); X.pin.visible = true; X.pr.position.set(t.c[0], t.h + .05, t.c[1]); X.pr.visible = true; X.walker.visible = true; X.t0 = performance.now();
   m3Fly(m3FrameRoute());
 }
@@ -353,10 +353,10 @@ function m3Tap(e){
 function m3Svg(){
   M3.ok = false; M3.svg = true; const host = M3.el.querySelector('#m3cv'); const R = M3.path;
   const rr = (r, f, s) => `<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" rx="2" fill="${f}" stroke="${s}" stroke-width="1"/>`;
-  host.innerHTML = `<svg viewBox="280 1380 845 372" class="m3-svg">${rr([284, 1386, 1119, 1745], '#18213A', '#2A3554')}${M3WALK.map(w => rr(w, '#2B3758', 'none')).join('')}
+  host.innerHTML = `<svg viewBox="280 1380 845 372" class="m3-svg">${rr([284, 1386, 1119, 1745], '#1C1638', '#362B5E')}${M3WALK.map(w => rr(w, '#33295F', 'none')).join('')}
     ${M3T.map(t => `<g data-m3t="${t[0]}" style="cursor:pointer">${t[3].map(r => rr(r, M3C[t[2]][1] + (M3.sel && M3.sel !== t[0] ? '55' : 'cc'), M3C[t[2]][1])).join('')}${t[1] ? `<text x="${(t[3][0][0] + t[3][0][2]) / 2}" y="${(t[3][0][1] + t[3][0][3]) / 2}" fill="#fff" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="middle">${esc(t[1].split(' ')[0])}</text>` : ''}</g>`).join('')}
-    ${R ? `<polyline points="${R.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#4C7DFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7"><animate attributeName="stroke-dashoffset" from="34" to="0" dur=".8s" repeatCount="indefinite"/></polyline>` : ''}
-     ${M3NFC.map(n => `<circle cx="${n[2]}" cy="${n[3]}" r="5" fill="#4C7DFF" opacity=".6"/>`).join('')}<circle cx="${m3StartPt(M3.start)[0]}" cy="${m3StartPt(M3.start)[1]}" r="7" fill="#4C7DFF" stroke="#fff" stroke-width="2"/></svg>`;
+    ${R ? `<polyline points="${R.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#7B5CFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7"><animate attributeName="stroke-dashoffset" from="34" to="0" dur=".8s" repeatCount="indefinite"/></polyline>` : ''}
+     ${M3NFC.map(n => `<circle cx="${n[2]}" cy="${n[3]}" r="5" fill="#7B5CFF" opacity=".6"/>`).join('')}<circle cx="${m3StartPt(M3.start)[0]}" cy="${m3StartPt(M3.start)[1]}" r="7" fill="#7B5CFF" stroke="#fff" stroke-width="2"/></svg>`;
   host.onclick = e => { const sv = host.querySelector('svg'); if (M3.pick){ const pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse()); M3.custom = m3Snap([q.x, q.y]).q; m3SetStart('map'); return; } const g = e.target.closest('[data-m3t]'); if (g) m3Go(g.dataset.m3t); };
 }
 
