@@ -488,13 +488,14 @@ function vHome(){
   const list = [...offers].sort((x, y) => score(y) - score(x)), clubs = PL().filter(p => S.stamps[p.id]);
   const up = S.bookings.filter(b => !['done','deny'].includes(b.status)).slice(0, 3);
   const hr = new Date().getHours(), hi = hr < 10 ? 'Dobré ráno' : hr < 18 ? 'Dobrý den' : 'Dobrý večer';
+  const qa2 = (i, col, t, d, a, id = '') => `<button class="qa2" data-a="${a}" data-id="${id}" style="--t:${col}"><span class="qa2-i">${ic(i, 21)}</span><b>${t}</b><small>${d}</small></button>`;
   const qa = (i, col, t, a, id = '') => `<button class="qa" data-a="${a}" data-id="${id}">${key3d(i, col, 50)}<span>${t}</span></button>`;
   return `<div class="view dv">
    <div class="dhead dh2"><div class="between"><button class="row" data-a="avatar" style="border:0;background:none;padding:0;gap:12px;color:var(--text);text-align:left">${avatar(m, 46, !m.avatar)}<span><span class="small muted" style="font-weight:600">${hi}</span><b style="display:block;font-size:21px">${esc(first(m.name))}</b></span></button>
      <button class="round" data-a="tab" data-id="me" aria-label="Profil" style="background:var(--card2);border:0;position:relative">${ic('bell', 19)}${R.length ? `<i class="dotn">${R.length}</i>` : ''}</button></div>
     <button class="hcard" data-a="wallet" aria-label="Otevřít kartu">${myCard('home')}</button>
     <span class="hc-hint">${ic('nfc', 13)}Klepněte na kartu a ukažte ji u pokladny</span></div>
-   <div class="qarow">${qa('qr', '#4C7DFF', 'Ukázat kartu', 'wallet')}${qa('nfc', '#3DDC97', 'Jsem v podniku', 'tapsheet')}${qa('tag', '#E5484D', 'Akce okolo', 'tab', 'discover')}${qa('spark', '#F2C14E', 'Asistent', 'tab', 'ai')}</div>
+   <div class="qarow3">${qa2('nfc', '#7FD8BE', 'Jsem v podniku', 'Razítko a body', 'tapsheet')}${qa2('tag', '#F2A3A0', 'Akce okolo', (n => `${n} ${n === 1 ? 'nabídka' : n > 1 && n < 5 ? 'nabídky' : 'nabídek'}`)(myOffers().length), 'tab', 'discover')}${qa2('spark', '#E9C98A', 'Asistent', 'Poradí a najde', 'tab', 'ai')}</div>
    ${pd.pct < 100 ? `<button class="pcard" data-a="profile"><span class="pring" style="--p:${pd.pct}"><b>${pd.pct} %</b></span><span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:15px">Dokončete profil</b><span class="small muted">${pd.it.filter(x => !x[2]).map(x => x[1]).slice(0, 3).join(' · ')}</span><span class="pc-chips">${pd.it.map(x => `<i class="${x[2] ? 'ok' : ''}"></i>`).join('')}</span></span>${m.profileBonus ? ic('chev', 16) : '<span class="wl-bonus sm">+100 b.</span>'}</button>` : ''}
    ${up.length ? `<div class="card" style="gap:8px"><h3>Moje rezervace</h3>${up.map(bkRow).join('')}</div>` : ''}
    <div class="sec"><h2>Moje věrnostní kluby</h2>${clubs.length ? `<button class="link" data-a="tab" data-id="card">Vše</button>` : ''}</div>
