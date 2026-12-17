@@ -305,7 +305,7 @@ function draw(keep){
   const a = document.activeElement; if (keep && a && a.closest && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName)) return;
   const y = window.scrollY;
   if (S.mode === 'biz' && S.biz && P(S.biz)) bRender(); else { S.mode = 'user'; uRender(); }
-  m3Mount();
+  m3Mount(); hmMount();
   window.scrollTo(0, keep ? y : 0);
 }
 
@@ -655,10 +655,15 @@ function vHome(){
    <div class="sec"><h2>Nabídky na míru z okolí</h2><button class="link" data-a="tab" data-id="discover">Vše</button></div>
    ${list.length ? `<div class="hscroll">${list.map(oc2).join('')}</div>` : `<div class="empty">Zatím žádné nabídky.</div>`}
    ${evSection()}
-   <div class="sec"><h2>Hlídám za vás</h2><button class="link" data-a="watchadd">${ic('plus', 13)} Přidat hlídání</button></div>
-   ${(() => { const H = watchHints(R), row = (r, hint) => `<button class="listrow ${hint ? 'whint' : ''}" data-a="rem" data-id="${r.k}" data-i="${r.i ?? r.id ?? ''}" style="padding:12px"><span class="ico" style="background:${r.bg};color:${r.col}">${ic(r.ic, 21)}</span><span class="tx"><b>${esc(r.t)}</b><span class="small muted">${r.s}</span></span>${hint ? `<span class="wset">Nastavit</span>` : ic('chev', 16)}</button>`;
-     return `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => row(r, false)).join('')}${H.filter(h => h.real).map(h => row(h, false)).join('')}${H.filter(h => h.hint).slice(0, 4).map(h => row(h, true)).join('')}</div>`; })()}
+   <div class="sec"><h2>Mapa okolí</h2><button class="link" data-a="hmfull">${ic('expand', 13)} Celá mapa</button></div>
+   <div id="hmslot" class="hmslot"></div>
   </div>`;
+}
+function watchSection(){
+  const R = reminders();
+  return `<div class="sec"><h2>Hlídám za vás</h2><button class="link" data-a="watchadd">${ic('plus', 13)} Přidat hlídání</button></div>
+   ${(() => { const H = watchHints(R), row = (r, hint) => `<button class="listrow ${hint ? 'whint' : ''}" data-a="rem" data-id="${r.k}" data-i="${r.i ?? r.id ?? ''}" style="padding:12px"><span class="ico" style="background:${r.bg};color:${r.col}">${ic(r.ic, 21)}</span><span class="tx"><b>${esc(r.t)}</b><span class="small muted">${r.s}</span></span>${hint ? `<span class="wset">Nastavit</span>` : ic('chev', 16)}</button>`;
+     return `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => row(r, false)).join('')}${H.filter(h => h.real).map(h => row(h, false)).join('')}${H.filter(h => h.hint).slice(0, 4).map(h => row(h, true)).join('')}</div>`; })()}`;
 }
 /* ---------- hlídané smlouvy a další návrhy ---------- */
 const CTYPES = [['Elektřina – konec fixace','bolt','Energie'],['Plyn – konec fixace','flame','Energie'],['Povinné ručení','car','Pojištění auta'],['Havarijní pojištění','car','Pojištění auta'],['Pojištění domácnosti','home','Pojištění domácnosti'],['Hypotéka – konec fixace','wallet','Hypotéka a úvěr'],['Mobil a internet','phone','Něco jiného'],['Jiná smlouva','doc','Něco jiného']];
@@ -880,6 +885,7 @@ function vMe(){
   return `<div class="view"><div class="mehead"><button data-a="avatar" style="border:0;background:none;padding:0">${avatar(m, 88, true)}</button><h1 style="margin-top:10px">${esc(m.name)}</h1><span class="small muted">${esc(m.email)}</span><span class="tc-lv" style="margin:8px 0 0">${LEVELS[lvlOf(m.points || 0)][0]}</span></div>
    ${pd.pct < 100 ? `<button class="pcard" data-a="profile"><span class="pring" style="--p:${pd.pct}"><b>${pd.pct} %</b></span><span style="flex:1;text-align:left"><b style="display:block;font-size:15px">Profil hotový z ${pd.pct} %</b><span class="small muted">${m.profileBonus ? 'Čím víc o vás víme, tím líp vám pohlídáme' : 'Dokončete ho a získejte +100 bodů'}</span></span>${ic('chev', 16)}</button>` : ''}
    ${meProfileCards(m)}
+   ${watchSection()}
    ${actCard()}
    <div class="card"><h3>Oblíbené podniky</h3>${[...myFavs()].filter(P).map(id => `<button class="between" data-a="place" data-id="${id}" style="border:0;background:none;padding:6px 0;border-top:1px solid var(--line);text-align:left;width:100%"><b style="font-size:14px">${esc(P(id).name)}</b>${ic('chev', 16)}</button>`).join('') || '<span class="hint">Přidejte srdíčkem u podniku.</span>'}</div>
    <div class="card dark" style="gap:8px"><b style="font-size:17px">Aplikace pro podniky</b><span class="small" style="opacity:.8">Pro test si můžete zahrát obsluhu kteréhokoli testovacího podniku: potvrzovat návštěvy, zadávat nabídky a vyřizovat rezervace.</span><button class="btn" data-a="bizpick" style="background:var(--card);color:var(--text);border:0">${ic('store', 18)}Přepnout do režimu podniku</button></div>
@@ -1389,6 +1395,7 @@ document.addEventListener('click', async e => {
     case 'inquiry': await API.add('bookings', {kind:'inquiry', uid, userName:S.me.name, code:S.me.code, placeId:id, what:'Poptávka oslavy', status:'new', created:now()}); done('Poptávka odeslána', `${esc(P(id).name)} se vám ozve`); break;
     case 'nav': navSheet(id); break;
     case 'm3go': m3Go(id); break;
+    case 'hmfull': hmFull(); break;
     case 'm3nav': { const u = id; if (S.stack[S.stack.length - 1] !== 'oc') S.stack.push('oc'); draw(); setTimeout(() => m3Go(u), 80); break; }
     case 'm3admin': m3EditList(); break;
     case 'm3edit': m3Edit(id); break;
