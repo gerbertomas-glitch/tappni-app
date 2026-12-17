@@ -759,3 +759,6 @@ body.m3open{overflow:hidden}
 .tap-go{font-size:12.5px;font-weight:800;color:var(--accentT);background:var(--card2);padding:7px 10px;border-radius:10px;flex:none}
 .wadd{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:16px;padding:12px;text-align:left;font:inherit}
 .wadd .tx{flex:1;display:flex;flex-direction:column}
+/* nové logo */
+.tlogo{display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative;background:linear-gradient(135deg,#3B5BFF,#6A3CF5 55%,#C042E8);box-shadow:0 6px 16px rgba(106,60,245,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+.tload svg{animation:spin 1.1s linear infinite}

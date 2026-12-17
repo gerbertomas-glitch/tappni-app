@@ -19,7 +19,9 @@ const STAT = {new:['Čeká na potvrzení','wait'], ok:['Potvrzeno','ok'], prep:[
 let authMode = 'welcome', authType = 'user';
 const icoOk = v => { if (!/^\d{8}$/.test(v)) return false; let s = 0; for (let i = 0; i < 7; i++) s += +v[i] * (8 - i); const c = (11 - s % 11) % 10; return c === +v[7]; };
 const KINDS = [['restaurant','Restaurace / kavárna','Gastro','food','bistro'],['service','Služby (kadeřník, servis…)','Služby','cut','barber'],['shop','Obchod','Obchody','store','perfume'],['stay','Ubytování','Ubytování','bed','hotel'],['mall','Obchodní centrum','Nákupní centra','store','mall']];
-const keyLogo = (n = 36) => `<span class="key3d" style="width:${n}px;height:${n}px;border-radius:${Math.round(n * .28)}px;--e:${Math.max(2, Math.round(n * .08))}px"><b style="font:800 ${Math.round(n * .74)}px/1 Inter,Manrope,sans-serif;color:#fff;margin:-${Math.round(n * .06)}px ${Math.round(n * .12)}px 0 0;text-shadow:0 ${Math.max(1, Math.round(n * .03))}px 0 rgba(13,24,90,.55)">t</b><i style="position:absolute;top:${Math.round(n * .19)}px;left:${Math.round(n * .6)}px;width:${Math.round(n * .15)}px;height:${Math.round(n * .15)}px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9DB6FF,#3F6BFF 45%,#2448D8);box-shadow:0 ${Math.max(1, Math.round(n * .02))}px 0 #18308F,0 0 ${Math.round(n * .12)}px rgba(63,107,255,.6)"></i></span>`;
+const LOGO_P = 'M73.91 47.91A24 24 0 1 1 47.91 26.09';
+const markSvg = (n = 28, ring = '#fff', dot = '#4C7DFF') => `<svg class="tmark" viewBox="0 0 100 100" width="${n}" height="${n}" aria-hidden="true" style="flex:none;display:block"><path d="${LOGO_P}" fill="none" stroke="${ring}" stroke-width="11" stroke-linecap="round"/><circle cx="65.43" cy="31.62" r="6.8" fill="${dot}"/></svg>`;
+const keyLogo = (n = 36) => `<span class="tlogo" style="width:${n}px;height:${n}px;border-radius:${Math.round(n * .27)}px">${markSvg(Math.round(n * .92), '#fff', '#fff')}</span>`;
 const key3d = (i, col, n = 52) => `<span class="ikey" style="width:${n}px;height:${n}px;--c:${col}">${ic(i, Math.round(n * .46))}</span>`;
 const afield = (id, label, ph, icon, o = {}) => `<label for="${id}" style="display:flex;flex-direction:column;gap:6px;${o.row ? 'flex:1 1 0' : 'width:100%'};min-width:0"><span style="font:700 12.5px/1 Manrope,sans-serif;color:var(--muted)">${label}</span><span style="display:flex;align-items:center;gap:10px;height:50px;padding:0 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--muted)">${icon ? ic(icon, 18) : ''}<input id="${id}" type="${o.type || 'text'}" ${o.mode ? `inputmode="${o.mode}"` : ''} ${o.max ? `maxlength="${o.max}"` : ''} autocomplete="${o.ac || 'off'}" placeholder="${ph}" value="${o.v || ''}" style="border:0;outline:0;background:transparent;font:700 15.5px Manrope,sans-serif;color:var(--text);width:100%;min-width:0;padding:0"></span></label>`;
 const backBtn = to => `<button type="button" class="round" data-a="am" data-id="${to}" aria-label="Zpět">${ic('back')}</button>`;
@@ -89,7 +91,7 @@ function tcard(o = {}){
   const lv = o.level || 'VIP ČLEN', d = new Date(), since = o.since || `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;
   return `<div class="tcard-wrap ${o.cls || ''}"><div class="tcard">
    <i class="tc-holo"></i><i class="tc-lines"></i>
-   <div class="tc-top">${keyLogo(30)}<b class="tc-brand">tappni</b><span class="tc-lv">${lv}</span></div>
+   <div class="tc-top">${markSvg(30)}<b class="tc-brand">tappni</b><span class="tc-lv">${lv}</span></div>
    <div class="tc-mid"><span class="tc-chip"><i></i><i></i><i></i></span><span class="tc-nfc">${ic('nfc', 22)}</span>${o.qr ? `<span class="tc-qr">${o.qr}</span>` : `<span class="tc-pts"><b>${o.pts ?? '1 240'}</b><small>bodů</small></span>`}</div>
    <div class="tc-num" id="${o.live ? 'tcNum' : ''}">${o.num || 'TP 4821 · 0937'}</div>
    <div class="tc-bot"><span><small>Držitel karty</small><b id="${o.live ? 'tcName' : ''}">${esc(o.name || 'PETR NOVÁK')}</b></span><span style="text-align:right"><small>Členem od</small><b>${since}</b></span></div>
@@ -99,7 +101,7 @@ function bcard(o = {}){
   const d = new Date(), since = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, L = o.live;
   return `<div class="tcard-wrap ${o.cls || ''}"><div class="tcard bcard">
    <i class="tc-holo"></i><i class="tc-lines"></i>
-   <div class="tc-top">${keyLogo(28)}<b class="tc-brand">tappni</b><span class="tc-lv bc-lv">${ic('check', 11)} PARTNER</span></div>
+   <div class="tc-top">${markSvg(28)}<b class="tc-brand">tappni</b><span class="tc-lv bc-lv">${ic('check', 11)} PARTNER</span></div>
    <div class="bc-mid"><span style="min-width:0;flex:1"><b class="bc-name" ${L ? 'id="bcName"' : ''}>${esc(o.name || 'Bistro U Lípy')}</b><small ${L ? 'id="bcAddr"' : ''}>${esc(o.addr || 'Hlavní 12, Brandýs nad Labem')}</small></span></div>
    <div class="bc-tags"><span ${L ? 'id="bcKind"' : ''}>${esc(o.cat ?? 'Bistro')}</span><span ${L ? 'id="bcIco"' : ''}>IČO ${esc(o.ico ?? '12345678')}</span></div>
    <div class="tc-bot"><span><small>Kontaktní osoba</small><b ${L ? 'id="bcContact"' : ''}>${esc(o.contact || 'JANA MALÁ')}</b></span><span style="text-align:right"><small>Partnerem od</small><b>${since}</b></span></div>
@@ -297,7 +299,7 @@ function startBiz(id){
 /* ---------- vykreslení ---------- */
 function draw(keep){
   if (!S.auth) return;
-  if (!S.me || !Object.keys(S.places).length){ $('#view').innerHTML = `<div class="auth" style="align-items:center;text-align:center"><div style="width:54px;height:54px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite"></div><span class="muted">Načítám…</span>${S.lastErr ? `<div class="err">Spojení s databází selhalo:<br>${esc(S.lastErr)}</div><span class="hint">Pošlete prosím snímek této obrazovky.</span>` : ''}<button class="btn" data-a="logout">Odhlásit se</button></div>`; clearTimeout(S.lt); if (!S.lastErr) S.lt = setTimeout(() => { if (!S.me || !Object.keys(S.places).length){ S.lastErr = S.lastErr || 'Data nepřišla do 15 s (' + (S.me ? 'podniky' : 'profil') + ').'; draw(); } }, 15000); return; }
+  if (!S.me || !Object.keys(S.places).length){ $('#view').innerHTML = `<div class="auth" style="align-items:center;text-align:center"><div class="tload">${markSvg(64)}</div><span class="muted">Načítám…</span>${S.lastErr ? `<div class="err">Spojení s databází selhalo:<br>${esc(S.lastErr)}</div><span class="hint">Pošlete prosím snímek této obrazovky.</span>` : ''}<button class="btn" data-a="logout">Odhlásit se</button></div>`; clearTimeout(S.lt); if (!S.lastErr) S.lt = setTimeout(() => { if (!S.me || !Object.keys(S.places).length){ S.lastErr = S.lastErr || 'Data nepřišla do 15 s (' + (S.me ? 'podniky' : 'profil') + ').'; draw(); } }, 15000); return; }
   if (S.ob){ if (!keep) obRender(); return; }
   if (S.welcome && S.mode !== 'biz'){ vWelcome(); return; }
   const a = document.activeElement; if (keep && a && a.closest && a.closest('#view') && /INPUT|TEXTAREA/.test(a.tagName)) return;
@@ -416,7 +418,7 @@ function xcardHtml(c, cls = ''){
   const tail = (c.num || '').replace(/\s/g, '').slice(-4);
   return `<div class="tcard-wrap ${cls}"><div class="tcard xcard" style="--xt:${t};color:${fg}">
    <i class="tc-holo"></i><i class="tc-lines"></i>
-   <div class="tc-top"><b class="xc-name">${esc(c.store)}</b><span class="xc-mark">${keyLogo(20)}<small>tappni</small></span></div>
+   <div class="tc-top"><b class="xc-name">${esc(c.store)}</b><span class="xc-mark">${markSvg(18, 'currentColor', 'currentColor')}<small>tappni</small></span></div>
    <div class="tc-mid"><span class="xc-code">${c.fmt === 'qr' ? ic('qr', 22) : '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>'}</span></div>
    <div class="tc-bot"><span><small>Věrnostní karta</small><b>•••• ${esc(tail || '····')}</b></span><span style="text-align:right"><small>Uloženo v</small><b>Tappni</b></span></div></div></div>`;
 }
