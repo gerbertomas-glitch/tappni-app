@@ -443,3 +443,18 @@ html,body{overscroll-behavior:none}
 .sl-mini{display:flex;gap:10px;justify-content:center;margin-top:2px}
 .sl-mini .ikey{border-radius:10px;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 45%,#000),inset 0 2px 0 rgba(255,255,255,.4)}
 @media (max-height:720px){.tcard-wrap.big{max-width:270px}.tcard-wrap.reg{max-width:250px}.tcard{padding:12px 14px}.tc-chip{width:36px;height:27px}}
+/* karta podniku */
+.bcard{background:radial-gradient(110% 90% at 100% 0%,rgba(61,220,151,.35),transparent 55%),radial-gradient(90% 90% at 0% 100%,rgba(76,125,255,.35),transparent 60%),linear-gradient(140deg,#1B4A47 0%,#13293A 45%,#0D1830 75%,#163B33 100%)}
+.bc-lv{background:linear-gradient(180deg,#8FF0C6,#3DDC97 55%,#23B377);box-shadow:0 2px 0 #12704A,inset 0 1px 0 rgba(255,255,255,.6);color:#062517;display:inline-flex;align-items:center;gap:3px}
+.bc-mid{position:relative;z-index:1;display:flex;align-items:center;gap:11px;text-align:left}
+.bc-shop{width:42px;height:42px;flex:none;border-radius:13px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(160deg,#7BEBBE,#3DDC97 50%,#1E9C68);box-shadow:0 3px 0 #12704A,inset 0 2px 0 rgba(255,255,255,.45)}
+.bc-name{display:block;font:800 17px/1.15 var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc-mid small{display:block;font:600 11.5px/1.3 var(--f);opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc-tags{position:relative;z-index:1;display:flex;gap:5px;flex-wrap:nowrap;overflow:hidden}
+.bc-tags span{flex:none;display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);font:700 10.5px var(--f);white-space:nowrap}
+.bc-name.tick,.bc-mid small.tick,.bc-tags span.tick{animation:tick .6s ease-out}
+@media (max-height:720px){.bc-name{font-size:15px}.bc-shop{width:36px;height:36px}}
+/* bez žlutého podbarvení po našeptávači */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,select:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #151D33 inset!important;box-shadow:0 0 0 1000px #151D33 inset!important;-webkit-text-fill-color:#F4F6FB!important;caret-color:#F4F6FB;transition:background-color 99999s ease-out 0s}
+input:autofill{background:transparent!important}
+.tc-bot small{white-space:nowrap}

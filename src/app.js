@@ -95,6 +95,20 @@ function tcard(o = {}){
    <div class="tc-bot"><span><small>Držitel karty</small><b id="${o.live ? 'tcName' : ''}">${esc(o.name || 'PETR NOVÁK')}</b></span><span style="text-align:right"><small>Členem od</small><b>${since}</b></span></div>
   </div></div>`;
 }
+function bcard(o = {}){
+  const d = new Date(), since = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, L = o.live;
+  const kind = (KINDS.find(k => k[0] === o.kind) || KINDS[0])[1];
+  return `<div class="tcard-wrap ${o.cls || ''}"><div class="tcard bcard">
+   <i class="tc-holo"></i><i class="tc-lines"></i>
+   <div class="tc-top">${keyLogo(28)}<b class="tc-brand">tappni</b><span class="tc-lv bc-lv">${ic('check', 11)} PARTNER</span></div>
+   <div class="bc-mid"><span class="bc-shop">${ic('store', 22)}</span><span style="min-width:0;flex:1"><b class="bc-name" ${L ? 'id="bcName"' : ''}>${esc(o.name || 'Bistro U Lípy')}</b><small ${L ? 'id="bcAddr"' : ''}>${esc(o.addr || 'Hlavní 12, Brandýs nad Labem')}</small></span></div>
+   <div class="bc-tags"><span ${L ? 'id="bcKind"' : ''}>${esc(kind)}</span><span ${L ? 'id="bcIco"' : ''}>IČO ${esc(o.ico ?? '12345678')}</span><span>${ic('star', 11)} Klub</span></div>
+   <div class="tc-bot"><span><small>Kontaktní osoba</small><b ${L ? 'id="bcContact"' : ''}>${esc(o.contact || 'JANA MALÁ')}</b></span><span style="text-align:right"><small>Partnerem od</small><b>${since}</b></span></div>
+  </div></div>`;
+}
+const bcUpd = () => { const v = id => ($('#' + id)?.value || '').trim(), set = (id, t, ph) => { const el = $('#' + id); if (!el) return; const nv = t || ph; if (el.textContent !== nv){ el.textContent = nv; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } };
+  set('bcName', v('fcomp'), 'Název podniku'); set('bcAddr', v('faddr'), 'Adresa provozovny'); set('bcIco', v('fico') ? 'IČO ' + v('fico') : '', 'IČO'); set('bcContact', (v('ffn') + ' ' + v('fln')).trim().toUpperCase(), 'KONTAKTNÍ OSOBA');
+  const k = KINDS.find(x => x[0] === $('#fkind')?.value); if (k) set('bcKind', k[1], ''); };
 function slInit(cta, who){
   const box = $('#slides'); if (!box) return; let cur = -1;
   const upd = () => { const n = Math.round(box.scrollLeft / box.clientWidth), tot = box.children.length; if (n === cur) return; cur = n;
@@ -148,10 +162,10 @@ function vAuth(msg = ''){
       <div class="sl-pv" data-pv="${pv}" data-col="${col}"></div>
       <ul class="sl-ul">${pts.map(p => `<li><span style="color:${col}">${ic('check', 15)}</span>${p}</li>`).join('')}</ul></div></section>`;
     const last = `<section class="sl sl-end" data-n="${L.length + 1}"><div class="sl-in">
-      ${u ? tcard({cls:'big'}) : `<span class="sl-key">${keyLogo(78)}</span>`}
+      ${u ? tcard({cls:'big'}) : bcard({cls:'big'})}
       <h1 class="sl-t">${u ? 'Vaše karta Tappni<br><span style="color:var(--gold)">je připravená</span>' : 'Váš věrnostní klub<br><span style="color:var(--ok)">je připravený</span>'}</h1>
-      <p class="sl-d">${u ? 'Takhle bude vypadat vaše karta. Platí ve všech podnicích Tappni – razítka, body i VIP nabídky v ní. Zdarma.' : 'Věrní zákazníci, cílené nabídky a statistiky na jednom místě.'}</p>
-      ${u ? `<div class="sl-mini">${L.map(([i, col], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 30)}</span>`).join('')}</div>` : ''}<div class="sl-sum" style="${u ? 'display:none' : ''}">${L.map(([i, col, t], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 40)}<b>${t}</b></span>`).join('')}</div>
+      <p class="sl-d">${u ? 'Takhle bude vypadat vaše karta. Platí ve všech podnicích Tappni – razítka, body i VIP nabídky v ní. Zdarma.' : 'Takhle uvidí váš podnik zákazníci v Tappni – ověřený partner s vlastním věrnostním klubem.'}</p>
+      <div class="sl-mini">${L.map(([i, col], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 30)}</span>`).join('')}</div><div class="sl-sum" style="display:none">${L.map(([i, col, t], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 40)}<b>${t}</b></span>`).join('')}</div>
       <span class="small muted" style="margin-top:4px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div></section>`;
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn('welcome')}<b class="fup" style="font-size:16px;color:var(--muted)">${u ? 'Pro zákazníky' : 'Pro podniky'}</b><button class="skip fup" data-a="slgo" data-id="${L.length + 1}">Přeskočit</button></div>
      <div class="slides" id="slides">
@@ -178,8 +192,8 @@ function vAuth(msg = ''){
      <p class="muted" style="margin-top:auto;width:100%;text-align:center;font-size:14px">Nemáte účet? <button type="button" class="link" data-a="am" data-id="welcome">Zaregistrujte se</button></p>`, 14, true);
   } else {
     $('#view').innerHTML = wrap(`<div class="ahead">${backBtn(biz ? 'introB' : 'introU')}<b style="font-size:16px;color:var(--muted)">${biz ? 'Účet podniku' : 'Účet zákazníka'}</b></div><div style="width:100%">${steps(0)}</div>
-     ${biz ? `<div class="bnc" style="margin-top:4px">${icoBox('store', '#3DDC97', 60, 20, 28)}</div>` : tcard({live:true, cls:'reg', level:'ČLEN', pts:'0', num:'Číslo přidělíme po registraci', name:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'VAŠE JMÉNO'})}
-     <div class="fup" style="animation-delay:.15s"><h1 style="font-size:${biz ? 26 : 22}px">${biz ? 'Začneme IČO' : 'Vyplňte údaje na kartu'}</h1><p class="muted" style="margin-top:6px;font-weight:600;font-size:14px">${biz ? 'Název a adresu doplníme z rejstříku.' : 'Jméno se rovnou propíše na vaši kartu.'}</p></div>
+     ${biz ? bcard({live:true, cls:'reg', name:S.af?.fcomp || 'Název podniku', addr:S.af?.faddr || 'Adresa provozovny', ico:S.af?.fico || '', kind:S.af?.fkind, contact:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'KONTAKTNÍ OSOBA'}).replace('IČO </span>', 'IČO</span>') : tcard({live:true, cls:'reg', level:'ČLEN', pts:'0', num:'Číslo přidělíme po registraci', name:((S.af?.ffn || '') + ' ' + (S.af?.fln || '')).trim().toUpperCase() || 'VAŠE JMÉNO'})}
+     <div class="fup" style="animation-delay:.15s"><h1 style="font-size:${biz ? 26 : 22}px">${biz ? 'Začneme IČO' : 'Vyplňte údaje na kartu'}</h1><p class="muted" style="margin-top:6px;font-weight:600;font-size:14px">${biz ? 'Údaje se rovnou propíšou na kartu vašeho podniku.' : 'Jméno se rovnou propíše na vaši kartu.'}</p></div>
      <form id="af" class="fup" style="width:100%;display:flex;flex-direction:column;gap:12px;text-align:left;animation-delay:.25s" novalidate>
       ${biz ? `<div style="display:flex;gap:8px;align-items:flex-end">${afield('fico', 'IČO', '12345678', 'store', {row:true, mode:'numeric', max:8, v:keep('fico')})}<button type="button" data-a="ares" style="height:50px;padding:0 14px;border-radius:14px;border:0;background:var(--soft);color:var(--accentT);font:800 14px Manrope,sans-serif;flex:none">Načíst z ARES</button></div>
        ${afield('fcomp', 'Název podniku', 'Doplní se z ARES', null, {v:keep('fcomp')})}${afield('faddr', 'Adresa provozovny', 'Ulice, město', 'pin', {v:keep('faddr')})}
@@ -793,7 +807,8 @@ document.addEventListener('click', async e => {
     case 'print': window.print(); break;
   } } catch (x) { err(x); }
 });
-document.addEventListener('input', e => { if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('change', e => { if (e.target.id === 'fkind') bcUpd(); });
+document.addEventListener('input', e => { if (['fcomp','faddr','fico','ffn','fln'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
   await API.upd('users', u, {points:API.inc(20)});
