@@ -85,6 +85,19 @@ function benToggle(n){
   au.classList.add('has-open');
   det.querySelectorAll('.cnt').forEach(el => { const to = +el.dataset.to, t0 = performance.now(); const st = tt => { const k = Math.min(1, (tt - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); });
 }
+function slInit(cta, who){
+  const box = $('#slides'); if (!box) return; let cur = -1;
+  const upd = () => { const n = Math.round(box.scrollLeft / box.clientWidth), tot = box.children.length; if (n === cur) return; cur = n;
+    document.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === n));
+    const b = $('#slnext'), end = n >= tot - 1; b.innerHTML = end ? `${cta} ${ic('chev', 17)}` : `Další ${ic('chev', 17)}`; b.dataset.a = end ? 'regas' : 'slnext'; b.dataset.id = end ? who : ''; b.classList.toggle('gold', end && false);
+    const sk = $('.skip'); if (sk) sk.style.visibility = end ? 'hidden' : 'visible';
+    [...box.children].forEach((sl, k) => sl.classList.toggle('act', k === n));
+    const sl = box.children[n], pv = sl && sl.querySelector('.sl-pv'); if (pv){ pv.innerHTML = benPrev(pv.dataset.pv, pv.dataset.col); pv.querySelectorAll('.cnt').forEach(el => { const to = +el.dataset.to, t0 = performance.now(); const st = t => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }); }
+  };
+  box.addEventListener('scroll', () => { clearTimeout(box._t); box._t = setTimeout(upd, 60); }, {passive:true});
+  upd();
+}
+const slGo = n => { const box = $('#slides'); if (box) box.scrollTo({left: n * box.clientWidth, behavior:'smooth'}); };
 function vAuth(msg = ''){
   $('#nav').innerHTML = '';
   const reg = authMode === 'reg', biz = authType === 'biz', keep = id => esc(S.af?.[id] || '');
@@ -118,15 +131,27 @@ function vAuth(msg = ''){
          ${bub(`${ic('star', 14)}<b data-count="148" style="color:var(--gold)">0</b> členů klubu`, 'right:0;top:26%', 1.0, .8)}
          ${bub(`${ic('chart', 14)}<b data-count="38" style="color:var(--ok)">+0</b> nových za měsíc`, 'left:0;bottom:22%', 1.3, 1.6)}
          ${bub(`${ic('send', 14)}Akce poslána 1 240 lidem v okolí`, 'right:0;bottom:-2%', 1.6, .4)}</div>`;
-    const d0 = u ? 2.3 : 1.8;
-    $('#view').innerHTML = wrap(`<div class="ahead">${backBtn('welcome')}<b class="fup" style="font-size:16px;color:var(--muted)">${u ? 'Pro zákazníky' : 'Pro podniky'}</b></div>
-     <div class="itop">${stage}
-     <div class="ihead fup" style="animation-delay:${d0}s"><h1 class="ih">${u ? 'Vaše věrnostní kluby<br><span style="color:var(--gold)">a VIP nabídky v jedné aplikaci</span>' : 'Vaši věrní zákazníci<br><span style="color:var(--ok)">i celé okolí na jednom místě</span>'}</h1>
-      <p class="isub">${u ? 'Podniky, které máte rádi, vám posílají nabídky jen pro členy. A objevíte i nové akce kolem sebe.' : 'Posílejte nabídky svým fanouškům a členům klubu – nebo oslovte nové lidi ve vašem okolí.'}</p></div>
-     <div class="bdet"></div></div>
-     <span class="taphint fup" style="animation-delay:${d0 + 1.1}s">${ic('spark', 13)}Klepněte na výhodu a uvidíte detail</span>
-     ${benGrid(u, d0)}
-     <div class="fup icta" style="animation-delay:${d0 + .9}s"><button class="btn primary full" style="min-height:54px;font-size:16.5px" data-a="regas" data-id="${u ? 'user' : 'biz'}">${u ? 'Chci kartu zdarma' : 'Chci svůj věrnostní klub'} ${ic('chev', 17)}</button><span class="small muted" style="display:block;margin-top:12px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div>`, 10, true);
+    const d0 = u ? 2.3 : 1.8, L = BEN[u ? 'user' : 'biz'], who = u ? 'user' : 'biz';
+    const slideB = ([i, col, t, d, pv, pts], n) => `<section class="sl sl-b" data-n="${n + 1}" style="--c:${col}"><div class="sl-in">
+      <span class="sl-num">${n + 1} / ${L.length}</span><span class="sl-key">${key3d(i, col, 76)}</span>
+      <h1 class="sl-t">${t}</h1><p class="sl-d">${d}</p>
+      <div class="sl-pv" data-pv="${pv}" data-col="${col}"></div>
+      <ul class="sl-ul">${pts.map(p => `<li><span style="color:${col}">${ic('check', 15)}</span>${p}</li>`).join('')}</ul></div></section>`;
+    const last = `<section class="sl sl-end" data-n="${L.length + 1}"><div class="sl-in">
+      <span class="sl-key">${keyLogo(78)}</span>
+      <h1 class="sl-t">${u ? 'Vaše karta Tappni<br><span style="color:var(--gold)">je připravená</span>' : 'Váš věrnostní klub<br><span style="color:var(--ok)">je připravený</span>'}</h1>
+      <p class="sl-d">${u ? 'Jedna karta do všech klubů, VIP nabídky a pohlídané termíny. Zdarma.' : 'Věrní zákazníci, cílené nabídky a statistiky na jednom místě.'}</p>
+      <div class="sl-sum">${L.map(([i, col, t], n) => `<span class="ss" style="--k:${n}">${key3d(i, col, 40)}<b>${t}</b></span>`).join('')}</div>
+      <span class="small muted" style="margin-top:4px">${u ? 'Registrace trvá 30 vteřin' : 'Začneme IČO, zbytek doplníme za vás'}</span></div></section>`;
+    $('#view').innerHTML = wrap(`<div class="ahead">${backBtn('welcome')}<b class="fup" style="font-size:16px;color:var(--muted)">${u ? 'Pro zákazníky' : 'Pro podniky'}</b><button class="skip fup" data-a="slgo" data-id="${L.length + 1}">Přeskočit</button></div>
+     <div class="slides" id="slides">
+      <section class="sl sl-0" data-n="0"><div class="sl-in">${stage}<div class="ihead fup" style="animation-delay:${d0}s">__HEAD__</div>
+       <span class="swhint fup" style="animation-delay:${d0 + .5}s">Přejeďte prstem ${ic('chev', 15)}${ic('chev', 15)}</span></div></section>
+      ${L.map(slideB).join('')}${last}</div>
+     <div class="slfoot fup" style="animation-delay:${d0 + .3}s"><div class="dots">${Array.from({length:L.length + 2}, (_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>
+      <button class="btn primary full" id="slnext" style="min-height:54px;font-size:16.5px" data-a="slnext" data-who="${who}">Další ${ic('chev', 17)}</button></div>`, 10, true).replace('__HEAD__', `<h1 class="ih">${u ? 'Vaše věrnostní kluby<br><span style="color:var(--gold)">a VIP nabídky v jedné aplikaci</span>' : 'Vaši věrní zákazníci<br><span style="color:var(--ok)">i celé okolí na jednom místě</span>'}</h1>
+      <p class="isub">${u ? 'Podniky, které máte rádi, vám posílají nabídky jen pro členy. A objevíte i nové akce kolem sebe.' : 'Posílejte nabídky svým fanouškům a členům klubu – nebo oslovte nové lidi ve vašem okolí.'}</p>`);
+    slInit(u ? 'Chci kartu zdarma' : 'Chci svůj věrnostní klub', who);
     document.querySelectorAll('[data-count]').forEach(el => { const to = +el.dataset.count, plus = el.textContent.startsWith('+'), dl = parseFloat(el.closest('.bub').style.animationDelay) * 1000 || 0; setTimeout(() => { const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 1100), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = (plus ? '+' : '') + v; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, dl); });
     return;
   }
@@ -676,6 +701,8 @@ document.addEventListener('click', async e => {
     case 'am': afRead(); authMode = id; vAuth(); break;
     case 'at': afRead(); authType = id; vAuth(); break;
     case 'ben': benToggle(id); break;
+    case 'slnext': { const box = $('#slides'); slGo(Math.round(box.scrollLeft / box.clientWidth) + 1); break; }
+    case 'slgo': slGo(+id); break;
     case 'intro': afRead(); authType = id; authMode = id === 'biz' ? 'introB' : 'introU'; vAuth(); break;
     case 'regas': afRead(); authType = id; authMode = 'reg'; vAuth(); break;
     case 'ares': await aresLoad(); break;
