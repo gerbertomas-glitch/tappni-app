@@ -525,30 +525,31 @@ function openCropper(file){
 }
 function cropUI(img){
   const ov = document.createElement('div'); ov.className = 'cropov';
-  const V = Math.min(300, window.innerWidth - 60), s0 = V / Math.min(img.width, img.height);
+  const V = Math.min(300, window.innerWidth - 60), s0 = V / Math.min(img.width, img.height), zMin = Math.min(img.width, img.height) / Math.max(img.width, img.height);
   ov.innerHTML = `<div class="crop-top"><button class="round" data-c="x" aria-label="Zrušit">${ic('close', 18)}</button><b>Upravte fotku</b><span style="width:40px"></span></div>
    <div class="crop-vp" style="width:${V}px;height:${V}px"><img alt="" src="${img.src}"><i class="crop-ring"></i></div>
    <p class="small muted" style="text-align:center">Posuňte fotku prstem, přibližte dvěma prsty nebo posuvníkem</p>
-   <div class="crop-zoom">${ic('search', 16)}<input type="range" min="1" max="4" step="0.01" value="1" aria-label="Přiblížení">${ic('plus', 16)}</div>
+   <div class="crop-zoom">${ic('search', 16)}<input type="range" min="${zMin.toFixed(3)}" max="4" step="0.01" value="1" aria-label="Přiblížení">${ic('plus', 16)}</div>
    <button class="btn primary full" data-c="ok" style="min-height:54px">${ic('check', 18)}Použít fotku</button>`;
   document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
   const im = ov.querySelector('img'), vp = ov.querySelector('.crop-vp'), rg = ov.querySelector('input');
   let z = 1, tx = 0, ty = 0; const pts = new Map(); let pinch = null;
-  const clamp = () => { const s = s0 * z, mx = (img.width * s - V) / 2, my = (img.height * s - V) / 2; tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); };
+  const clamp = () => { const s = s0 * z, mx = Math.abs(img.width * s - V) / 2 + V * .3, my = Math.abs(img.height * s - V) / 2 + V * .3; tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); };
   const draw = () => { clamp(); const s = s0 * z; im.style.width = img.width * s + 'px'; im.style.height = img.height * s + 'px'; im.style.transform = `translate(${tx - img.width * s / 2 + V / 2}px,${ty - img.height * s / 2 + V / 2}px)`; rg.value = z; };
   draw();
   vp.addEventListener('pointerdown', e => { vp.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d:Math.hypot(a[0] - b[0], a[1] - b[1]), z}; } });
   vp.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()]; z = Math.max(1, Math.min(4, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); } else { tx += e.clientX - px; ty += e.clientY - py; } draw(); });
+    if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()]; z = Math.max(zMin, Math.min(4, pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d)); } else { tx += e.clientX - px; ty += e.clientY - py; } draw(); });
   const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
   vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
-  vp.addEventListener('wheel', e => { e.preventDefault(); z = Math.max(1, Math.min(4, z - e.deltaY * .002)); draw(); }, {passive:false});
+  vp.addEventListener('wheel', e => { e.preventDefault(); z = Math.max(zMin, Math.min(4, z - e.deltaY * .002)); draw(); }, {passive:false});
   rg.addEventListener('input', () => { z = +rg.value; draw(); });
   const close = () => { ov.classList.remove('on'); setTimeout(() => ov.remove(), 250); };
   ov.addEventListener('click', async e => { const b = e.target.closest('[data-c]'); if (!b) return;
     if (b.dataset.c === 'x') return close();
-    const s = s0 * z, sw = V / s, sx = img.width / 2 - (V / 2 + tx) / s, sy = img.height / 2 - (V / 2 + ty) / s;
-    const c = document.createElement('canvas'); c.width = c.height = 320; c.getContext('2d').drawImage(img, sx, sy, sw, sw, 0, 0, 320, 320);
+    const s = s0 * z, k = 320 / V, c = document.createElement('canvas'); c.width = c.height = 320; const cx = c.getContext('2d');
+    cx.fillStyle = '#241C44'; cx.fillRect(0, 0, 320, 320); const w = img.width * s, h = img.height * s;
+    cx.drawImage(img, (V / 2 + tx - w / 2) * k, (V / 2 + ty - h / 2) * k, w * k, h * k);
     b.disabled = true; try { await API.upd('users', S.auth.uid, {avatar:c.toDataURL('image/jpeg', .85)}); close(); toast('Fotka uložena', 'check'); } catch (x) { b.disabled = false; err(x); } });
 }
 /* ---------- karta přes celou obrazovku (jako peněženka v iPhonu) ---------- */

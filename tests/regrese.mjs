@@ -1,0 +1,64 @@
+// Regresní sada Tappni – projde všechny hlavní funkce a vypíše OK/CHYBA
+
+import fs from 'fs';
+import path from 'path';
+const D = path.dirname(new URL(import.meta.url).pathname); process.chdir(D);
+const PW = process.env.PW || '/opt/npm-tools/node_modules/playwright/index.mjs';
+const { chromium } = await import(PW);
+const b = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const ctx = await b.newContext({viewport:{width:430,height:932},deviceScaleFactor:1,hasTouch:false});
+await ctx.grantPermissions(['geolocation']); await ctx.setGeolocation({latitude:50.4110, longitude:14.9060});
+await ctx.route(/fonts\.g/, r => r.abort());
+const lib = {qrcode:'lib/qr.js', three:'lib/three.js', JsBarcode:'lib/jsb.js', zxing:'lib/zx.js', 'leaflet.*\\.js':'lib/leaflet.js'};
+await ctx.route(/cdnjs|unpkg|jsdelivr/, r => { const u = r.request().url(); if (/leaflet.*\.css/.test(u)) return r.fulfill({contentType:'text/css', body:fs.readFileSync('lib/leaflet.css','utf8')});
+  for (const [k, f] of Object.entries(lib)) if (new RegExp(k, 'i').test(u)) return r.fulfill({contentType:'text/javascript', body:fs.readFileSync(f,'utf8')}); r.abort(); });
+await ctx.route(/arcgisonline|openstreetmap/, r => r.fulfill({contentType:'image/png', body:fs.readFileSync('lib/tile.png')}));
+const M = {'firebase-app.js':'mock/app.js','firebase-auth.js':'mock/auth.js','firebase-firestore.js':'mock/fs.js'};
+await ctx.route(/gstatic\.com\/firebasejs/, r => { const k = Object.keys(M).find(k => r.request().url().endsWith(k)); r.fulfill({contentType:'text/javascript', body:fs.readFileSync(M[k],'utf8')}); });
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+const res = []; const W = ms => p.waitForTimeout(ms);
+const C = async s => { await p.click(s, {timeout:5000}); await W(350); };
+const E = (f, a) => p.evaluate(f, a);
+async function check(name, fn){ try { const r = await fn(); res.push([r === true ? 'OK' : 'CHYBA', name, typeof r === 'string' ? r : '']); } catch (e) { res.push(['CHYBA', name, e.message.split('\n')[0].slice(0, 120)]); } }
+const goto = async (stack, tab = 'home') => { await E(([s, t]) => { closeSheet && closeSheet(); S.ob = null; S.tab = t; S.stack = s; draw(); window.scrollTo(0, 0); }, [stack, tab]); await W(400); };
+
+await p.goto('file://' + path.resolve(D, '../index.html'));
+await check('Úvodní animace běží a zmizí', async () => { await W(1500); const on = await E(() => !!document.getElementById('splc')); await W(3600); const gone = await E(() => !document.getElementById('splash')); return on && gone; });
+await check('Uvítání: logo + volba Zákazník/Podnik', async () => (await p.$$('[data-a=intro]')).length === 2 && !!(await p.$('.tlogo')));
+await check('Tlačítko Přihlásit se je fialové (primary)', async () => !!(await p.$('.btn.primary[data-a=am][data-id=login]')));
+await check('Průvodce výhodami (slidy) a registrace zákazníka', async () => { await C('[data-a=intro][data-id=user]'); await C('.skip'); await W(800); await C('#slnext');
+  await p.fill('#ffn','Tomáš'); await p.fill('#fln','Gerber'); const live = await p.$eval('#tcName', e => e.textContent); await p.fill('#ae','tom@view.cz'); await p.fill('#ap','heslo123'); await p.fill('#ap2','heslo123'); await C('#af button.primary'); await W(2200); return /TOMÁŠ GERBER/.test(live); });
+await check('Uvítání po registraci (Později)', async () => { await C('[data-a=wllater]'); await W(800); return !!(await p.$('.hcard')); });
+await check('Dashboard: karta, 3 dlaždice, aktivity, kluby, nabídky, akce okolí, mapa', async () => { const r = await E(() => ({card:!!document.querySelector('.hcard'), qa:document.querySelectorAll('.qa2').length, act:!!document.querySelector('[data-a=acttab]'), map:!!document.getElementById('hmslot'), ev:document.querySelectorAll('[data-a=evf]').length, watch:document.querySelectorAll('[data-a=watchadd]').length})); return r.card && r.qa === 3 && r.act && r.map && r.ev > 2 && r.watch === 0 || JSON.stringify(r); });
+await check('Mapa: slzičky podniků + poloha', async () => { await E(() => document.getElementById('hmslot').scrollIntoView()); await W(1500); const n = await p.$$eval('.hpin', x => x.length); const me = await p.$$eval('.hme', x => x.length); return n >= 8 && me === 1 || `pins ${n} me ${me}`; });
+await check('Mapa: přepnutí na Akce', async () => { await C('[data-hm=offers]'); await W(400); const n = await p.$$eval('.hpin b', x => x.length); await C('[data-hm=places]'); return n >= 1; });
+await check('Karta jako Wallet (QR, NFC)', async () => { await goto([]); await C('[data-a=wallet]'); await W(900); const ok = !!(await p.$('#wcards')); await E(() => { const w = document.querySelector('.wallet,.wov,#wallet'); w && w.remove(); }); await goto([]); return ok; });
+await check('Zvoneček: upozornění se otevřou a označí přečtené', async () => { await C('[data-a=notifs]'); const n = await p.$$eval('.nrow', x => x.length); await W(700); await E(() => closeSheet()); await W(300); const badge = await p.$eval('.bell', e => e.innerText.trim()); return n > 0 && !badge || `rows ${n} badge ${badge}`; });
+await check('Jsem v podniku: NFC/QR/hledání + spárování', async () => { await C('[data-a=tapsheet]'); const opts = await p.$$eval('.tapopt', x => x.length); await p.type('#tapq', 'bistro'); await W(300); await C('[data-a=tappick]'); await W(400); const st = await E(() => S.stack[0]); await E(() => closeSheet()); return opts === 2 && st === 'bistro' || `${opts} ${st}`; });
+await check('Profilová fotka: nahrání, posun i zmenšení, uložení', async () => { await goto([]); await C('[data-a=avatar]'); await (await p.$('#avfile')).setInputFiles('lib/portrait.jpg'); await W(900);
+  const vp = await p.$('.crop-vp'); const bb = await vp.boundingBox(); const t0 = await p.$eval('.crop-vp img', e => e.style.transform);
+  await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.mouse.move(bb.x + bb.width / 2 + 60, bb.y + bb.height / 2 + 40, {steps:6}); await p.mouse.up(); await W(200);
+  const t1 = await p.$eval('.crop-vp img', e => e.style.transform); await p.$eval('.crop-zoom input', e => { e.value = e.min; e.dispatchEvent(new Event('input')); }); const zmin = await p.$eval('.crop-zoom input', e => +e.min);
+  await C('[data-c=ok]'); await W(800); const av = await E(() => (S.me.avatar || '').slice(0, 15)); return t0 !== t1 && zmin < 1 && /^data:image/.test(av) || `${t0}|${t1}|${zmin}|${av}`; });
+await check('Doplnění profilu (průvodce)', async () => { await goto([]); await C('[data-a=profile]'); await W(500); const ok = await E(() => !!S.ob && !!document.querySelector('[data-a=obLater], [data-a=obBack]')); await E(() => { S.ob = null; draw(); }); await W(300); return ok; });
+await check('Další věrnostní karty: ruční přidání', async () => { await goto([], 'card'); await C('[data-a=xadd]'); await W(300); const before = await E(() => (S.me.xcards || []).length);
+  await E(() => { S.xf = {store:'Billa', num:'1234567890128', fmt:'ean13', tone:XTONES[0]}; }); await E(() => xSave()); await W(700); const after = await E(() => (S.me.xcards || []).length); return after === before + 1; });
+await check('Nabídky: Akce + Podniky, hledání, filtry, řazení', async () => { await goto([], 'discover'); const a = await p.$$eval('.oc2', x => x.length); await C('[data-a=dseg][data-id=places]'); const all = await p.$$eval('.listrow[data-a=place]', x => x.length);
+  await p.type('#qs', 'pizza'); await W(300); const pz = await p.$$eval('.listrow[data-a=place]', x => x.length); await E(() => { document.activeElement.blur(); S.q = ''; S.df = {mall:true}; draw(); }); await W(300); const ml = await p.$$eval('.listrow[data-a=place]', x => x.length); await E(() => { S.df = {}; draw(true); });
+  return a >= 3 && all > 50 && pz >= 1 && ml > 40 || `akce ${a} all ${all} pizza ${pz} mall ${ml}`; });
+await check('Akce bez duplicit (stejný podnik + název)', async () => E(() => { const k = myOffers().map(o => o.place + o.title); return k.length === new Set(k).size; }));
+await check('Detail podniku: oblíbené (srdíčko) + klub', async () => { await goto(['bistro']); const f0 = await E(() => myFavs().has('bistro')); await C('[data-a=fav][data-id=bistro]'); await W(600); const f1 = await E(() => myFavs().has('bistro')); const club = await E(() => myClubs().some(p => p.id === 'bistro')); return f0 !== f1 && (club === f1) || `${f0} ${f1} ${club}`; });
+await check('Detail podniku: tlačítko zpět a profil jako Google', async () => !!(await p.$('.ptop-in')) && !!(await p.$('.gbp')));
+await check('Objednávka / rezervace / poptávka sheety', async () => { const btns = await p.$$eval('[data-a=order],[data-a=table],[data-a=book],[data-a=voucher]', x => x.length); return btns >= 1 || `${btns}`; });
+await check('Moje aktivity (rezervace/nákupy/poptávky) + zrušení', async () => { await goto(['#act']); return await E(() => /Rezervace|Nákupy|Poptávky/.test(document.body.innerText)); });
+await check('Akce z okolí: filtr a detail', async () => { await goto([]); await C('[data-a=evf] >> nth=1'); const n = await p.$$eval('[data-a=evopen]', x => x.length); await C('[data-a=evopen] >> nth=0'); const sh = await E(() => !!document.querySelector('.sheet.on, .sheet[aria-hidden=false]') || document.body.innerText.includes('Chci jít')); await E(() => closeSheet()); return n >= 1 && sh; });
+await check('OC Olympia: 3D plánek + navigace', async () => { await goto(['oc']); await W(3000); await p.fill('#m3q', 'deich'); await C('#m3ac [data-m3=deichmann]'); await W(1500); const st = await p.$eval('#m3route', e => e.innerText); return /Deichmann/.test(st) && /m/.test(st) && (await E(() => M3.ok || M3.svg)); });
+await check('OC Olympia: všichni nájemci + profil nájemce + správa', async () => { const n = await E(() => M3T.filter(t => t[1]).length); await goto(['oc_kfc']); const prof = await E(() => document.body.innerText.includes('V OC Olympia')); return n >= 60 && prof || `${n} ${prof}`; });
+await check('NFC/QR odkaz do OC nastaví polohu', async () => E(() => { m3FromTag('n2'); return M3.start === 'n2'; }));
+await check('Profil (Já): Hlídám za vás + vlastní připomínka + verze', async () => { await goto([], 'me'); const w = await p.$$eval('[data-a=watchadd]', x => x.length); await C('[data-a=watchadd]'); await C('[data-a=wcustom][data-id=new-other]'); await p.fill('#wct', 'Test STK'); await p.fill('#wcd', new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)); await C('[data-a=wcsave]'); await W(500);
+  const has = await E(() => reminders().some(r => r.t.startsWith('Test STK'))); const ver = await E(() => document.body.innerText.includes(APP_VER)); return w === 1 && has && ver || `${w} ${has} ${ver}`; });
+await check('Nové logo všude (žádné staré „t“ klíčky)', async () => { await goto([]); return E(() => !document.querySelector('.key3d b') && !!document.querySelector('.tmark')); });
+await check('Režim podniku: přehled a nová akce', async () => { await goto([], 'me'); await E(() => { S.mode = 'biz'; S.biz = 'bistro'; startBiz('bistro'); draw(); }); await W(600); const ok = await E(() => /Přehled|Akce|Klub/.test(document.body.innerText)); await E(() => { S.mode = 'user'; draw(); }); return ok; });
+await check('Žádné chyby JavaScriptu', async () => errs.length === 0 || errs.slice(0, 3).join(' | '));
+let bad = 0; for (const [s, n, d] of res){ if (s !== 'OK') bad++; console.log(`${s === 'OK' ? '✔' : '✘'} ${n}${d ? '  → ' + d : ''}`); }
+console.log(`\n${res.length - bad}/${res.length} v pořádku`); await b.close(); process.exit(bad ? 1 : 0);
