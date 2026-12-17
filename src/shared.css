@@ -590,3 +590,17 @@ input:autofill{background:transparent!important}
 .btn.sure{color:#FF8A8F}
 .w-cards{flex:none}.w-top,.w-dots,.w-body{flex:none}
 .w-dots{margin:2px 0 6px}
+/* ---- Moje aktivity ---- */
+.actseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#141B30;border:1px solid var(--line)}
+.actseg button{height:36px;border:0;border-radius:10px;background:none;color:var(--muted);font:800 13px var(--f);display:flex;align-items:center;justify-content:center;gap:6px}
+.actseg button[aria-pressed="true"]{background:linear-gradient(180deg,#26314F,#1D2743);color:var(--text);box-shadow:0 2px 0 #0A0F1F,inset 0 1px 0 rgba(255,255,255,.08)}
+.actseg button i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font:800 10.5px/18px var(--f);padding:0 5px}
+.actseg.big button{height:58px;flex-direction:column;gap:2px;font-size:12.5px}.actseg.big small{font:700 11px var(--f);opacity:.7}
+.actit{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.actcard .actit:first-of-type{border-top:0}
+.actlist{display:flex;flex-direction:column;padding:2px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.actlist .actit:first-child{border-top:0}.actlist.past{opacity:.75}
+.inqhero{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:18px;background:linear-gradient(180deg,#212B49,#171F38);border:1px solid #2C385A;box-shadow:0 4px 0 #0A0F1F;color:var(--text)}
+.inqgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.inqgrid .qa2{min-height:112px}
+.badge.wait{background:rgba(242,193,78,.16);color:var(--gold)}
