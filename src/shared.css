@@ -839,3 +839,4 @@ button.obdate{width:100%;text-align:left;font-family:inherit;cursor:pointer}
 .obpick b{font-size:14.5px;white-space:nowrap}.obpick b.muted{color:var(--muted);font-weight:600}
 .obpick .ic:last-child{color:var(--muted);flex:none}
 .obnew{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.unv{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(242,181,58,.14);color:#F2B53A;font-weight:800;font-size:12px}

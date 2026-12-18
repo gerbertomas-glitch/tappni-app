@@ -17,3 +17,4 @@ export const getDocs = async r => snapCol(r);
 export const setDoc = async (r, d, o) => { col(r.n)[r.id] = o && o.merge ? apply(col(r.n)[r.id], d) : apply({}, d); notify(); };
 export const addDoc = async (r, d) => { const id = 'D' + Math.random().toString(36).slice(2, 10); col(r.n)[id] = apply({}, d); notify(); return {id}; };
 export const updateDoc = async (r, d) => { if (!col(r.n)[r.id]) throw {code:'not-found'}; col(r.n)[r.id] = apply(col(r.n)[r.id], d); notify(); };
+export const deleteDoc = async r => { delete col(r.n)[r.id]; notify(); };

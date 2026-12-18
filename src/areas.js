@@ -3,7 +3,7 @@ const CITIES = [['Praha',50.0755,14.4378],['Brno',49.1951,16.6068],['Ostrava',49
 const AR_R = [2, 5, 10, 25, 50];
 const kmBetween = (a, b) => { const R = 6371, r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const cityFind = q => { const n = norm(String(q || '').trim()); if (!n) return null; return CITIES.find(c => norm(c[0]) === n) || CITIES.find(c => norm(c[0]).startsWith(n)) || CITIES.find(c => n.includes(norm(c[0]))) || null; };
-const placeLL = p => (typeof GEO !== 'undefined' && (GEO[p.id] || (p.mall ? GEO.oc : null))) || null;
+const placeLL = p => (typeof GEO !== 'undefined' && (GEO[p.id] || (p.mall ? GEO.oc : null))) || p.ll || null;
 const inArea = p => { if (!S.area) return true; const ll = placeLL(p); return !!ll && kmBetween(S.area.ll, ll) <= S.area.r; };
 const areaDist = p => { if (!S.area) return null; const ll = placeLL(p); if (!ll) return null; const k = kmBetween(S.area.ll, ll); return k < 1 ? Math.round(k * 1000 / 10) * 10 + ' m' : (Math.round(k * 10) / 10).toString().replace('.', ',') + ' km'; };
 function areaSheet(q){

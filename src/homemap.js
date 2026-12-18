@@ -2,8 +2,8 @@
 /* Souřadnice testovacích podniků (Mladá Boleslav) a OC Olympia (Mladá Boleslav) */
 const GEO = {bistro:[50.4146,14.9018], dvorek:[50.4136,14.9031], barber:[50.4104,14.9071], lea:[50.4121,14.9082], pneu:[50.4061,14.9252], servis:[50.419,14.9172], hotel:[50.4157,14.8972], fyzio:[50.4171,14.9056], kvetiny:[50.4114,14.9044], boty:[50.4129,14.9106], oc:[50.4072,14.9330]};
 const HM = {el:null, map:null, mode:'places', layer:null, sig:'', sel:null, fs:false, ok:null, me:null};
-const HMCOL = {Gastro:'#FF7A45', Krása:'#FF5FA2', Auto:'#4FA3FF', Zdraví:'#2FBF83', Ubytování:'#9B6BFF', Obchody:'#F2B53A', 'Nákupní centrum':'#7B5CFF'};
-const hmLL = p => GEO[p.id] || (p.mall ? GEO.oc : null);
+const HMCOL = {Gastro:'#FF7A45', Krása:'#FF5FA2', Auto:'#4FA3FF', Zdraví:'#2FBF83', Ubytování:'#9B6BFF', Obchody:'#F2B53A', Služby:'#22B8C9', 'Nákupní centrum':'#7B5CFF'};
+const hmLL = p => GEO[p.id] || p.ll || (p.mall ? GEO.oc : null);
 const HMC = [50.4125, 14.9080];
 function hmItems(){
   const offs = myOffers();
@@ -89,7 +89,7 @@ function hmCard(){
   c.innerHTML = `<button class="hm-x" data-hmx aria-label="Zavřít">${ic('close', 14)}</button>${photo(x.o ? (x.o.img || p.img) : p.img, p.ic)}<div class="hm-tx">
    ${x.o ? `<span class="small" style="color:var(--gold);font-weight:800">${x.o.type === 'flash' ? '⚡ Blesková akce' : x.o.aud !== 'all' ? 'Jen pro vás' : 'Akce'}</span><b>${esc(x.o.title)}</b><span class="small muted">${esc(p.name)} · ${kc(x.o.price)} Kč${x.o.old ? ` <s>${kc(x.o.old)}</s>` : ''}</span>`
      : x.mallDeals ? `<span class="small" style="color:var(--gold);font-weight:800">${x.mallDeals.length} akcí v prodejnách</span><b>${esc(p.name)}</b><span class="small muted">${x.mallDeals.slice(0, 2).map(t => esc(t.name + ': ' + t.deal)).join(' · ')}</span>`
-     : `<b>${esc(p.name)}</b><span class="small muted">${esc(p.cat)} · ${esc(p.dist || '')} · ${esc(p.open || '')}</span>${p.rating ? `<span class="small"><b>${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)}${x.n ? ` · <span style="color:var(--gold);font-weight:800">${x.n} ${x.n === 1 ? 'akce' : 'akce'}</span>` : ''}</span>` : ''}`}</div>
+     : `<b>${esc(p.name)}</b><span class="small muted">${[p.sub || p.cat, p.dist, p.open, p.unv ? 'neověřeno' : ''].filter(Boolean).map(esc).join(' · ')}</span>${p.rating ? `<span class="small"><b>${String(p.rating).replace('.', ',')}</b> ${stars(p.rating)}${x.n ? ` · <span style="color:var(--gold);font-weight:800">${x.n} ${x.n === 1 ? 'akce' : 'akce'}</span>` : ''}</span>` : ''}`}</div>
    <button class="btn primary sm" data-a="${x.o ? 'offer' : 'place'}" data-id="${x.o ? x.o.id : p.id}">${x.o ? 'Chci' : 'Otevřít'}</button>`;
   c.hidden = false;
 }
