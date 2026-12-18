@@ -101,7 +101,7 @@ function hmLocate(auto){
   if (!navigator.geolocation || !HM.map){ if (!auto) toast('Poloha není v tomto prohlížeči dostupná', 'close'); return; }
   navigator.geolocation.getCurrentPosition(pos => { const ll = [pos.coords.latitude, pos.coords.longitude];
     if (HM.me) HM.me.remove(); HM.me = L.marker(ll, {icon:L.divIcon({className:'', iconSize:[22, 22], iconAnchor:[11, 11], html:'<div class="hme"></div>'}), zIndexOffset:900}).addTo(HM.map);
-    HM.myLL = ll; const near = hmNear(ll, 25), far = !near.length || near[0][0] > 8;
+    HM.myLL = ll; HM.myAt = Date.now(); const near = hmNear(ll, 25), far = !near.length || near[0][0] > 8;
     if (auto && far){ toast('Jste mimo testovací oblasti. Podniky jsou zatím v Mladé Boleslavi a ve Vinoři', 'pin'); return; }
     if (auto){ const pts = near.filter(a => a[0] < 3).map(a => hmLL(a[1].p)).concat([ll]); HM.map.fitBounds(pts, {paddingTopLeft:[40, 72], paddingBottomRight:[40, 36], maxZoom:15}); }
     else HM.map.setView(ll, 15); },

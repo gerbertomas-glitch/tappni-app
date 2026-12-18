@@ -557,20 +557,37 @@ function cropUI(img){
     b.disabled = true; try { await API.upd('users', S.auth.uid, {avatar:c.toDataURL('image/jpeg', .85)}); close(); toast('Fotka uložena', 'check'); } catch (x) { b.disabled = false; err(x); } });
 }
 /* ---------- karta přes celou obrazovku (jako peněženka v iPhonu) ---------- */
+// naposledy použité karty jsou vpředu (pamatuje si telefon)
+const xUseGet = () => { try { return JSON.parse(localStorage.getItem('tp_xuse') || '{}'); } catch (e) { return {}; } };
+function xUse(id){ try { const u = xUseGet(); u[id] = Date.now(); localStorage.setItem('tp_xuse', JSON.stringify(u)); } catch (e) {} }
+function xOrder(L){ const u = xUseGet(); return [...L].sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0)); }
+// najde obchod v okolí (do 150 m), na který máte kartu
+function xNearby(X, cb){
+  const run = ll => { let best = null;
+    for (const p of PL()){ const pl = placeLL(p); if (!pl) continue; const d = kmBetween(ll, pl); if (d > .15) continue;
+      const nm = norm(p.name + ' ' + (p.brand || ''));
+      for (const c of X){ const s = norm(c.store); if (s.length > 1 && new RegExp('(^|[^a-z0-9])' + s.replace(/[^a-z0-9 ]/g, '') + '($|[^a-z0-9])').test(nm) && (!best || d < best[0])) best = [d, c, p]; } }
+    if (best) cb(best[1], best[2]); };
+  if (HM.myLL && HM.myAt && Date.now() - HM.myAt < 120000) return run(HM.myLL);
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => { HM.myLL = [pos.coords.latitude, pos.coords.longitude]; HM.myAt = Date.now(); run(HM.myLL); }, () => {}, {enableHighAccuracy:true, timeout:6000, maximumAge:60000});
+}
 function openWallet(fromEl, startId = ''){
-  const m = S.me, X = m.xcards || [], src = startId ? null : (fromEl?.querySelector('.tcard') || $('.hcard .tcard')), r0 = src ? src.getBoundingClientRect() : null;
+  const m = S.me, X = xOrder(m.xcards || []), src = startId ? null : (fromEl?.querySelector('.tcard') || $('.hcard .tcard')), r0 = src ? src.getBoundingClientRect() : null;
   const pts = m.points || 0, li = lvlOf(pts), nx = LEVELS[li + 1], pct = nx ? Math.round((pts - LEVELS[li][1]) / (nx[1] - LEVELS[li][1]) * 100) : 100;
   const start = startId ? Math.max(0, X.findIndex(c => c.id === startId) + 1) : 0;
   const ov = document.createElement('div'); ov.className = 'wallet';
   ov.innerHTML = `<div class="w-bg"></div><div class="w-in">
-   <div class="w-top"><span class="w-grab"></span><button class="round" data-w="x" aria-label="Zavřít">${ic('close', 18)}</button></div>
+   <div class="w-top"><span class="w-grab"></span>${X.length ? `<button class="round w-findb" data-w="find" aria-label="Najít kartu">${ic('search', 18)}<span>Najít kartu</span></button>` : ''}<button class="round" data-w="x" aria-label="Zavřít">${ic('close', 18)}</button></div>
+   <div class="w-find" hidden><label class="dsearch">${ic('search', 18)}<input id="wfq" placeholder="Název obchodu, např. Lidl" autocomplete="off" aria-label="Najít kartu"></label><div class="w-flist"></div></div>
+   <div class="w-here" hidden></div>
    <div class="w-cards" id="wcards"><div class="w-card">${myCard('wal')}</div>${X.map(c => `<div class="w-card">${xcardHtml(c, 'wal')}</div>`).join('')}</div>
-   ${X.length ? `<div class="dots w-dots">${[0, ...X].map((_, k) => `<i class="${k === start ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+   ${X.length > 8 ? `<div class="w-cnt small muted"><b>${start + 1}</b> / ${X.length + 1}</div>` : X.length ? `<div class="dots w-dots">${[0, ...X].map((_, k) => `<i class="${k === start ? 'on' : ''}"></i>`).join('')}</div>` : ''}
    <div class="w-body" id="wbody"></div></div>`;
   document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden';
   const box = ov.querySelector('#wcards'), body = ov.querySelector('#wbody');
   let cur = -1;
-  const show = n => { if (n === cur) return; cur = n; ov.querySelectorAll('.w-dots i').forEach((d, k) => d.classList.toggle('on', k === n));
+  const show = n => { if (n === cur) return; cur = n; ov.querySelectorAll('.w-dots i').forEach((d, k) => d.classList.toggle('on', k === n)); const cn = ov.querySelector('.w-cnt b'); if (cn) cn.textContent = n + 1; if (n > 0) xUse(X[n - 1].id);
     if (n === 0){
       let qr = ''; try { const q = qrcode(0, 'M'); q.addData('TAPPNI:' + (m.code || '')); q.make(); qr = q.createSvgTag({cellSize:6, margin:1}); } catch (e) { qr = ic('qr', 150); }
       body.innerHTML = `<div class="w-nfc"><span class="w-ph">${ic('nfc', 26)}<i></i><i></i></span><b>Přiložte telefon ke čtečce</b><span class="small muted">nebo ukažte obsluze kód</span></div>
@@ -590,6 +607,15 @@ function openWallet(fromEl, startId = ''){
   };
   box.addEventListener('scroll', () => { clearTimeout(box._t); box._t = setTimeout(() => show(Math.round(box.scrollLeft / box.clientWidth)), 50); }, {passive:true});
   if (start) box.scrollLeft = start * box.clientWidth; show(start);
+  let touched = false; box.addEventListener('touchstart', () => touched = true, {passive:true});
+  const goTo = n => { touched = true; box.style.scrollSnapType = 'none'; box.scrollLeft = n * box.clientWidth; box.style.scrollSnapType = ''; show(n); };
+  const fp = ov.querySelector('.w-find'), fl = ov.querySelector('.w-flist'), near = {};
+  const fList = q => { q = norm(q || ''); fl.innerHTML = X.map((c, i) => [c, i]).filter(([c]) => !q || norm(c.store).includes(q)).sort((a, b) => (!!near[b[0].id] - !!near[a[0].id])).map(([c, i]) => `<button class="w-fi" data-w="go" data-n="${i + 1}"><i style="background:${c.tone}">${esc(c.store.slice(0, 1))}</i><b>${esc(c.store)}</b>${near[c.id] ? '<span>tady jste</span>' : ''}</button>`).join('') || '<div class="small muted" style="padding:10px">Žádná karta neodpovídá</div>'; };
+  ov.addEventListener('input', e => { if (e.target.id === 'wfq') fList(e.target.value); });
+  // poloha: když stojíte u obchodu, jehož kartu máte, otevře se rovnou ona
+  if (X.length) xNearby(X, (c, p) => { near[c.id] = 1; if (!fp.hidden) fList($('#wfq')?.value);
+    if (touched || startId) return; const i = X.indexOf(c) + 1; goTo(i);
+    const h = ov.querySelector('.w-here'); h.innerHTML = `${ic('pin', 15)}<span>Jste u <b>${esc(p.name)}</b> – karta ${esc(c.store)} je připravená</span>`; h.hidden = false; });
   const card = box.children[start].querySelector('.tcard-wrap'), r1 = card.getBoundingClientRect();
   if (r0){ const k = r0.width / r1.width; card.style.transformOrigin = 'top left'; card.style.transform = `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${k})`; src.style.visibility = 'hidden'; }
   requestAnimationFrame(() => requestAnimationFrame(() => { ov.classList.add('on'); card.style.transition = 'transform .55s cubic-bezier(.2,.9,.25,1)'; card.style.transform = 'none'; }));
@@ -598,6 +624,8 @@ function openWallet(fromEl, startId = ''){
     setTimeout(() => { ov.remove(); if (src) src.style.visibility = ''; document.documentElement.style.overflow = ''; }, 480); };
   ov.addEventListener('click', async e => { const b = e.target.closest('[data-w]'); if (!b) return; const w = b.dataset.w;
     if (w === 'x') close();
+    if (w === 'find'){ fp.hidden = !fp.hidden; if (!fp.hidden){ fList(''); setTimeout(() => $('#wfq')?.focus(), 50); } }
+    if (w === 'go'){ goTo(+b.dataset.n); fp.hidden = true; }
     if (w === 'tap'){ close(); setTimeout(tapSheet, 480); }
     if (w === 'add'){ close(); S.xf = null; setTimeout(() => xAddSheet(0), 480); }
     if (w === 'edit'){ const c = X.find(x => x.id === b.dataset.id); close(); S.xf = {...c, edit:true, custom:!XSTORES.some(s => s[0] === c.store), q:''}; setTimeout(() => xAddSheet(1), 480); }
