@@ -852,3 +852,48 @@ button.obdate{width:100%;text-align:left;font-family:inherit;cursor:pointer}
 .w-fi span{font-size:12px;font-weight:800}
 .w-here{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:14px;background:rgba(47,191,131,.14);color:var(--text);font-size:13.5px;margin-bottom:8px;max-width:380px;width:100%}
 .w-cnt{text-align:center;margin-top:-4px}
+/* ---- profil obchodního centra ---- */
+.m-live{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.m-live span{font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+.m-live b{color:var(--text)}
+.m-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:16px;position:sticky;top:8px;z-index:5}
+.m-tabs button{border:0;background:none;color:var(--muted);font:800 11.5px/1.1 inherit;font-family:inherit;min-height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.m-tabs button[aria-selected=true]{background:linear-gradient(110deg,#4F5CFF,#6A3CF5 60%,#A040E8);color:#fff}
+.m-qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.m-qa.m-qa3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.m-qa button{min-height:72px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--text);font:800 12px/1.2 inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;text-align:center}
+.m-qa button svg{color:var(--accentT)}
+.m-car{flex-direction:row!important;align-items:center;gap:12px;color:var(--text);text-align:left;width:100%;font:inherit}
+.m-crowd .m-bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:6px}
+.m-bars i{flex:1;border-radius:4px 4px 2px 2px;background:var(--card2);display:block}
+.m-bars i.on{background:linear-gradient(180deg,#A040E8,#4F5CFF)}
+.m-pts{font-weight:800;color:var(--gold)}
+.m-ch{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:var(--card2)}
+.m-ch .bar2 i,.m-stops .bar2 i{display:block}
+.m-rw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.m-rwb{flex:none;min-width:120px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);padding:10px;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;font-size:12.5px}
+.m-rwb b{color:var(--gold)}
+.m-rwb:disabled{opacity:.5}
+.m-list{display:flex;flex-direction:column;gap:8px}
+.m-row{display:flex;align-items:stretch;gap:6px}
+.m-rmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:left;font:inherit}
+.m-rmain .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.m-rmain .tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-rmain .ph,.m-rmain .photo{width:44px;height:44px;flex:none;border-radius:12px}
+.m-go{flex:none;width:76px;border-radius:16px;border:1px solid var(--line);background:var(--card2);color:var(--accentT);font:800 11px/1.15 inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center}
+.m-go[aria-pressed=true]{color:var(--ok)}
+.m-av{width:40px;height:40px;flex:none;border-radius:12px;color:#fff;font-weight:800;font-size:17px;display:grid;place-items:center}
+.m-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.m-poi{display:flex;flex-wrap:wrap;gap:6px}
+.m-ord{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.m-ord li{display:list-item}
+.m-ord li b{margin-right:8px}
+.m-ord li.done b{text-decoration:line-through;color:var(--muted)}
+.m-coupon{border-style:dashed;border-color:rgba(242,193,78,.5)}
+.m-code{font:800 16px/1 ui-monospace,monospace;letter-spacing:2px;padding:7px 10px;border-radius:10px;background:var(--card2)}
+.m-admin{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.m-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.m-kpi div{padding:10px;border-radius:14px;background:var(--card2);display:flex;flex-direction:column;gap:2px}
+.m-kpi b{font-size:20px}
+.m-kpi span{font-size:11.5px;color:var(--muted)}
+.m-nfcdeals{display:flex;flex-direction:column;gap:6px}

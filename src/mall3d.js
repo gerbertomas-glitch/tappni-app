@@ -9,7 +9,7 @@ const OLY_PROFILE = {
   special:[['24. 12.','8:00–12:00'],['25. 12.','zavřeno'],['26. 12.','zavřeno'],['31. 12.','9:00–15:00'],['1. 1.','zavřeno']],
   attrs:[['acc','Bezbariérový přístup'],['wc','WC a bezbariérové WC'],['baby','Přebalovací pult'],['kids','Dětské koutky'],['atm','Bankomat'],['bike','Stojany na kola'],['park','Parkoviště u vchodů']]
 };
-const M3C = {food:['Potraviny','#2FBF83'], fashion:['Móda','#6F8FF0'], shoes:['Obuv','#9C7BF0'], electro:['Elektro','#E5B53F'], sport:['Sport a outdoor','#F08A4B'], drug:['Drogerie','#EE6A98'], oper:['Operátoři','#3FBFD6'], kids:['Hračky a zvířata','#E9C25A'], gastro:['Restaurace','#EE7458'], other:['Služby a dárky','#8C97B5'], books:['Knihy a papírnictví','#58C1A0'], pharm:['Lékárna a optika','#4FC38A'], jewel:['Šperky a hodinky','#D59BE6'], beauty:['Krása a péče','#F59AC0'], vacant:['Nedoplněno','#56617F']};
+const M3C = {poi:['Služby centra','#8B95A7'], food:['Potraviny','#2FBF83'], fashion:['Móda','#6F8FF0'], shoes:['Obuv','#9C7BF0'], electro:['Elektro','#E5B53F'], sport:['Sport a outdoor','#F08A4B'], drug:['Drogerie','#EE6A98'], oper:['Operátoři','#3FBFD6'], kids:['Hračky a zvířata','#E9C25A'], gastro:['Restaurace','#EE7458'], other:['Služby a dárky','#8C97B5'], books:['Knihy a papírnictví','#58C1A0'], pharm:['Lékárna a optika','#4FC38A'], jewel:['Šperky a hodinky','#D59BE6'], beauty:['Krása a péče','#F59AC0'], vacant:['Nedoplněno','#56617F']};
 /* [id, název, kategorie, obdélníky [x1,y1,x2,y2], výška, akce, foto] */
 const M3T = [
  ['drmax','Dr.Max lékárna','pharm',[[530,1418,557,1480]],2.8,'',''],
@@ -93,7 +93,11 @@ const M3POI = [['wc',497,1400],['wc',957,1468],['atm',955,1600],['kids',943,1584
 const M3M = .35, M3K = .1, M3CX = 700, M3CZ = 1565;
 const m3x = x => (x - M3CX) * M3K, m3z = y => (y - M3CZ) * M3K;
 const M3 = {custom:null, pick:false, start:'H', sel:null, el:null, three:null, ok:null, fs:false, path:null, q:''};
-const m3T = id => M3T.find(t => t[0] === id);
+const M3PC = {};
+// místa jako WC nebo bankomat se navigují stejně jako obchody („poi0“ = první bod v M3POI)
+function m3Poi(id){ if (!/^poi\d+$/.test(id || '')) return null; if (M3PC[id]) return M3PC[id]; const x = M3POI[+id.slice(3)]; if (!x) return null;
+  const t = [id, (typeof MPOI !== 'undefined' && MPOI[x[0]] ? MPOI[x[0]][0] : x[0]), 'poi', [[x[1] - 5, x[2] - 5, x[1] + 5, x[2] + 5]], 1, '', '']; t.c = [m3x(x[1]), m3z(x[2])]; t.h = 1.2; return M3PC[id] = t; }
+const m3T = id => M3T.find(t => t[0] === id) || m3Poi(id);
 
 /* ---- trasa ---- */
 function m3Rect(t){ const r = t[3]; return [Math.min(...r.map(a => a[0])), Math.min(...r.map(a => a[1])), Math.max(...r.map(a => a[2])), Math.max(...r.map(a => a[3]))]; }
@@ -186,10 +190,11 @@ function m3Go(id){ const s = document.getElementById('m3slot'); if (s && !M3.fs)
 function m3Select(id, again){
   M3.sel = id; const box = M3.el && M3.el.querySelector('#m3route'); if (!box) return;
   if (!id){ M3.path = null; box.innerHTML = ''; m3Draw3(); if (M3.three) m3Fly(m3Home()); return; }
+  if (!again && typeof mallLog === 'function') mallLog('oc', 'nav_' + id);
   const R = m3Route(M3.start, id); M3.path = R; const t = R.t, min = Math.max(1, Math.round(R.m / 70));
   box.innerHTML = `<div class="m3-card"><div class="m3-h"><i style="background:${M3C[t[2]][1]}"></i><div><b>${esc(m3Name(t))}</b><span>${t[1] ? M3C[t[2]][0] : 'Nájemce zatím nedoplněn'}${t[5] ? ' · <em>' + esc(t[5]) + '</em>' : ''}</span></div><div class="m3-dist"><b>${R.m} m</b><span>${min} min chůze</span></div></div>
     <ol class="m3-steps">${m3Steps(R).map(s => `<li><span>${s}</span></li>`).join('')}</ol>
-    <div class="row" style="gap:8px"><button class="btn ghost3d sm" data-m3a="again">${ic('repeat', 15)}Přehrát trasu</button>${M3.fs ? '' : `<button class="btn ghost3d sm" data-m3a="full">${ic('expand', 15)}Celá obrazovka</button>`}${t[1] ? `<button class="btn ghost3d sm" data-a="place" data-id="oc_${t[0]}">${ic('store', 15)}Profil</button>` : ''}<button class="btn ghost3d sm" data-m3a="end">${ic('close', 15)}Konec</button></div></div>`;
+    <div class="row" style="gap:8px"><button class="btn ghost3d sm" data-m3a="again">${ic('repeat', 15)}Přehrát trasu</button>${M3.fs ? '' : `<button class="btn ghost3d sm" data-m3a="full">${ic('expand', 15)}Celá obrazovka</button>`}${t[1] && t[2] !== 'poi' ? `<button class="btn ghost3d sm" data-a="place" data-id="oc_${t[0]}">${ic('store', 15)}Profil</button>` : ''}<button class="btn ghost3d sm" data-m3a="end">${ic('close', 15)}Konec</button></div></div>`;
   m3Draw3();
 }
 
@@ -384,9 +389,9 @@ function m3Rebuild(){ const X = M3.three; if (!X) return; if (X.raf) cancelAnima
 /* otevření z NFC/QR stojanu: ?p=oc&at=n1 */
 function m3FromTag(at){
   if (!(M3N[at] || M3NFC.find(n => n[0] === at))) return;
-  M3.start = at; S.stack = ['oc']; draw();
+  M3.start = at; S.stack = ['oc']; S.mtab = 'mapa'; S.mtabFor = 'oc'; if (typeof mallLog === 'function'){ mallLog('oc', 'nfc_' + at); huntAdd(at); } draw();
   setTimeout(() => { const s = document.getElementById('m3slot'); if (s) s.scrollIntoView({block:'start'}); if (M3.el){ const st = M3.el.querySelector('#m3st'); st.innerHTML = m3StOpts(); st.value = at; } m3Draw3(); if (M3.three) m3Fly(m3Home());
-    openSheet(`${sheetHead('Jste v OC Olympia', 'Poloha podle stojanu: ' + esc(m3StartName(at)))}<p class="small muted" style="margin:0">Napište, kam chcete jít, nebo klepněte na obchod v plánku. Navigace povede odsud.</p><button class="btn primary full" data-a="close">${ic('nav', 18)}Kam chci jít</button>`);}, 120);
+    openSheet(`${sheetHead('Jste v OC Olympia', 'Poloha podle stojanu: ' + esc(m3StartName(at)))}<p class="small muted" style="margin:0">Napište, kam chcete jít, nebo klepněte na obchod v plánku. Navigace povede odsud.</p>${(() => { const D = M3T.filter(t => t[1] && t[5]).slice(0, 3); return D.length ? `<div class="m-nfcdeals"><b class="small" style="color:var(--gold)">${ic('tag', 13)} Právě teď v centru</b>${D.map(t => `<button class="listrow" data-a="m3go" data-id="${t[0]}"><span class="tx"><b>${esc(t[5])}</b><span class="small muted">${esc(t[1])}</span></span>${ic('nav', 16)}</button>`).join('')}</div>` : ''; })()}<button class="btn primary full" data-a="close">${ic('nav', 18)}Kam chci jít</button>`);}, 120);
 }
 
 /* ---- správa nájemců (správce centra) ---- */
@@ -401,7 +406,7 @@ function m3Edit(id){
   const f = (k, l, v, ph = '', type = 'text') => `<label class="small muted" style="display:flex;flex-direction:column;gap:4px;font-weight:700">${l}<input class="input" id="me_${k}" type="${type}" value="${esc(v || '')}" placeholder="${ph}"></label>`;
   openSheet(`${sheetHead(t[1] ? 'Upravit profil' : 'Doplnit nájemce', 'OC Olympia · ' + esc(m3Name(t)))}
    ${f('name', 'Název podniku', t[1], 'Např. Pandora')}
-   <label class="small muted" style="display:flex;flex-direction:column;gap:4px;font-weight:700">Druh v plánku<select class="input" id="me_mcat">${Object.keys(M3C).filter(k => k !== 'vacant').map(k => `<option value="${k}" ${t[2] === k ? 'selected' : ''}>${M3C[k][0]}</option>`).join('')}</select></label>
+   <label class="small muted" style="display:flex;flex-direction:column;gap:4px;font-weight:700">Druh v plánku<select class="input" id="me_mcat">${Object.keys(M3C).filter(k => k !== 'vacant' && k !== 'poi').map(k => `<option value="${k}" ${t[2] === k ? 'selected' : ''}>${M3C[k][0]}</option>`).join('')}</select></label>
    ${f('gcat', 'Kategorie na Googlu', p.gcat, 'Např. Obchod s obuví')}
    <label class="small muted" style="display:flex;flex-direction:column;gap:4px;font-weight:700">Popis<textarea class="input" id="me_desc" rows="3">${esc(p.desc || '')}</textarea></label>
    ${f('hours', 'Otevírací doba', p.hours)}
@@ -409,13 +414,15 @@ function m3Edit(id){
    ${f('web', 'Web', p.web, 'www…')}
    ${f('ig', 'Instagram / Facebook', p.ig, '@…')}
    ${f('deal', 'Aktuální akce v plánku', t[5], 'Např. Zimní boty −25 %')}
+   ${f('tags', 'Co u vás zákazníci najdou (pro hledání)', p.tags, 'Např. boty, kabelky, nabíječky')}
+   <label class="small muted" style="display:flex;flex-direction:column;gap:4px;font-weight:700">Stav obchodu<select class="input" id="me_status">${[['', 'Běžný provoz'], ['new', 'Nově otevřeno'], ['soon', 'Brzy otevíráme'], ['closed', 'Dočasně zavřeno']].map(([k, l]) => `<option value="${k}" ${(p.status || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
    ${f('reward', 'Odměna věrnostního klubu', p.reward)}
    <button class="btn primary full" data-a="m3save" data-id="${id}">${ic('check', 18)}Uložit profil</button>
    ${t[1] ? `<button class="btn full" data-a="place" data-id="oc_${id}">${ic('store', 18)}Zobrazit profil</button>` : ''}`);
 }
 async function m3Save(id){
   const g = k => { const el = document.getElementById('me_' + k); return el ? el.value.trim() : ''; };
-  const d = {id:'oc_' + id, mall:'oc', unit:id, edited:true, name:g('name'), mcat:g('mcat'), gcat:g('gcat'), desc:g('desc'), hours:g('hours'), tel:g('tel'), web:g('web').replace(/^https?:\/\//, ''), ig:g('ig'), deal:g('deal'), reward:g('reward')};
+  const d = {id:'oc_' + id, mall:'oc', unit:id, edited:true, name:g('name'), mcat:g('mcat'), gcat:g('gcat'), desc:g('desc'), hours:g('hours'), tel:g('tel'), web:g('web').replace(/^https?:\/\//, ''), ig:g('ig'), deal:g('deal'), reward:g('reward'), tags:g('tags'), status:g('status')};
   if (!d.name) return toast('Doplňte název podniku', 'close');
   try { await API.set('places', d.id, d); closeSheet(); toast('Profil uložen, plánek se aktualizuje'); } catch (e) { err(e); }
 }
