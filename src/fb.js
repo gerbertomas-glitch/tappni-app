@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, increment } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, query, where, increment } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBd2ioT4DWFCNJzei9pbgooOPUf4unFRVY",
@@ -29,6 +29,7 @@ window.API = {
   set: (col, id, data, merge = true) => T(setDoc(doc(db, col, id), data, {merge}), 'set ' + col),
   add: (col, data) => T(addDoc(collection(db, col), data), 'add ' + col),
   upd: (col, id, data) => T(updateDoc(doc(db, col, id), data), 'upd ' + col),
+  batchSet: (col, rows) => { const b = writeBatch(db); rows.forEach(r => b.set(doc(db, col, r.id), r)); return T(b.commit(), 'batch ' + col); },
   del: (col, id) => T(deleteDoc(doc(db, col, id)), 'del ' + col),
   inc: n => increment(n)
 };

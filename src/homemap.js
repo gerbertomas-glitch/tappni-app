@@ -58,7 +58,7 @@ function hmInit(){
     tl.on('tileerror', () => { if (++errs > 4 && si < SRC.length - 1){ si++; errs = 0; tl.setUrl(SRC[si][0]); map.attributionControl.removeAttribution(SRC[si - 1][1]); map.attributionControl.addAttribution(SRC[si][1]); } });
     map.attributionControl.setPrefix(false);
     map.on('click', () => { HM.sel = null; hmCard(); });
-    HM.map = map; HM.ok = true; hmMarkers(true); if (!HM.asked){ HM.asked = true; hmLocate(true); }
+    HM.map = map; HM.ok = true; map.on('moveend', () => { if (HM.total > HM_MAX) hmMarkers(); }); hmMarkers(true); if (!HM.asked){ HM.asked = true; hmLocate(true); }
   }).catch(() => { HM.el.querySelector('#hmmap').innerHTML = mapBox(PL().filter(p => !p.mall)); });
 }
 function hmPin(x){
@@ -68,9 +68,13 @@ function hmPin(x){
   const on = HM.sel && HM.sel.p.id === p.id && (HM.sel.o?.id === x.o?.id);
   return L.divIcon({className:'', iconSize:[40, 48], iconAnchor:[20, 46], html:`<div class="hpin${on ? ' on' : ''}" style="--c:${col}"><i>${ic(icn, 16, myFavs().has(p.id) && !x.o && !x.deal ? 'fill' : '')}</i>${lab ? `<b>${esc(lab.slice(0, 12))}</b>` : x.n ? `<em>${x.n}</em>` : ''}</div>`});
 }
+const HM_MAX = 120;
+const hmNear = (ll, n, L = hmItems()) => L.map(x => [kmBetween(ll, hmLL(x.p)), x]).sort((a, b) => a[0] - b[0]).slice(0, n);
 function hmMarkers(fit){
   if (!HM.map) return;
-  const items = hmItems(), sig = HM.mode + items.map(x => x.p.id + (x.o?.id || '') + (myFavs().has(x.p.id) ? 'f' : '')).join('|') + (HM.sel ? HM.sel.p.id + (HM.sel.o?.id || '') : '');
+  let items = hmItems(); HM.total = items.length;
+  if (items.length > HM_MAX){ const b = HM.map.getBounds().pad(.15), c = HM.map.getCenter(), cl = [c.lat, c.lng]; items = items.filter(x => b.contains(hmLL(x.p)) || (HM.sel && HM.sel.p.id === x.p.id)).map(x => [kmBetween(cl, hmLL(x.p)), x]).sort((a, b) => a[0] - b[0]).slice(0, HM_MAX).map(a => a[1]); }
+  const sig = HM.mode + items.map(x => x.p.id + (x.o?.id || '') + (myFavs().has(x.p.id) ? 'f' : '')).join('|') + (HM.sel ? HM.sel.p.id + (HM.sel.o?.id || '') : '');
   if (sig === HM.sig) return; HM.sig = sig;
   if (HM.layer) HM.layer.remove();
   const g = L.layerGroup(); const seen = {};
@@ -80,7 +84,7 @@ function hmMarkers(fit){
   if (fit) hmFit();
 }
 function hmFit(){
-  const pts = (HM.items || []).map(x => hmLL(x.p));
+  const pts = HM.total > HM_MAX ? hmNear(HM.myLL || HMC, 25).map(a => hmLL(a[1].p)) : (HM.items || []).map(x => hmLL(x.p));
   if (pts.length) HM.map.fitBounds(pts, {paddingTopLeft:[40, 72], paddingBottomRight:[40, 36], maxZoom:15}); else HM.map.setView(HMC, 14);
 }
 function hmCard(){
@@ -97,9 +101,9 @@ function hmLocate(auto){
   if (!navigator.geolocation || !HM.map){ if (!auto) toast('Poloha není v tomto prohlížeči dostupná', 'close'); return; }
   navigator.geolocation.getCurrentPosition(pos => { const ll = [pos.coords.latitude, pos.coords.longitude];
     if (HM.me) HM.me.remove(); HM.me = L.marker(ll, {icon:L.divIcon({className:'', iconSize:[22, 22], iconAnchor:[11, 11], html:'<div class="hme"></div>'}), zIndexOffset:900}).addTo(HM.map);
-    HM.myLL = ll; const far = Math.hypot(ll[0] - HMC[0], (ll[1] - HMC[1]) * .64) > .3;
-    if (auto && far){ toast('Jste mimo testovací oblast. Ukázkové podniky jsou v Mladé Boleslavi', 'pin'); return; }
-    if (auto){ const pts = (HM.items || []).map(x => hmLL(x.p)).concat([ll]); HM.map.fitBounds(pts, {paddingTopLeft:[40, 72], paddingBottomRight:[40, 36], maxZoom:15}); }
+    HM.myLL = ll; const near = hmNear(ll, 25), far = !near.length || near[0][0] > 8;
+    if (auto && far){ toast('Jste mimo testovací oblasti. Podniky jsou zatím v Mladé Boleslavi a ve Vinoři', 'pin'); return; }
+    if (auto){ const pts = near.filter(a => a[0] < 3).map(a => hmLL(a[1].p)).concat([ll]); HM.map.fitBounds(pts, {paddingTopLeft:[40, 72], paddingBottomRight:[40, 36], maxZoom:15}); }
     else HM.map.setView(ll, 15); },
     () => { if (!auto) toast('Povolte poloze přístup: Nastavení → Soukromí → Polohové služby → Safari', 'close'); }, {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
 }

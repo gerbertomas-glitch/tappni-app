@@ -4,7 +4,8 @@ const S = {auth:null, me:null, places:{}, offers:[], stamps:{}, bookings:[], vis
 try { S.mode = localStorage.getItem('tp_mode') || 'user'; S.biz = localStorage.getItem('tp_biz') || null; } catch (e) {}
 const save = () => { try { localStorage.setItem('tp_mode', S.mode); localStorage.setItem('tp_biz', S.biz || ''); } catch (e) {} };
 const P = id => S.places[id];
-const PL = () => Object.values(S.places).sort((a, b) => SEED_PLACES.findIndex(x => x.id === a.id) - SEED_PLACES.findIndex(x => x.id === b.id));
+let _plK = null, _plN = 0, _plV = [];
+const PL = () => { const n = Object.keys(S.places).length; if (_plK !== S.places || _plN !== n){ _plK = S.places; _plN = n; const ix = Object.fromEntries(SEED_PLACES.map((x, i) => [x.id, i])); _plV = Object.values(S.places).sort((a, b) => (ix[a.id] ?? -1) - (ix[b.id] ?? -1)); } return _plV; };
 const now = () => Date.now();
 const DAY = 864e5;
 const first = n => (n || '').trim().split(' ')[0];
@@ -267,7 +268,7 @@ function startData(user){
   S.subs.push(API.subCol('places', null, list => {
     if (!list.length && !S.seeded){ S.seeded = true; seed(); return; }
     const arr = L => L ? L.map(x => Array.isArray(x) ? x : [x.n, x.c]) : undefined;
-    S.places = Object.fromEntries(list.map(p => [p.id, {...p, services:arr(p.services), menu:arr(p.menu)}])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); Object.entries(PLACE_FIX).forEach(([k, v]) => { if (S.places[k]) Object.assign(S.places[k], v); }); m3Apply(); draw(true); checkTag(); dbFix(list);
+    S.places = Object.fromEntries(list.map(p => [p.id, osmPrep({...p, services:arr(p.services), menu:arr(p.menu)})])); if (S.places.oc) Object.assign(S.places.oc, OLY_PROFILE); Object.entries(PLACE_FIX).forEach(([k, v]) => { if (S.places[k]) Object.assign(S.places[k], v); }); m3Apply(); draw(true); checkTag(); dbFix(list);
   }, err));
   S.subs.push(API.subCol('offers', null, list => { const had = S.offersLoaded ? new Set(S.offers.map(o => o.id)) : null; S.offers = list.sort((a, b) => b.created - a.created); S.offersLoaded = true;
     if (had && S.me){ const nw = myOffers().filter(o => !had.has(o.id)); if (nw.length) toast(`Nová akce: ${nw[0].title} · ${P(nw[0].place).name}`, 'bell'); }
@@ -798,7 +799,7 @@ function dMatchCat(p, c){ if (c === 'Vše') return true; if (p.cat === c) return
 function dPlaces(){
   const f = S.df || {}, q = norm((S.q || '').trim()), offs = myOffers();
   let L = PL().filter(p => !p.vacant).filter(p => dMatchCat(p, S.cat || 'Vše')).filter(inArea);
-  if (q) L = L.filter(p => norm([p.name, p.cat, p.gcat, p.desc, p.addr, p.deal, (p.services || []).map(x => x[0] || x).join(' '), (p.menu || []).map(x => x[0] || x).join(' ')].join(' ')).includes(q));
+  if (q) L = L.filter(p => (p._s && p._sv === p.name + p.deal ? p._s : (p._sv = p.name + p.deal, p._s = norm([p.name, p.cat, p.sub, p.gcat, p.desc, p.addr, p.deal, p.brand, (p.services || []).map(x => x[0] || x).join(' '), (p.menu || []).map(x => x[0] || x).join(' ')].join(' ')))).includes(q));
   if (f.open) L = L.filter(p => /otevřeno|nonstop/i.test(p.open || ''));
   if (f.club) L = L.filter(p => (p.of || 0) > 0);
   if (f.deal) L = L.filter(p => p.deal || offs.some(o => o.place === p.id));
@@ -834,7 +835,7 @@ function vDiscover(){
    <div class="between"><span class="small muted" style="font-weight:700">${L.length} ${L.length === 1 ? 'podnik' : L.length < 5 && L.length ? 'podniky' : 'podniků'}${nf ? ` · <button class="link" data-a="dfl0">zrušit filtry</button>` : ''}</span>
     <span class="dview"><select id="dsort" aria-label="Řazení">${DSORT.map(([k, l]) => `<option value="${k}" ${k === (S.dsort || 'near') ? 'selected' : ''}>${l}</option>`).join('')}</select><button data-a="dmap" aria-pressed="${!!S.dmap}" aria-label="Mapa">${ic('pin', 16)}</button></span></div>
    ${S.dmap ? mapBox(L) : ''}
-   <div style="display:flex;flex-direction:column;gap:8px">${L.map(placeRow).join('') || `<div class="empty">Nic jsme nenašli.${S.q || nf ? '<br><button class="link" data-a="dfl0">Zrušit hledání a filtry</button>' : ''}</div>`}</div></div>`;
+   <div style="display:flex;flex-direction:column;gap:8px">${(() => { const key = [S.q, S.cat, S.dsort, JSON.stringify(f), S.area && S.area.name].join('|'); if (S.dlimK !== key){ S.dlimK = key; S.dlim = 40; } return L.slice(0, S.dlim).map(placeRow).join('') + (L.length > S.dlim ? `<button class="btn ghost3d full" data-a="dmore">Zobrazit další (${L.length - S.dlim})</button>` : ''); })() || `<div class="empty">Nic jsme nenašli.${S.q || nf ? '<br><button class="link" data-a="dfl0">Zrušit hledání a filtry</button>' : ''}</div>`}</div></div>`;
 }
 function mapBox(list){
   return `<div style="position:relative;height:190px;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#18223A">
@@ -973,6 +974,7 @@ function gbpInfo(p){
       ${p.special ? `<div class="small muted" style="margin:10px 0 4px;font-weight:800">Svátky a zvláštní otevírací doba</div><table>${p.special.map(w => `<tr><td>${w[0]}</td><td>${w[1]}</td></tr>`).join('')}</table>` : ''}</details>` : ''}
     ${!p.week && p.hours ? `<div class="gbp-r">${ic('clock', 18)}<div><b>${esc(p.hours)}</b><span class="small muted">Otevírací doba</span></div></div>` : ''}
     ${p.tel ? `<a class="gbp-r" href="tel:${esc(p.tel.replace(/\s/g, ''))}" style="text-decoration:none">${ic('phone', 18)}<div><b>${esc(p.tel)}</b><span class="small muted">Telefon</span></div></a>` : ''}
+    ${p.email ? `<a class="gbp-r" href="mailto:${esc(p.email)}" style="text-decoration:none">${ic('mail', 18)}<div><b>${esc(p.email)}</b><span class="small muted">E-mail</span></div></a>` : ''}
     ${p.web ? `<button class="gbp-r gbp-btn" data-a="web" data-id="${esc(p.web)}">${ic('globe', 18)}<div><b>${esc(p.web)}</b><span class="small muted">Web</span></div></button>` : ''}
     ${p.ig ? `<div class="gbp-r">${ic('heart', 18)}<div><b>${esc(p.ig)}</b><span class="small muted">Sociální sítě</span></div></div>` : ''}
     ${p.gcat ? `<div class="gbp-r">${ic('tag', 18)}<div><b>${esc(p.gcat)}</b><span class="small muted">Kategorie na Googlu</span></div></div>` : ''}
@@ -1358,6 +1360,7 @@ document.addEventListener('click', async e => {
     case 'dfl0': S.df = {}; S.q = ''; S.cat = 'Vše'; draw(true); break;
     case 'dq0': S.q = ''; draw(true); break;
     case 'dmap': S.dmap = !S.dmap; draw(true); break;
+    case 'dmore': S.dlim = (S.dlim || 40) + 60; draw(true); break;
     case 'fav': { const f = myFavs(), left = new Set(S.me.leftClubs || []); const on = !f.has(id); on ? (f.add(id), left.delete(id)) : (f.delete(id), left.add(id));
       S.me.favs = [...f]; S.me.leftClubs = [...left]; draw(true); await API.upd('users', uid, {favs:[...f], leftClubs:[...left]});
       toast(on ? `${P(id).name} je ve vašich klubech – dostanete nabídky pro členy` : `${P(id).name} odebrán z vašich klubů`, 'heart'); break; }
@@ -1454,7 +1457,7 @@ document.addEventListener('change', e => { if (e.target.id === 'xphoto'){ xPhoto
 document.addEventListener('click', e => { if (!e.target.closest('.acwrap')){ const b = $('#acl'); if (b) b.hidden = true; } });
 document.addEventListener('change', e => { if (e.target.id === 'dsort'){ S.dsort = e.target.value; draw(true); } });
 document.addEventListener('input', e => { if (e.target.id === 'obCat'){ obCatSuggest(e.target); return; } if (e.target.id === 'obHome' || e.target.id === 'obWork'){ addrSuggest(e.target); return; } if (e.target.id === 'arq'){ const v = e.target.value, pos = e.target.selectionStart; areaSheet(v); const n = $('#arq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } if (e.target.id === 'tapq'){ const v = e.target.value, pos = e.target.selectionStart; tapSheet(v); const n = $('#tapq'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } return; } });
-document.addEventListener('input', e => { if (e.target.id === 'xq' && S.xf){ S.xf.q = e.target.value; const pos = e.target.selectionStart; xAddSheet(0); const n = $('#xq'); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; const v = e.target.value, pos = e.target.selectionStart; S.stack = []; uRender(); const n = $('#qs'); n.focus(); n.setSelectionRange(pos, pos); } });
+document.addEventListener('input', e => { if (e.target.id === 'xq' && S.xf){ S.xf.q = e.target.value; const pos = e.target.selectionStart; xAddSheet(0); const n = $('#xq'); n.focus(); n.setSelectionRange(pos, pos); return; } if (e.target.id === 'fcat'){ S.af = S.af || {}; S.af.fgcid = ''; acShow(e.target.value); } if (['fcomp','faddr','fico','ffn','fln','fcat'].includes(e.target.id) && $('#bcName')) bcUpd(); if ((e.target.id === 'ffn' || e.target.id === 'fln') && $('#tcName')){ const n = (($('#ffn')?.value || '') + ' ' + ($('#fln')?.value || '')).trim().toUpperCase(); const el = $('#tcName'); el.textContent = n || 'VAŠE JMÉNO'; el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } if (e.target.id === 'qs'){ S.q = e.target.value; clearTimeout(S.qT); S.qT = setTimeout(() => { const o = $('#qs'), pos = o ? o.selectionStart : (S.q || '').length; S.stack = []; uRender(); const n = $('#qs'); if (n){ n.focus(); n.setSelectionRange(pos, pos); } }, 280); } });
 async function giveStamp(u, name, place){
   await API.set('stamps', u + '_' + place, {uid:u, userName:name, placeId:place, count:API.inc(1), total:API.inc(1), last:now()});
   await API.upd('users', u, {points:API.inc(20)});
