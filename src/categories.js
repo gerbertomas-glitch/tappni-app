@@ -65,7 +65,7 @@ const GCATS = [
 ['computer_repair_service','Opravna počítačů','s'],['appliance_repair_service','Opravna spotřebičů','s'],['house_cleaning_service','Úklidová služba','s'],['handyman','Hodinový manžel','s'],
 ['electrician','Elektrikář','s'],['plumber','Instalatér','s'],['painter','Malíř pokojů','s'],['carpenter','Truhlář','s'],['gardener','Zahradník','s'],['landscaper','Zahradní architekt','s'],
 ['photographer','Fotograf','s'],['photography_studio','Fotoateliér','s'],['wedding_photographer','Svatební fotograf','s'],['wedding_service','Svatební služby','s'],['event_planner','Organizátor akcí','s'],
-['travel_agency','Cestovní kancelář','s'],['real_estate_agency','Realitní kancelář','s'],['insurance_agency','Pojišťovna','s'],['bank','Banka','s'],['accountant','Účetní','s'],['lawyer','Advokát','s'],
+['travel_agency','Cestovní kancelář','s'],['real_estate_agency','Realitní kancelář','s'],['accountant','Účetní','s'],['lawyer','Advokát','s'],
 ['notary_public','Notář','s'],['post_office','Pošta','s'],['shipping_and_mailing_service','Výdejní místo zásilek','s'],['copy_shop','Kopírovací centrum','s'],['language_school','Jazyková škola','s'],
 ['tutoring_service','Doučování','s'],['music_school','Hudební škola','s'],['art_school','Výtvarná škola','s'],['day_care_center','Dětská skupina','s'],['kindergarten','Mateřská škola','s'],
 ['funeral_home','Pohřební služba','s'],['coworking_space','Coworking','s'],['marketing_agency','Marketingová agentura','s'],['website_designer','Tvorba webových stránek','s'],
