@@ -832,7 +832,11 @@ function dPlaces(){
   if (f.fav) L = L.filter(p => myFavs().has(p.id));
   if (f.mall) L = L.filter(p => p.mall || p.id === 'oc');
   const so = S.dsort || 'near';
-  L.sort(so === 'top' ? (a, b) => (b.rating || 0) - (a.rating || 0) : so === 'az' ? (a, b) => a.name.localeCompare(b.name, 'cs') : (a, b) => (S.area && placeLL(a) && placeLL(b) ? kmBetween(S.area.ll, placeLL(a)) - kmBetween(S.area.ll, placeLL(b)) : distM(a) - distM(b)) || a.name.localeCompare(b.name, 'cs'));
+  const cmp = so === 'top' ? (a, b) => (b.rating || 0) - (a.rating || 0) : so === 'az' ? (a, b) => a.name.localeCompare(b.name, 'cs') : (a, b) => (S.area && placeLL(a) && placeLL(b) ? kmBetween(S.area.ll, placeLL(a)) - kmBetween(S.area.ll, placeLL(b)) : distM(a) - distM(b)) || a.name.localeCompare(b.name, 'cs');
+  // při hledání má přednost shoda v názvu: celý název → začátek názvu → název obsahuje → ostatní údaje
+  if (q){ const rel = p => { const n = norm(p.name); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : q.split(/\s+/).every(w => n.includes(w)) ? 3 : 4; };
+    const R = new Map(L.map(p => [p.id, rel(p)])); L.sort((a, b) => R.get(a.id) - R.get(b.id) || cmp(a, b)); }
+  else L.sort(cmp);
   return L;
 }
 function vDiscover(){
