@@ -113,20 +113,33 @@ function osmPlace(el, label){
 async function osmFetch(name){
   const A = '^(Praha-)?' + name + '$';
   const q = `[out:json][timeout:90];area["name"~"${A}"]["boundary"="administrative"]->.a;(nwr(area.a)["name"]["shop"];nwr(area.a)["name"]["amenity"~"^(restaurant|biergarten|fast_food|food_court|pub|bar|cafe|ice_cream|pharmacy|doctors|dentist|clinic|veterinary|fuel|car_wash|driving_school|car_rental|cinema|theatre|nightclub|arts_centre)$"];nwr(area.a)["name"]["healthcare"];nwr(area.a)["name"]["tourism"~"^(hotel|guest_house|motel|hostel|apartment|chalet)$"];nwr(area.a)["name"]["leisure"~"^(fitness_centre|sports_centre|bowling_alley|escape_game|dance)$"];nwr(area.a)["name"]["craft"];nwr(area.a)["name"]["office"~"^(insurance|estate_agent|travel_agent)$"];);out center tags;`;
-  for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']){
-    try { const r = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}}); if (r.ok) return (await r.json()).elements || []; } catch (e) {}
+  const URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  let why = '';
+  for (let round = 0; round < 2; round++){
+    for (const url of URLS){
+      try {
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 100000);
+        const r = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ac.signal}); clearTimeout(tm);
+        if (!r.ok){ why = 'server ' + r.status; continue; }
+        const j = await r.json();
+        if (j.remark && /error|timed out|runtime/i.test(j.remark)){ why = 'přetížený server'; continue; } // přetížený server vrací prázdno s poznámkou
+        if (!(j.elements || []).length){ why = 'prázdná odpověď'; continue; }
+        return j.elements;
+      } catch (e) { why = e.name === 'AbortError' ? 'vypršel čas' : 'nedostupné'; }
+    }
+    await new Promise(r => setTimeout(r, 8000));
   }
-  throw new Error('OpenStreetMap neodpovídá');
+  throw new Error('OpenStreetMap: ' + (why || 'neodpovídá'));
 }
 async function osmImport(name, label){
   const els = await osmFetch(name), seen = new Set(), out = [];
   els.forEach(el => { const p = osmPlace(el, label); if (p && !seen.has(p.name + p.addr)){ seen.add(p.name + p.addr); out.push(p); } });
-  for (let i = 0; i < out.length; i += 400) await API.batchSet('places', out.slice(i, i + 400));
+  for (let i = 0; i < out.length; i += 150) await API.batchSet('places', out.slice(i, i + 150));
   return out.length;
 }
 // Olympia (oc + nájemci) a podniky s vlastním účtem zůstávají; ostatní ukázkové podniky a jejich akce pryč
 const keepPlace = p => p.id === 'oc' || p.id.startsWith('oc_') || p.mall || p.src === 'osm' || !!p.owner;
-let dbFixRun = false;
+let dbFixRun = false, dbFixRetry = 0;
 async function dbFix(list){
   if (dbFixRun || !API.del) return; dbFixRun = true;
   try {
@@ -137,13 +150,16 @@ async function dbFix(list){
       for (const o of await API.getCol('offers')) if (!keep.has(o.place)) await API.del('offers', o.id);
       await API.set('meta', 'cleanup1', {at:now(), removed:gone.length}, false);
     }
-    const done = [];
+    let fail = false;
     for (const [k, name, label] of OSM_AREAS){
       if (meta['osm2_' + k]) continue;
-      const n = await osmImport(name, label);
-      if (n){ await API.set('meta', 'osm2_' + k, {at:now(), n}, false); done.push(name + ' ' + n); }
+      toast('Načítám podniky z OpenStreetMap: ' + name + '…', 'clock');
+      try {
+        const n = await osmImport(name, label);
+        await API.set('meta', 'osm2_' + k, {at:now(), n}, false); toast(name + ': načteno ' + n + ' podniků', 'check');
+      } catch (e) { fail = true; toast(name + ' se nenačetla (' + (e.message || e.code || 'chyba') + '), zkusím to znovu za minutu', 'close'); console.warn('osm', name, e); }
     }
-    if (done.length) toast('Načteno z OpenStreetMap: ' + done.join(', '), 'check');
+    if (fail){ dbFixRetry = (dbFixRetry || 0) + 1; if (dbFixRetry <= 5) setTimeout(() => { dbFixRun = false; dbFix(PL()); }, 60000); else dbFixRun = false; }
   } catch (e) { dbFixRun = false; console.warn('dbFix', e); }
 }
 // při načtení z databáze: týden, vybavení a stav otevření
