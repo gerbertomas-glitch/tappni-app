@@ -110,32 +110,16 @@ function osmPlace(el, label){
   if (attrs.length) p.attrsS = attrs;
   return p;
 }
-async function osmFetch(name){
-  const A = '^(Praha-)?' + name + '$';
-  const q = `[out:json][timeout:90];area["name"~"${A}"]["boundary"="administrative"]->.a;(nwr(area.a)["name"]["shop"];nwr(area.a)["name"]["amenity"~"^(restaurant|biergarten|fast_food|food_court|pub|bar|cafe|ice_cream|pharmacy|doctors|dentist|clinic|veterinary|fuel|car_wash|driving_school|car_rental|cinema|theatre|nightclub|arts_centre)$"];nwr(area.a)["name"]["healthcare"];nwr(area.a)["name"]["tourism"~"^(hotel|guest_house|motel|hostel|apartment|chalet)$"];nwr(area.a)["name"]["leisure"~"^(fitness_centre|sports_centre|bowling_alley|escape_game|dance)$"];nwr(area.a)["name"]["craft"];nwr(area.a)["name"]["office"~"^(insurance|estate_agent|travel_agent)$"];);out center tags;`;
-  const URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-  let why = '';
-  for (let round = 0; round < 2; round++){
-    for (const url of URLS){
-      try {
-        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 100000);
-        const r = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ac.signal}); clearTimeout(tm);
-        if (!r.ok){ why = 'server ' + r.status; continue; }
-        const j = await r.json();
-        if (j.remark && /error|timed out|runtime/i.test(j.remark)){ why = 'přetížený server'; continue; } // přetížený server vrací prázdno s poznámkou
-        if (!(j.elements || []).length){ why = 'prázdná odpověď'; continue; }
-        return j.elements;
-      } catch (e) { why = e.name === 'AbortError' ? 'vypršel čas' : 'nedostupné'; }
-    }
-    await new Promise(r => setTimeout(r, 8000));
-  }
-  throw new Error('OpenStreetMap: ' + (why || 'neodpovídá'));
-}
-async function osmImport(name, label){
-  const els = await osmFetch(name), seen = new Set(), out = [];
-  els.forEach(el => { const p = osmPlace(el, label); if (p && !seen.has(p.name + p.addr)){ seen.add(p.name + p.addr); out.push(p); } });
+// Data se stahují jednorázově na počítači (tools/stahni-podniky.mjs) do složky podniky/ na našem webu;
+// aplikace je odtud jen jednou nahraje do databáze, s OpenStreetMapem už sama nekomunikuje.
+const PODNIKY_URL = location.protocol === 'file:' ? 'https://gerbertomas-glitch.github.io/tappni-app/podniky/' : 'podniky/';
+async function podnikyImport(k){
+  const r = await fetch(PODNIKY_URL + k + '.json?v=' + Date.now(), {cache:'no-store'});
+  if (r.status === 404) return null; // soubor ještě není stažený
+  if (!r.ok) throw new Error('soubor ' + r.status);
+  const d = await r.json(), out = d.places || [];
   for (let i = 0; i < out.length; i += 150) await API.batchSet('places', out.slice(i, i + 150));
-  return out.length;
+  return {n:out.length, at:d.at || ''};
 }
 // Olympia (oc + nájemci) a podniky s vlastním účtem zůstávají; ostatní ukázkové podniky a jejich akce pryč
 const keepPlace = p => p.id === 'oc' || p.id.startsWith('oc_') || p.mall || p.src === 'osm' || !!p.owner;
@@ -151,15 +135,18 @@ async function dbFix(list){
       await API.set('meta', 'cleanup1', {at:now(), removed:gone.length}, false);
     }
     let fail = false;
-    for (const [k, name, label] of OSM_AREAS){
-      if (meta['osm2_' + k]) continue;
-      toast('Načítám podniky z OpenStreetMap: ' + name + '…', 'clock');
+    for (const [k, name] of OSM_AREAS){
+      const done = meta['data_' + k];
       try {
-        const n = await osmImport(name, label);
-        await API.set('meta', 'osm2_' + k, {at:now(), n}, false); toast(name + ': načteno ' + n + ' podniků', 'check');
-      } catch (e) { fail = true; toast(name + ' se nenačetla (' + (e.message || e.code || 'chyba') + '), zkusím to znovu za minutu', 'close'); console.warn('osm', name, e); }
+        const head = await fetch(PODNIKY_URL + k + '.json?v=' + Date.now(), {cache:'no-store', method:'HEAD'}).catch(() => null);
+        const stamp = head && head.ok ? (head.headers.get('last-modified') || '') : null;
+        if (stamp === null || (done && done.stamp === stamp)) continue; // soubor není nebo už je nahraný
+        toast('Nahrávám podniky: ' + name + '…', 'clock');
+        const res = await podnikyImport(k); if (!res) continue;
+        await API.set('meta', 'data_' + k, {at:now(), n:res.n, stamp}, false); toast(name + ': nahráno ' + res.n + ' podniků', 'check');
+      } catch (e) { fail = true; console.warn('podniky', name, e); }
     }
-    if (fail){ dbFixRetry = (dbFixRetry || 0) + 1; if (dbFixRetry <= 5) setTimeout(() => { dbFixRun = false; dbFix(PL()); }, 60000); else dbFixRun = false; }
+    if (fail){ dbFixRetry++; if (dbFixRetry <= 3) setTimeout(() => { dbFixRun = false; dbFix(PL()); }, 60000); else dbFixRun = false; }
   } catch (e) { dbFixRun = false; console.warn('dbFix', e); }
 }
 // při načtení z databáze: týden, vybavení a stav otevření
