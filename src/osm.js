@@ -22,7 +22,7 @@ const OSM_MAP = [
  ['shop', /^(electronics|mobile_phone|computer|appliance)$/, 'Obchody', 'shop', 'store', 'electro'],
  ['shop', /^(?!vacant$|mall$)./, 'Obchody', 'shop', 'store', 'shopfront'],
  ['craft', /./, 'Služby', 'service', 'cut', 'mechanic'],
- ['office', /^(insurance|estate_agent|travel_agent)$/, 'Služby', 'service', 'cut', 'shopfront']
+ ['office', /^(estate_agent|travel_agent)$/, 'Služby', 'service', 'cut', 'shopfront']
 ];
 const OSM_LBL = {restaurant:'Restaurace', biergarten:'Pivní zahrádka', fast_food:'Rychlé občerstvení', food_court:'Food court', pub:'Hospoda', bar:'Bar', cafe:'Kavárna', ice_cream:'Zmrzlinárna',
  bakery:'Pekárna', pastry:'Cukrárna', confectionery:'Cukrovinky', coffee:'Káva', tea:'Čaj', deli:'Lahůdky', chocolate:'Čokoláda',
@@ -39,7 +39,7 @@ const OSM_LBL = {restaurant:'Restaurace', biergarten:'Pivní zahrádka', fast_fo
  bicycle:'Cykloservis', tobacco:'Trafika', newsagent:'Trafika', kiosk:'Stánek', variety_store:'Smíšené zboží', second_hand:'Second hand', outdoor:'Outdoor', interior_decoration:'Bytové doplňky', houseware:'Domácí potřeby',
  lottery:'Loterie', pawnbroker:'Zastavárna', e_cigarette:'E-cigarety', fabric:'Látky', craft:'Výtvarné potřeby', music:'Hudba', musical_instrument:'Hudební nástroje', paint:'Barvy', bed:'Postele', kitchen:'Kuchyně', curtain:'Záclony',
  electrician:'Elektrikář', plumber:'Instalatér', carpenter:'Truhlářství', shoemaker:'Opravna obuvi', key_cutter:'Klíče', locksmith:'Zámečnictví', photographer:'Fotograf', glaziery:'Sklenářství', upholsterer:'Čalounictví',
- insurance:'Pojišťovna', estate_agent:'Reality'};
+ estate_agent:'Reality'};
 const OSM_CUIS = {czech:'česká', regional:'regionální', pizza:'pizza', italian:'italská', burger:'burgery', asian:'asijská', chinese:'čínská', vietnamese:'vietnamská', kebab:'kebab', sushi:'sushi', indian:'indická',
  japanese:'japonská', thai:'thajská', mexican:'mexická', greek:'řecká', french:'francouzská', american:'americká', international:'mezinárodní', steak_house:'steaky', sandwich:'sendviče', chicken:'kuřecí', fish:'ryby',
  coffee_shop:'káva', cake:'dorty', ice_cream:'zmrzlina', vegetarian:'vegetariánská', vegan:'veganská', breakfast:'snídaně', crepe:'palačinky', bagel:'bagely', donut:'donuty', ukrainian:'ukrajinská', turkish:'turecká',

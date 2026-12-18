@@ -47,7 +47,7 @@ const BEN = {
     ['tag', '#E5484D', 'VIP nabídky', 'Akce jen pro členy a fanoušky', 'offer', ['Podniky, které máte v oblíbených, vám posílají nabídky jen pro vás', 'Speciální akce pro členy klubu a stálé hosty', 'Vy rozhodujete, které podniky vás mohou oslovit']],
     ['pin', '#7B5CFF', 'Akce v okolí', 'Bleskové slevy na dnešek kolem vás', 'map', ['Bleskové akce na dnešek – poslední jídla, výprodeje zboží', 'Vybíráme podle toho, kde jste a co vás zajímá', 'Objevíte i podniky, které ještě neznáte']],
     ['gift', '#FF7EA8', 'Narozeniny blízkých', 'Připomene a poradí dárek', 'bday', ['Uložíte si mamku, tátu, partnera, kamarády', 'Včas vám připomene narozeniny a svátky', 'Navrhne dárek podle toho, co mají rádi – i poukaz z podniku v okolí']],
-    ['doc', '#F2C14E', 'Hlídá smlouvy a termíny', 'Fixace, pojištění, STK, servis', 'timer', ['Konec fixace energií, výročí pojištění, STK i servis auta', 'Upozorní s dostatečným předstihem', 'Pomůže najít výhodnější nabídku, než se smlouva sama prodlouží']],
+    ['doc', '#F2C14E', 'Hlídá smlouvy a termíny', 'Energie, STK, servis', 'timer', ['Konec fixace energií, STK i servis auta', 'Upozorní s dostatečným předstihem', 'Pomůže najít výhodnější nabídku, než se smlouva sama prodlouží']],
     ['cal', '#3DDC97', 'Rezervace jedním klepnutím', 'Stůl, kadeřník, jídlo s sebou', 'slots', ['Stůl v restauraci, termín u kadeřníka nebo v servisu', 'Objednávka jídla s sebou i dárkové poukazy', 'Potvrzení přímo v aplikaci – a za návštěvu razítko']],
   ],
   biz: [
@@ -357,7 +357,7 @@ function reminders(){
   const mth = new Date().getMonth(), tyr = (S.me.routines || {}).tyres; if (S.me.car && tyr !== '0'){ if ((mth >= 9 || mth <= 1) && /letn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na zimní pneu', s:`${esc(S.me.car.name)} · máte letní, pod 7 °C už nestačí`, n:7}); if (mth >= 2 && mth <= 4 && /zimn/i.test(S.me.car.tyres || '')) out.push({k:'tyres', ic:'car', col:'var(--ok)', bg:'var(--okSoft)', t:'Přezutí na letní pneu', s:`${esc(S.me.car.name)} · nad 7 °C je čas na letní`, n:7}); }
   if (S.me.car && S.me.car.svc && (S.me.routines || {}).service !== '0'){ const sm = S.me.car.svc.match(/^(\d{4})-(\d{2})$/); if (sm){ const due = new Date(+sm[1] + 1, +sm[2] - 1, 1), n = Math.round((due - now()) / DAY); if (n <= 45) out.push({k:'svc', id:'servis', ic:'wrench', col:'var(--accentT)', bg:'var(--soft)', t:`Roční servis ${n < 0 ? 'je po termínu' : `za ${n} dní`}`, s:`${esc(S.me.car.name)} · poslední servis ${+sm[2]}/${sm[1]}`, n}); } }
   if (S.me.car && S.me.car.stk && (S.me.routines || {}).service !== '0'){ const ym = S.me.car.stk.match(/^(\d{4})-(\d{2})$/), m = ym ? [0, ym[2], ym[1]] : S.me.car.stk.match(/(\d{1,2})\s*\/\s*(\d{4})/); if (m){ const d = new Date(+m[2], +m[1] - 1, 1); const n = Math.round((d - now()) / DAY); if (n <= 60) out.push({k:'stk', ic:'wrench', col:'var(--warn)', bg:'var(--warnSoft)', t:`STK ${n < 0 ? 'propadla' : `za ${n} dní`}`, s:'Autoservis Novák · příprava na STK', n}); } }
-  (S.me.contracts || []).forEach((c, i) => { const n = monthsLeft(c.end); if (n === null || n > 75) return; const T = CTYPES.find(x => x[0] === c.type) || CTYPES[7];
+  (S.me.contracts || []).forEach((c, i) => { if (FIN_RE.test(c.type)) return; const n = monthsLeft(c.end); if (n === null || n > 75) return; const T = CTYPES.find(x => x[0] === c.type) || CTYPES[CTYPES.length - 1];
     out.push({k:'ctr', i, ic:T[1], col:'var(--gold)', bg:'var(--warnSoft)', t:`${c.type.replace(' – konec fixace', '')}: ${n < 0 ? 'smlouva už skončila' : `končí za ${n} dní`}`, s:`${c.who ? esc(c.who) + ' · ' : ''}${ymText(c.end)} · najdeme lepší nabídku`, n}); });
   (S.me.custom || []).forEach((c, i) => { const n = customDays(c); if (n !== null && n <= (c.lead || 14)) out.push({k:'custom', i, ic:CUSTIC[c.kind] || 'clock', col:'var(--accentT)', bg:'var(--soft)', t:`${c.t}: ${n === 0 ? 'dnes' : `za ${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'}`}`, s:`${fmtYMD(c.date)}${c.yearly ? ' · každý rok' : ''}`, n}); });
   (S.me.goEvents || []).forEach(id => { const e = EVT.find(x => x.id === id); if (e && e.d <= 2 && P(e.place)) out.push({k:'ev', id, ic:'star', col:'var(--gold)', bg:'var(--warnSoft)', t:`${e.d === 0 ? 'Dnes' : e.d === 1 ? 'Zítra' : 'Pozítří'}: ${e.t}`, s:`${P(e.place).name} · ${e.time}`, n:e.d}); });
@@ -700,7 +700,9 @@ function watchSection(){
      return `<div style="display:flex;flex-direction:column;gap:8px">${R.map(r => row(r, false)).join('')}${H.filter(h => h.real).map(h => row(h, false)).join('')}${H.filter(h => h.hint).slice(0, 4).map(h => row(h, true)).join('')}</div>`; })()}`;
 }
 /* ---------- hlídané smlouvy a další návrhy ---------- */
-const CTYPES = [['Elektřina – konec fixace','bolt','Energie'],['Plyn – konec fixace','flame','Energie'],['Povinné ručení','car','Pojištění auta'],['Havarijní pojištění','car','Pojištění auta'],['Pojištění domácnosti','home','Pojištění domácnosti'],['Hypotéka – konec fixace','wallet','Hypotéka a úvěr'],['Mobil a internet','phone','Něco jiného'],['Jiná smlouva','doc','Něco jiného']];
+const CTYPES = [['Elektřina – konec fixace','bolt','Energie'],['Plyn – konec fixace','flame','Energie'],['Mobil a internet','phone','Něco jiného'],['Jiná smlouva','doc','Něco jiného']];
+// finanční produkty (pojištění, hypotéky, úvěry) v aplikaci nejsou – vyžadují licenci
+const FIN_RE = /pojišt|ručení|hypot|úvěr|uver/i;
 function monthsLeft(ym){ const m = String(ym || '').match(/^(\d{4})-(\d{2})$/); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, 1), t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / DAY); }
 const ymText = ym => { const m = String(ym || '').match(/^(\d{4})-(\d{2})$/); return m ? `${+m[2]}/${m[1]}` : ''; };
 function contractSheet2(){ const c = S.ctr; contractSheet(c.i); S.ctr = {...S.ctr, ...c}; document.querySelectorAll('[data-a=ctype]').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === c.type)); }
@@ -710,7 +712,7 @@ function contractSheet(i = -1){
   openSheet(`${sheetHead(i >= 0 ? 'Upravit smlouvu' : 'Pohlídat smlouvu', 'Upozorníme vás 2 měsíce předem a najdeme lepší nabídku')}
    <div class="wrapchips">${CTYPES.map(([t, icn]) => `<button class="chip" data-a="ctype" data-id="${esc(t)}" aria-pressed="${S.ctr.type === t}">${ic(icn, 14)}${t}</button>`).join('')}</div>
    <div class="row" style="gap:10px"><div style="flex:1"><label class="lb" for="cend">Konec / výročí</label><input id="cend" class="input" type="month" style="margin-top:6px" value="${esc(S.ctr.end || '')}"></div><div style="flex:1"><label class="lb" for="cwho">Dodavatel</label><input id="cwho" class="input" style="margin-top:6px" placeholder="Nepovinné" value="${esc(S.ctr.who || '')}"></div></div>
-   ${i >= 0 ? `<button class="btn gold full" data-a="inqcat" data-id="${(CTYPES.find(x => x[0] === S.ctr.type) || CTYPES[7])[2]}">${ic('search', 17)}Najít lepší nabídku</button>` : ''}
+   ${i >= 0 ? `<button class="btn gold full" data-a="inqcat" data-id="${(CTYPES.find(x => x[0] === S.ctr.type) || CTYPES[CTYPES.length - 1])[2]}">${ic('search', 17)}Najít lepší nabídku</button>` : ''}
    <div class="row" style="gap:8px">${i >= 0 ? `<button class="btn ghost3d" style="flex:1" data-a="cdel" data-id="${i}">${ic('trash', 16)}Smazat</button>` : ''}<button class="btn primary" style="flex:2;min-height:50px" data-a="csave">${ic('check', 17)}Uložit</button></div>`);
 }
 const ctrRead = () => { if (!S.ctr) return; const e = $('#cend'), w = $('#cwho'); if (e) S.ctr.end = e.value; if (w) S.ctr.who = w.value.trim(); };
@@ -719,7 +721,6 @@ function watchHints(R){
   const xmas = (() => { const t = new Date(); t.setHours(0, 0, 0, 0); let x = new Date(t.getFullYear(), 11, 24); if (x < t) x = new Date(t.getFullYear() + 1, 11, 24); return Math.round((x - t) / DAY); })();
   if (xmas <= 40) out.push({k:'xmas', ic:'gift', col:'var(--pink)', bg:'var(--pinkSoft)', t:`Do Vánoc zbývá ${xmas} ${xmas === 1 ? 'den' : xmas < 5 ? 'dny' : 'dní'}`, s:'Tipy na dárky a poukazy z podniků v okolí', real:true});
   if (!C.some(c => /Elektřina|Plyn/.test(c.type))) out.push({k:'cnew', i:0, ic:'bolt', col:'var(--gold)', bg:'var(--warnSoft)', t:'Konec fixace energií', s:'Zadejte, kdy vám končí – ozveme se včas', hint:true});
-  if (!C.some(c => /ručení|Havarijní/.test(c.type))) out.push({k:'cnew', i:2, ic:'car', col:'var(--accentT)', bg:'var(--soft)', t:'Výročí povinného ručení', s:'Upozorníme 2 měsíce předem, ať stihnete srovnat', hint:true});
   if (!m.car?.name) out.push({k:'carset', ic:'car2', col:'var(--ok)', bg:'var(--okSoft)', t:(mth >= 9 || mth <= 2) ? 'Přezutí na zimní pneumatiky' : 'Přezutí pneumatik a STK', s:'Máte auto? Pohlídám přezutí, servis i STK', hint:true});
   if (!(m.routines && (+m.routines.hair || +m.routines.beauty))) out.push({k:'routine', ic:'cut', col:'var(--pink)', bg:'var(--pinkSoft)', t:'Kadeřník, kosmetika, masáž', s:'Připomenu další termín podle toho, jak často chodíte', hint:true});
   if (!(m.people || []).length) out.push({k:'people', ic:'gift', col:'var(--pink)', bg:'var(--pinkSoft)', t:'Narozeniny a svátky blízkých', s:'Přidejte mamku, tátu, partnera – poradím i dárek', hint:true});
@@ -764,11 +765,9 @@ function evSheet(id){ const e = EVT.find(x => x.id === id); if (!e) return; cons
    <div class="row" style="gap:8px"><button class="btn ${go ? 'gold' : 'primary'}" style="flex:1;min-height:50px" data-a="evgo" data-id="${id}">${ic('star', 17, go ? 'fill' : '')}${go ? 'Mám zájem' : 'Chci jít'}</button><button class="btn ghost3d" style="flex:1;min-height:50px" data-a="route" data-id="${e.place}">${ic('nav', 17)}Trasa</button></div>
    <span class="hint" style="text-align:center">${go ? 'Den předem vám akci připomeneme.' : 'Klepněte na „Chci jít“ a den předem vám akci připomeneme.'}</span>`); }
 /* ---------- Moje aktivity: rezervace, nákupy, poptávky ---------- */
-const INQ = [['car','Pojištění auta','#7B5CFF',['Povinné ručení i havarijní','Porovnáme nabídky pojišťoven']],['home','Pojištění domácnosti','#3DDC97',['Domácnost a nemovitost','Hlídáme i výročí smlouvy']],
- ['heart','Životní pojištění','#FF7EA8',['Pro vás i rodinu','Bez závazku']],['bolt','Energie','#F2C14E',['Elektřina a plyn','Než skončí fixace']],['wallet','Hypotéka a úvěr','#7FD8BE',['Refinancování i nová hypotéka','Porovnání sazeb']],
+const INQ = [['bolt','Energie','#F2C14E',['Elektřina a plyn','Než skončí fixace']],
  ['gift','Oslava a catering','#F2A3A0',['Narozeniny, firemní akce','Restaurace a catering v okolí']],['wrench','Řemeslník a opravy','#E9C98A',['Elektrikář, instalatér, malíř','Podniky z vašeho okolí']],['spark','Úklid a služby','#9DB6FF',['Úklid, hlídání, stěhování','Ověřené firmy z okolí']],['plus','Něco jiného','#A79FC4',['Napište, co potřebujete','Ozveme se s nabídkou']]];
-const INQ_Q = {'Pojištění auta':[['Auto','Značka a model, např. Škoda Octavia'],['Výročí smlouvy','Např. 2/2027'],['Současná pojišťovna','Nepovinné']],'Pojištění domácnosti':[['Typ bydlení','Byt / dům, m²'],['Výročí smlouvy','Např. 6/2027']],
- 'Životní pojištění':[['Pro koho','Já, partner, děti']],'Energie':[['Co','Elektřina / plyn / obojí'],['Konec fixace','Např. 3/2027'],['Měsíční záloha','Kč']],'Hypotéka a úvěr':[['Typ','Nová / refinancování / úvěr'],['Částka','Kč'],['Konec fixace','Nepovinné']],
+const INQ_Q = {'Energie':[['Co','Elektřina / plyn / obojí'],['Konec fixace','Např. 3/2027'],['Měsíční záloha','Kč']],
  'Oslava a catering':[['Kdy','Datum'],['Počet lidí','Např. 20'],['Rozpočet','Kč na osobu']],'Řemeslník a opravy':[['Co je potřeba','Např. výměna baterie v koupelně'],['Kdy','Co nejdřív / termín']],'Úklid a služby':[['Co a jak často','Např. úklid 1× týdně']],'Něco jiného':[]};
 const ISTAT = {new:['Odesláno','wait'], offers:['Nabídky','ok'], done:['Vyřízeno','ok'], cancel:['Zrušeno','']};
 const actSplit = () => { const B = (S.bookings || []).filter(b => b.status !== 'cancel');
@@ -790,7 +789,7 @@ function actItem(b){
 function actCard(){
   const A = actSplit(), t = S.actTab || 'res', L = {res:A.res, buy:A.buy, inq:A.inq}[t], open = L.filter(isOpen);
   const seg = `<div class="actseg">${[['res','Rezervace',A.res.filter(isOpen).length],['buy','Nákupy',A.buy.filter(isOpen).length],['inq','Poptávky',A.inq.filter(isOpen).length]].map(([k, l, n]) => `<button data-a="acttab" data-id="${k}" aria-pressed="${t === k}">${l}${n ? `<i>${n}</i>` : ''}</button>`).join('')}</div>`;
-  const empty = {res:'Žádná rezervace. Stůl, kadeřníka nebo servis zarezervujete u podniku.', buy:'Zatím žádný nákup. Objednávky, poukazy a uplatněné nabídky uvidíte tady.', inq:'Potřebujete pojištění, energie nebo řemeslníka? Pošlete poptávku a my vám najdeme nabídky.'}[t];
+  const empty = {res:'Žádná rezervace. Stůl, kadeřníka nebo servis zarezervujete u podniku.', buy:'Zatím žádný nákup. Objednávky, poukazy a uplatněné nabídky uvidíte tady.', inq:'Potřebujete energie, catering nebo řemeslníka? Pošlete poptávku a my vám najdeme nabídky.'}[t];
   return `<div class="card actcard"><div class="between"><h3>Moje aktivity</h3><button class="link" data-a="actall">Vše ${ic('chev', 13)}</button></div>${seg}
    ${(open.length ? open : L).slice(0, 2).map(actItem).join('') || `<span class="hint">${empty}</span>`}
    ${t === 'inq' ? `<button class="btn primary full" data-a="inqnew">${ic('plus', 17)}Nová poptávka</button>` : ''}</div>`;
@@ -807,7 +806,7 @@ function vActivity(){
 function inqSheet(){
   const f = S.inq = S.inq || {step:0};
   if (!f.step) return openSheet(`${sheetHead('Nová poptávka', 'Co potřebujete? Najdeme vám nabídky')}<div class="inqgrid">${INQ.map(([i, t, col, d]) => `<button class="qa2" data-a="inqcat" data-id="${t}" style="--t:${col}"><span class="qa2-i">${ic(i, 20)}</span><b>${t}</b><small>${d[0]}</small></button>`).join('')}</div>`);
-  const Q = INQ_Q[f.cat] || [], it = INQ.find(x => x[1] === f.cat) || INQ[8];
+  const Q = INQ_Q[f.cat] || [], it = INQ.find(x => x[1] === f.cat) || INQ[INQ.length - 1];
   openSheet(`${sheetHead(f.cat, it[3][1])}
    ${Q.map(([l, ph], i) => `<div><label class="lb" for="iq${i}">${l}</label><input id="iq${i}" class="input" style="margin-top:6px" placeholder="${ph}" value="${esc(f['q' + i] || '')}"></div>`).join('')}
    <div><label class="lb" for="iqn">${Q.length ? 'Poznámka' : 'Co potřebujete'}</label><textarea id="iqn" class="input" rows="3" style="margin-top:6px" placeholder="${Q.length ? 'Cokoli dalšího, co je dobré vědět' : 'Popište, co hledáte'}">${esc(f.note || '')}</textarea></div>
@@ -1156,7 +1155,7 @@ function watchAdd(){
   openSheet(`${sheetHead('Co vám máme pohlídat?', 'Připomeneme to včas a nabídneme, co se hodí')}
    ${T('gift', 'var(--pink)', 'Narozeniny a svátky blízkých', 'Připomeneme předem a poradíme s dárkem', 'rem', 'people')}
    ${T('heart', 'var(--pink)', 'Výročí a důležitá data', 'Svatební výročí, den seznámení…', 'wcustom', 'new-anniv')}
-   ${T('doc', 'var(--gold)', 'Smlouvy a pojištění', 'Energie, pojištění, hypotéka, mobil', 'cnew', '0')}
+   ${T('doc', 'var(--gold)', 'Smlouvy', 'Energie, mobil a internet', 'cnew', '0')}
    ${T('car', 'var(--ok)', 'Auto: STK, přezutí, servis', 'Termíny podle vašeho auta', 'rem', 'carset')}
    ${T('repeat', 'var(--accentT)', 'Pravidelné služby', 'Kadeřník, kosmetika, úklid…', 'rem', 'routine')}
    ${T('clock', 'var(--accentT)', 'Vlastní připomínka', 'Cokoli s datem, jednorázově nebo každý rok', 'wcustom', 'new-other')}`);

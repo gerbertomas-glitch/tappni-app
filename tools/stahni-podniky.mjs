@@ -13,7 +13,7 @@ const km = fs.readFileSync(path.join(ROOT, 'src/areas.js'), 'utf8').match(/^cons
 vm.runInContext('const now = () => Date.now();\n' + km + '\n' + fs.readFileSync(path.join(ROOT, 'src/osm.js'), 'utf8'), ctx);
 const OSM_AREAS = vm.runInContext('OSM_AREAS', ctx), osmPlace = vm.runInContext('osmPlace', ctx);
 
-const TYPES = `nwr(area.a)["name"]["shop"];nwr(area.a)["name"]["amenity"~"^(restaurant|biergarten|fast_food|food_court|pub|bar|cafe|ice_cream|pharmacy|doctors|dentist|clinic|veterinary|fuel|car_wash|driving_school|car_rental|cinema|theatre|nightclub|arts_centre)$"];nwr(area.a)["name"]["healthcare"];nwr(area.a)["name"]["tourism"~"^(hotel|guest_house|motel|hostel|apartment|chalet)$"];nwr(area.a)["name"]["leisure"~"^(fitness_centre|sports_centre|bowling_alley|escape_game|dance)$"];nwr(area.a)["name"]["craft"];nwr(area.a)["name"]["office"~"^(insurance|estate_agent|travel_agent)$"];`;
+const TYPES = `nwr(area.a)["name"]["shop"];nwr(area.a)["name"]["amenity"~"^(restaurant|biergarten|fast_food|food_court|pub|bar|cafe|ice_cream|pharmacy|doctors|dentist|clinic|veterinary|fuel|car_wash|driving_school|car_rental|cinema|theatre|nightclub|arts_centre)$"];nwr(area.a)["name"]["healthcare"];nwr(area.a)["name"]["tourism"~"^(hotel|guest_house|motel|hostel|apartment|chalet)$"];nwr(area.a)["name"]["leisure"~"^(fitness_centre|sports_centre|bowling_alley|escape_game|dance)$"];nwr(area.a)["name"]["craft"];nwr(area.a)["name"]["office"~"^(estate_agent|travel_agent)$"];`;
 const URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
