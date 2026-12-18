@@ -3,7 +3,7 @@
 const GEO = {bistro:[50.4146,14.9018], dvorek:[50.4136,14.9031], barber:[50.4104,14.9071], lea:[50.4121,14.9082], pneu:[50.4061,14.9252], servis:[50.419,14.9172], hotel:[50.4157,14.8972], fyzio:[50.4171,14.9056], kvetiny:[50.4114,14.9044], boty:[50.4129,14.9106], oc:[50.4072,14.9330]};
 const HM = {el:null, map:null, mode:'places', layer:null, sig:'', sel:null, fs:false, ok:null, me:null};
 const HMCOL = {Gastro:'#FF7A45', Krása:'#FF5FA2', Auto:'#4FA3FF', Zdraví:'#2FBF83', Ubytování:'#9B6BFF', Obchody:'#F2B53A', Služby:'#22B8C9', 'Nákupní centrum':'#7B5CFF'};
-const hmLL = p => GEO[p.id] || p.ll || (p.mall ? GEO.oc : null);
+const hmLL = p => GEO[p.id] || p.ll || (p.mall ? GEO[p.mall] || (P(p.mall) || {}).ll || null : null);
 const HMC = [50.4125, 14.9080];
 function hmItems(){
   const offs = myOffers();

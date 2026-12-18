@@ -122,7 +122,7 @@ async function podnikyImport(k){
   return {n:out.length, at:d.at || ''};
 }
 // Olympia (oc + nájemci) a podniky s vlastním účtem zůstávají; ostatní ukázkové podniky a jejich akce pryč
-const keepPlace = p => p.id === 'oc' || p.id.startsWith('oc_') || p.mall || p.src === 'osm' || !!p.owner;
+const keepPlace = p => p.id === 'oc' || p.id.startsWith('oc_') || !!M3MALL[p.id] || !!M3MALL[p.id.split('_')[0]] || p.kind === 'mall' || p.mall || p.src === 'osm' || !!p.owner;
 let dbFixRun = false, dbFixRetry = 0;
 async function dbFix(list){
   if (dbFixRun || !API.del) return; dbFixRun = true;

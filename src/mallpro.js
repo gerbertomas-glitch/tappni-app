@@ -5,7 +5,10 @@ const MALL_DEF = {
   oc: {parkInfo:'Parkoviště přímo u vchodů do centra', parkSectors:['A', 'B', 'C', 'D', 'E'],
     transport:[['car', 'U dálnice D10, jižní okraj Mladé Boleslavi']],
     coupon:{t:'Káva zdarma k nákupu nad 500 Kč ve Food courtu', code:'OLYMPIA'},
-    challenge:{n:3, reward:'Káva zdarma'}, rewards:[[50, 'Káva zdarma'], [150, 'Dárkový poukaz 100 Kč'], [400, 'Dárkový poukaz 300 Kč']]}
+    challenge:{n:3, reward:'Káva zdarma'}, rewards:[[50, 'Káva zdarma'], [150, 'Dárkový poukaz 100 Kč'], [400, 'Dárkový poukaz 300 Kč']]},
+  wcm: {parkInfo:'Parkování v podzemí (−1, −2), v parkovacím domě (patro 2) a na střeše (patro 3). Z parkovišť jezdí výtahy do obchodů i do food courtu.', parkSectors:['−2', '−1', '2', '3'],
+    transport:[['user', 'Metro B Černý Most, pak pár minut pěšky nebo autobusem'], ['car', 'Z Pražského okruhu a dálnice D10, exit Černý Most']],
+    coupon:null, challenge:{n:3, reward:'Káva zdarma ve food courtu'}, rewards:[[50, 'Káva zdarma'], [150, 'Dárkový poukaz 100 Kč'], [400, 'Dárkový poukaz 300 Kč']]}
 };
 const MALL_GEN = {parkInfo:'', parkSectors:['A', 'B', 'C', 'D'], transport:[], coupon:null, challenge:{n:3, reward:'Odměna centra'}, rewards:[[50, 'Odměna centra'], [150, 'Dárkový poukaz 100 Kč']]};
 function mallCfg(p){ const c = {...(MALL_DEF[p.id] || MALL_GEN), ...(p.mcfg || {})}; c.transport = (c.transport || []).map(x => typeof x === 'string' ? ['nav', x] : x); if (!(c.parkSectors || []).length) c.parkSectors = ['A']; return c; }
@@ -14,12 +17,12 @@ const MST = {new:['Nově otevřeno', 'var(--ok)'], soon:['Brzy otevíráme', 'va
 const M3GOODS = {food:'potraviny jídlo nákup ovoce zelenina pečivo maso drogerie pití', fashion:'oblečení móda trička kalhoty bunda šaty džíny svetr kabát', shoes:'boty obuv tenisky kozačky sandály',
   electro:'elektro mobil telefon nabíječka sluchátka notebook počítač televize tv tablet kabel', sport:'sport lyže kolo běh fitness outdoor stan batoh', drug:'drogerie kosmetika šampon parfém krém',
   oper:'mobil telefon tarif internet sim nabíječka', kids:'hračky děti lego zvířata krmivo', gastro:'jídlo pizza káva oběd restaurace burger zmrzlina dezert', jewel:'šperky hodinky prsten náušnice dárek',
-  beauty:'kadeřnictví střih nehty kosmetika', books:'knihy papírnictví dárek', pharm:'lékárna léky vitamíny zdraví', other:'služby dárky'};
+  beauty:'kadeřnictví střih nehty kosmetika', books:'knihy papírnictví dárek', pharm:'lékárna léky vitamíny zdraví', other:'služby dárky', fun:'kino film zábava fitness posilovna sauna wellness bazén'};
 const MPOI = {wc:['WC', 'check'], atm:['Bankomat', 'card'], kids:['Dětský koutek', 'star'], bike:['Stojan na kola', 'nav']};
 
 /* ---- data ---- */
 function mallTenants(p){
-  if (p.id === 'oc') return M3T.filter(t => t[1]).map(t => { const pl = P('oc_' + t[0]) || {}; return {id:'oc_' + t[0], unit:t[0], name:t[1], mcat:t[2], col:M3C[t[2]][1], cat:M3C[t[2]][0], deal:t[5] || '', img:t[6] || pl.img, status:pl.status || '', tags:pl.tags || '', menu:pl.menu, plan:true}; });
+  if (M3MALL[p.id]) return m3Prep(M3MALL[p.id]).T.filter(t => t[1]).map(t => { const pl = P(p.id + '_' + t[0]) || {}; return {id:p.id + '_' + t[0], fl:t.f, unit:t[0], name:t[1], mcat:t[2], col:M3C[t[2]][1], cat:M3C[t[2]][0], deal:t[5] || '', img:t[6] || pl.img, status:pl.status || '', tags:pl.tags || '', menu:pl.menu, plan:true}; });
   return PL().filter(x => x.mall === p.id && !x.vacant).map(x => ({id:x.id, name:x.name, mcat:x.mcat || 'other', col:'#7B5CFF', cat:x.cat, deal:x.deal || '', img:x.img, status:x.status || '', tags:x.tags || '', menu:x.menu, plan:false}));
 }
 const mallOpenNow = p => /otevřeno|nonstop/.test(p.week ? weekOpen(p.week) : (p.open || ''));
@@ -48,10 +51,11 @@ function mallLog(mallId, key){ try { API.set('mstats', mallId + '_' + dayKey(), 
 const mAv = t => `<span class="m-av" style="background:${t.col}">${esc((t.name || '?').slice(0, 1))}</span>`;
 function mTenRow(t, p){
   const st = MST[t.status];
-  return `<div class="m-row"><button class="m-rmain" data-a="place" data-id="${t.id}">${mAv(t)}<span class="tx"><b>${esc(t.name)}</b><span class="small muted">${esc(t.cat)}${st ? ` · <span style="color:${st[1]};font-weight:800">${st[0]}</span>` : !mallOpenNow(p) ? ' · zavřeno' : ''}</span>${t.deal ? `<span class="small" style="color:var(--gold);font-weight:800">${ic('tag', 12)} ${esc(t.deal)}</span>` : ''}</span></button>
+  return `<div class="m-row"><button class="m-rmain" data-a="place" data-id="${t.id}">${mAv(t)}<span class="tx"><b>${esc(t.name)}</b><span class="small muted">${esc(t.cat)}${t.fl != null && M3MALL[p.id] && M3MALL[p.id].FL.length > 1 ? ' · patro ' + String(t.fl).replace('-', '−') : ''}${st ? ` · <span style="color:${st[1]};font-weight:800">${st[0]}</span>` : !mallOpenNow(p) ? ' · zavřeno' : ''}</span>${t.deal ? `<span class="small" style="color:var(--gold);font-weight:800">${ic('tag', 12)} ${esc(t.deal)}</span>` : ''}</span></button>
     ${t.plan ? `<button class="m-go" data-a="m3go" data-id="${t.unit}" aria-label="Navést k ${esc(t.name)}">${ic('nav', 16)}<span>Navést</span></button>` : ''}</div>`;
 }
 function vMall(p){
+  if (M3MALL[p.id]) m3Use(p.id);
   const tab = S.mtab && S.mtabFor === p.id ? S.mtab : 'prehled', fav = myFavs().has(p.id), T = mallTenants(p), cfg = mallCfg(p);
   const offs = myOffers().filter(o => o.place === p.id || (o.place || '').startsWith(p.id + '_')), deals = T.filter(t => t.deal), E = EVT.filter(e => e.place === p.id);
   const open = mallOpenNow(p), tabs = [['prehled', 'Přehled', 'store'], ['obchody', 'Obchody', 'search'], ['mapa', 'Mapa', 'pin'], ['akce', 'Akce', 'tag'], ['sluzby', 'Služby', 'star']];
@@ -62,7 +66,7 @@ function vMall(p){
     <div class="m-live"><span><b>${open ? T.filter(t => t.status !== 'closed' && t.status !== 'soon').length : 0}</b> obchodů otevřeno</span><span><b>${deals.length + offs.length}</b> akcí</span><span><b>${E.length}</b> událostí</span></div></div>
    <div class="m-tabs" role="tablist">${tabs.map(([k, l, i]) => `<button role="tab" data-a="mtab" data-id="${k}" aria-selected="${tab === k}">${ic(i, 17)}<span>${l}</span></button>`).join('')}</div>
    ${body}
-   <div class="m-admin"><button class="btn ghost3d sm" data-a="mstats" data-id="${p.id}">${ic('chart', 15)}Statistiky a nastavení centra</button>${p.id === 'oc' ? `<button class="btn ghost3d sm" data-a="m3admin">${ic('edit', 15)}Správa nájemců</button>` : ''}</div>
+   <div class="m-admin"><button class="btn ghost3d sm" data-a="mstats" data-id="${p.id}">${ic('chart', 15)}Statistiky a nastavení centra</button>${M3MALL[p.id] ? `<button class="btn ghost3d sm" data-a="m3admin">${ic('edit', 15)}Správa nájemců</button>` : ''}</div>
    <p class="hint">Obsazenost je zatím odhad podle běžné návštěvnosti centra. Jakmile poběží NFC stojany, bude podle skutečných návštěv.</p></div>`;
 }
 function mCrowdCard(){
@@ -105,7 +109,7 @@ function mObchody(p, {T}){
    <div class="m-list" id="mlist">${L.map(t => mTenRow(t, p)).join('') || `<div class="empty">Nic jsme nenašli. Zkuste jiné slovo.</div>`}</div>`;
 }
 function mMapa(p, {T}){
-  if (p.id !== 'oc') return `<div class="card" style="text-align:center;align-items:center">${ic('pin', 28)}<b>Plánek centra připravujeme</b><span class="small muted">Jakmile správa centra dodá plánek, přibude navigace k obchodům.</span><button class="btn ghost3d" data-a="route" data-id="${p.id}">${ic('nav', 16)}Trasa do centra</button></div>`;
+  if (!M3MALL[p.id]) return `<div class="card" style="text-align:center;align-items:center">${ic('pin', 28)}<b>Plánek centra připravujeme</b><span class="small muted">Jakmile správa centra dodá plánek, přibude navigace k obchodům.</span><button class="btn ghost3d" data-a="route" data-id="${p.id}">${ic('nav', 16)}Trasa do centra</button></div>`;
   const stops = (S.mstops || []).filter(u => m3T(u)), order = mStopOrder(stops);
   return `<div class="m-poi">${Object.keys(MPOI).filter(k => M3POI.some(x => x[0] === k)).map(k => `<button class="chip sm" data-a="mpoi" data-id="${k}">${ic(MPOI[k][1], 14)}${MPOI[k][0]}</button>`).join('')}</div>
    <div><div class="between"><h2>Plánek a navigace</h2><span class="small muted">posun prstem · zoom a otáčení dvěma prsty</span></div><div id="m3slot" class="m3slot"></div></div>
@@ -120,9 +124,9 @@ function mMapa(p, {T}){
 // pořadí zastávek: vždy nejbližší další obchod od aktuálního místa
 function mStopOrder(ids){
   if (!ids.length) return [];
-  const c = u => { const r = m3Rect(m3T(u)); return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; };
+  const c = u => { const t = m3T(u), r = m3Rect(t); return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, t.f]; };
   let at = m3StartPt(M3.start), left = [...ids], out = [];
-  while (left.length){ left.sort((a, b) => Math.hypot(c(a)[0] - at[0], c(a)[1] - at[1]) - Math.hypot(c(b)[0] - at[0], c(b)[1] - at[1])); const n = left.shift(); out.push(n); at = c(n); }
+  while (left.length){ left.sort((a, b) => m3Far(c(a), at) - m3Far(c(b), at)); const n = left.shift(); out.push(n); at = c(n); }
   return S.mstopOrd && S.mstopOrd.join() && S.mstopOrd.length === out.length && S.mstopOrd.every(x => ids.includes(x)) ? S.mstopOrd : (S.mstopOrd = out);
 }
 function mAkce(p, {T, cfg, offs, deals, E}){
@@ -136,7 +140,7 @@ function mAkce(p, {T, cfg, offs, deals, E}){
    ${(f === 'all' || f === 'events') && E.length ? `<div class="sec"><h2>Kalendář událostí</h2></div><div style="display:flex;flex-direction:column;gap:8px">${E.map(e => { const go = (S.me.goEvents || []).includes(e.id); return `<div class="m-row"><button class="m-rmain" data-a="evopen" data-id="${e.id}">${photo(e.img, 'star')}<span class="tx"><b>${esc(e.t)}</b><span class="small muted">${(d => DN[d.getDay()] + ' ' + d.getDate() + '. ' + (d.getMonth() + 1) + '.')(evDate(e))} · ${esc(e.time || '')} · ${esc(e.price || '')}</span></span></button><button class="m-go" data-a="evgo" data-id="${e.id}" aria-pressed="${go}">${ic(go ? 'check' : 'bell', 16)}<span>${go ? 'Půjdu' : 'Připomenout'}</span></button></div>`; }).join('')}</div>` : ''}`;
 }
 function mSluzby(p, {T, cfg}){
-  const food = T.filter(t => t.mcat === 'gastro'), car = (S.me.park || {}).mall === p.id ? S.me.park : null, hunt = huntGet().filter(k => M3NFC.some(n => n[0] === k));
+  const food = T.filter(t => t.mcat === 'gastro'), car = (S.me.park || {}).mall === p.id ? S.me.park : null, hunt = M3MALL[p.id] ? huntGet().filter(k => M3NFC.some(n => n[0] === k)) : [];
   return `<div class="sec"><h2>${ic('food', 18)} Food court</h2></div>
    ${food.length ? `<div class="m-list">${food.map(t => `<div class="m-row"><button class="m-rmain" data-a="place" data-id="${t.id}">${mAv(t)}<span class="tx"><b>${esc(t.name)}</b><span class="small muted">${t.menu ? t.menu.slice(0, 2).map(m => esc(m[0]) + (m[1] ? ' ' + m[1] + ' Kč' : '')).join(' · ') : esc(t.cat)}</span></span></button>${t.menu ? `<button class="m-go" data-a="order" data-id="${t.id}">${ic('bag', 16)}<span>Objednat předem</span></button>` : t.plan ? `<button class="m-go" data-a="m3go" data-id="${t.unit}">${ic('nav', 16)}<span>Navést</span></button>` : ''}</div>`).join('')}</div>` : `<div class="empty">Restaurace zatím správa centra nedoplnila.</div>`}
    <div class="sec"><h2>${ic('park', 18)} Parkování</h2></div>
@@ -146,8 +150,8 @@ function mSluzby(p, {T, cfg}){
    <div class="card">${(cfg.transport || []).map(([i, t]) => `<div class="row" style="gap:10px">${ic(i, 18)}<span>${esc(t)}</span></div>`).join('')}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost3d sm" data-a="route" data-id="${p.id}">${ic('nav', 15)}Autem</button><button class="btn ghost3d sm" data-a="mtransit" data-id="${p.id}">${ic('user', 15)}MHD a pěšky</button></div></div>
    <div class="sec"><h2>${ic('star', 18)} Pro rodiny</h2></div>
-   <div class="card">${p.id === 'oc' ? `<div class="row" style="gap:8px;flex-wrap:wrap">${Object.keys(MPOI).filter(k => M3POI.some(x => x[0] === k)).map(k => `<button class="btn ghost3d sm" data-a="mpoi" data-id="${k}">${ic(MPOI[k][1], 15)}${MPOI[k][0]}</button>`).join('')}</div>
-    <div class="m-ch"><div class="between small"><b>Hledačka pro děti: najděte všechny NFC stojany</b><span>${hunt.length} / ${M3NFC.length}</span></div><div class="bar2"><i style="width:${Math.round(hunt.length / M3NFC.length * 100)}%"></i></div><span class="small muted">Přiložte telefon ke stojanu nebo načtěte jeho QR. Za všechny je odměna v infocentru.</span></div>` : `<span class="small muted">Dětské koutky a zábavu doplní správa centra.</span>`}</div>
+   <div class="card">${M3MALL[p.id] ? `<div class="row" style="gap:8px;flex-wrap:wrap">${Object.keys(MPOI).filter(k => M3POI.some(x => x[0] === k)).map(k => `<button class="btn ghost3d sm" data-a="mpoi" data-id="${k}">${ic(MPOI[k][1], 15)}${MPOI[k][0]}</button>`).join('')}</div>
+    ${M3NFC.length ? `<div class="m-ch"><div class="between small"><b>Hledačka pro děti: najděte všechny NFC stojany</b><span>${hunt.length} / ${M3NFC.length}</span></div><div class="bar2"><i style="width:${Math.round(hunt.length / M3NFC.length * 100)}%"></i></div><span class="small muted">Přiložte telefon ke stojanu nebo načtěte jeho QR. Za všechny je odměna v infocentru.</span></div>` : ''}` : `<span class="small muted">Dětské koutky a zábavu doplní správa centra.</span>`}</div>
    <div class="sec"><h2>${ic('mail', 18)} Infocentrum</h2></div>
    <div class="m-qa m-qa3">${[['info', 'mail', 'Napsat dotaz'], ['lost', 'search', 'Ztráty a nálezy'], ['borrow', 'heart', 'Půjčit kočárek / vozík']].map(([k, i, l]) => `<button data-a="mreq" data-id="${p.id}|${k}">${ic(i, 20)}<span>${l}</span></button>`).join('')}</div>
    <button class="card m-car" data-a="voucher" data-id="${p.id}">${ic('gift', 20)}<span style="flex:1;text-align:left"><b>Dárková karta centra</b><span class="small muted" style="display:block">Platí ve všech zapojených obchodech, pošlete ji i blízkým</span></span>${ic('chev', 16)}</button>`;
@@ -205,13 +209,13 @@ async function mallAction(a, id){
     case 'mfl': S.mfl = {...(S.mfl || {}), [id]:!(S.mfl || {})[id]}; draw(true); return true;
     case 'maf': S.maf = id; draw(true); return true;
     case 'mpoi': { const L = M3POI.map((x, i) => ['poi' + i, x]).filter(([, x]) => x[0] === id); if (!L.length) return true;
-      const s = m3StartPt(M3.start); L.sort((a, b) => Math.hypot(a[1][1] - s[0], a[1][2] - s[1]) - Math.hypot(b[1][1] - s[0], b[1][2] - s[1]));
+      const s = m3StartPt(M3.start), f3 = x => [x[1], x[2], x[3] != null ? x[3] : M3FL[0][0]]; L.sort((a, b) => m3Far(f3(a[1]), s) - m3Far(f3(b[1]), s));
       mallGo(L[0][0]); return true; }
     case 'mstop': { const s = new Set(S.mstops || []); s.has(id) ? s.delete(id) : s.add(id); S.mstops = [...s]; S.mstopOrd = null; S.mstopAt = 0; draw(true); return true; }
     case 'mstopclr': S.mstops = []; S.mstopOrd = null; S.mstopAt = 0; draw(true); return true;
     case 'mstopgo': { const o = mStopOrder(S.mstops || []); if (!o.length) return true; let i = S.mstopAt || 0;
       if (i >= o.length){ i = 0; M3.start = 'H'; }
-      else if (i > 0){ const r = m3Rect(m3T(o[i - 1])); M3.custom = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; M3.start = 'map'; }
+      else if (i > 0){ const t = m3T(o[i - 1]), r = m3Rect(t); M3.custom = m3Snap([(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, t.f]).q; M3.start = 'map'; }
       S.mstopAt = i + 1; draw(true); setTimeout(() => m3Go(o[i]), 60); return true; }
     case 'mpark': S.mpk = null; mParkSheet(id); return true;
     case 'mpksec': S.mpk = {...(S.mpk || {}), sector:id}; mParkSheet(S.stack[S.stack.length - 1] || 'oc'); return true;

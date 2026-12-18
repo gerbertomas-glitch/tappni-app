@@ -830,7 +830,7 @@ function dPlaces(){
   if (f.club) L = L.filter(p => (p.of || 0) > 0);
   if (f.deal) L = L.filter(p => p.deal || offs.some(o => o.place === p.id));
   if (f.fav) L = L.filter(p => myFavs().has(p.id));
-  if (f.mall) L = L.filter(p => p.mall || p.id === 'oc');
+  if (f.mall) L = L.filter(p => p.mall || p.kind === 'mall');
   const so = S.dsort || 'near';
   const cmp = so === 'top' ? (a, b) => (b.rating || 0) - (a.rating || 0) : so === 'az' ? (a, b) => a.name.localeCompare(b.name, 'cs') : (a, b) => (S.area && placeLL(a) && placeLL(b) ? kmBetween(S.area.ll, placeLL(a)) - kmBetween(S.area.ll, placeLL(b)) : distM(a) - distM(b)) || a.name.localeCompare(b.name, 'cs');
   // při hledání má přednost shoda v názvu: celý název → začátek názvu → název obsahuje → ostatní údaje
@@ -966,15 +966,15 @@ function vPlace(id){
    ${pend ? `<div class="card" style="background:var(--soft);border-color:transparent;flex-direction:row;align-items:center">${ic('clock', 22)}<span style="flex:1"><b>Čeká na potvrzení obsluhou</b><div class="small muted">Návštěva odeslána ${ago(pend.created)}</div></span></div>` : ''}
    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${acts.map(([i, l, a]) => `<button class="card" data-a="${a}" data-id="${id}" style="padding:10px 0;align-items:center;gap:5px;font-weight:800;font-size:12.5px${p.unv ? ';grid-column:span 4;flex-direction:row;justify-content:center' : ''}">${ic(i, 21)}<span>${l}</span></button>`).join('')}</div>
    ${p.lunch ? `<div class="card dark"><span class="demo" style="color:#9AA3B5">Dnes v poledne</span><b style="font-size:17px">${esc(p.lunch.t)}</b><div class="between"><span><b style="font-size:21px">${p.lunch.p} Kč</b> <s style="opacity:.6">${p.lunch.o} Kč</s></span><div class="row" style="gap:6px"><button class="btn sm" data-a="order" data-id="${id}" style="background:transparent;color:#fff;border-color:#3A4152">Objednat</button><button class="btn sm" data-a="table" data-id="${id}" style="background:var(--card);color:var(--text);border:0">Stůl</button></div></div></div>` : ''}
-   ${p.deal ? `<button class="card" data-a="m3nav" data-id="${p.unit}" style="flex-direction:row;align-items:center;text-align:left"><span class="ico" style="background:var(--soft);color:var(--gold)">${ic('tag', 20)}</span><span style="flex:1"><b>${esc(p.deal)}</b><div class="small muted">Akce v prodejně · dovedeme vás k ní</div></span>${ic('nav', 18)}</button>` : ''}
+   ${p.deal ? `<button class="card" data-a="m3nav" data-id="${p.id}" style="flex-direction:row;align-items:center;text-align:left"><span class="ico" style="background:var(--soft);color:var(--gold)">${ic('tag', 20)}</span><span style="flex:1"><b>${esc(p.deal)}</b><div class="small muted">Akce v prodejně · dovedeme vás k ní</div></span>${ic('nav', 18)}</button>` : ''}
    ${offers.map(o => `<button class="card" data-a="offer" data-id="${o.id}" style="flex-direction:row;align-items:center;text-align:left"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('tag', 20)}</span><span style="flex:1"><b>${esc(o.title)}</b><div class="small muted">${o.aud === 'all' ? 'Pro všechny' : 'Jen pro vás'} · ${kc(o.price)} Kč${o.old ? ` místo ${kc(o.old)} Kč` : ''}</div></span>${ic('chev', 16)}</button>`).join('')}
    ${(() => { const E = EVT.filter(e => e.place === id); return E.length ? `<div class="sec"><h2>Akce</h2></div><div class="hscroll">${E.map(e => evCard({...e, why:evWhy(e), go:(S.me.goEvents || []).includes(e.id)})).join('')}</div>` : ''; })()}
    ${p.services ? `<div class="card"><h3>${p.kind === 'stay' ? 'Pokoje' : 'Ceník'}</h3>${p.services.map(([n, cc]) => `<div class="between" style="border-top:1px solid var(--line);padding-top:8px"><span>${esc(n)}</span><span class="row" style="gap:10px"><b>${kc(cc)} Kč</b><button class="btn sm soft" data-a="book" data-id="${id}" data-s="${esc(n)}">${p.kind === 'stay' ? 'Poptat' : 'Objednat'}</button></span></div>`).join('')}</div>` : ''}
    ${p.menu ? `<div class="card"><h3>${food ? 'Menu' : 'Nabídka'}</h3>${p.menu.map(([n, cc]) => `<div class="between" style="border-top:1px solid var(--line);padding-top:8px"><span>${esc(n)}</span><b>${kc(cc)} Kč</b></div>`).join('')}</div>` : ''}
    ${p.of ? `<div class="card"><div class="between"><h3>Vaše razítka ${c} / ${p.of}</h3><span class="small muted">${esc(p.reward)}</span></div><div class="stamps ${p.of > 12 ? 'many' : ''}">${Array.from({length:p.of}, (_, i) => `<i class="${i < c ? 'f' : ''}"></i>`).join('')}</div>${c >= p.of ? `<b style="color:var(--ok)">${ic('gift', 16)} Odměna je připravená. Řekněte si o ni obsluze.</b>` : '<span class="hint">Razítko dostanete, když obsluha potvrdí návštěvu nebo vyřídí objednávku.</span>'}</div>` : ''}
-   ${p.mall ? `<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('store', 20)}</span><span style="flex:1"><b>V OC Olympia Mladá Boleslav</b><div class="small muted">Dovedeme vás k obchodu ve 3D plánku centra</div></span><button class="btn primary sm" data-a="m3nav" data-id="${p.unit}">${ic('nav', 15)}Navigovat</button></div>` : ''}
+   ${p.mall ? `<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('store', 20)}</span><span style="flex:1"><b>V ${esc((P(p.mall) || {}).name || 'obchodním centru')}</b><div class="small muted">${p.fl != null && M3MALL[p.mall] && M3MALL[p.mall].FL.length > 1 ? 'Patro ' + String(p.fl).replace('-', '−') + ' · ' : ''}Dovedeme vás k obchodu v plánku centra</div></span><button class="btn primary sm" data-a="m3nav" data-id="${p.id}">${ic('nav', 15)}Navigovat</button></div>` : ''}
    ${gbpInfo(p)}
-   ${p.mall ? `<button class="btn ghost3d full" data-a="m3edit" data-id="${p.unit}">${ic('edit', 16)}Upravit profil (správa centra / nájemce)</button>` : ''}
+   ${p.mall ? `<button class="btn ghost3d full" data-a="m3edit" data-id="${p.id}">${ic('edit', 16)}Upravit profil (správa centra / nájemce)</button>` : ''}
   </div>`;
 }
 function gbpInfo(p){
@@ -1108,7 +1108,7 @@ function notifs(){
   if (!S.me) return [];
   const rd = new Set(S.me.nread || []), out = [], since = S.me.created || 0, add = n => out.push({...n, read:rd.has(n.id)});
   myOffers().forEach(o => { const p = P(o.place); add({id:'o:' + o.id, g:'Akce', ts:o.created || 0, ic:o.type === 'flash' ? 'bolt' : 'tag', col:'var(--gold)', t:`${o.type === 'flash' ? 'Blesková akce' : o.aud !== 'all' ? 'Akce jen pro vás' : 'Nová akce'}: ${o.title}`, s:`${p.name}${o.price ? ' · ' + kc(o.price) + ' Kč' : ''}`, a:'offer', aid:o.id}); });
-  PL().filter(p => p.mall && p.deal && (myFavs().has(p.id) || myFavs().has('oc'))).forEach(p => add({id:'d:' + p.id + ':' + p.deal, g:'Akce', ts:0, ic:'tag', col:'var(--gold)', t:`Akce v OC Olympia: ${p.deal}`, s:p.name, a:'place', aid:p.id}));
+  PL().filter(p => p.mall && p.deal && (myFavs().has(p.id) || myFavs().has(p.mall))).forEach(p => add({id:'d:' + p.id + ':' + p.deal, g:'Akce', ts:0, ic:'tag', col:'var(--gold)', t:`Akce v ${(P(p.mall) || {}).short || (P(p.mall) || {}).name || 'centru'}: ${p.deal}`, s:p.name, a:'place', aid:p.id}));
   S.bookings.forEach(b => { if (!['ok', 'prep', 'done', 'deny'].includes(b.status)) return; const p = P(b.placeId); if (!p) return;
     const T = {ok:['Potvrzeno', 'check', 'var(--ok)'], prep:['Připravuje se', 'clock', 'var(--accentT)'], done:['Hotovo, můžete vyzvednout', 'check', 'var(--ok)'], deny:['Bohužel zamítnuto', 'close', 'var(--red)']}[b.status];
     add({id:'b:' + b.id + ':' + b.status, g:'Pro vás', ts:b.at || b.created, ic:T[1], col:T[2], t:`${p.name}: ${T[0]}`, s:esc(b.item || b.title || b.service || (b.kind === 'inquiry' ? 'Poptávka' : 'Rezervace')), a:'act'}); });
@@ -1174,7 +1174,7 @@ async function visit(id, offer){
   } catch (e) { err(e); }
 }
 const checkTag = () => { if (S.pendingPlace && S.me && P(S.pendingPlace)) openTag(S.pendingPlace); };
-function openTag(id){ S.pendingPlace = null; if (!P(id)) return; if (P(id).kind === 'mall'){ const at = S.pendingAt || 'H'; S.pendingAt = null; return m3FromTag(at); } S.mode = 'user'; S.stack = [id]; draw(); openSheet(`${sheetHead('Vítejte v podniku', esc(P(id).name))}${photo(P(id).img, P(id).ic, '', 'height:150px;border-radius:16px')}<button class="btn primary full" data-a="tap" data-id="${id}">${ic('nfc', 18)}Potvrdit návštěvu a získat razítko</button><button class="btn full" data-a="close">Jen se dívám</button>`); }
+function openTag(id){ S.pendingPlace = null; if (!P(id)) return; if (P(id).kind === 'mall'){ const at = S.pendingAt || 'H'; S.pendingAt = null; return m3FromTag(at, id); } S.mode = 'user'; S.stack = [id]; draw(); openSheet(`${sheetHead('Vítejte v podniku', esc(P(id).name))}${photo(P(id).img, P(id).ic, '', 'height:150px;border-radius:16px')}<button class="btn primary full" data-a="tap" data-id="${id}">${ic('nfc', 18)}Potvrdit návštěvu a získat razítko</button><button class="btn full" data-a="close">Jen se dívám</button>`); }
 function offerSheet(oid){
   const o = S.offers.find(x => x.id === oid); if (!o) return; const p = P(o.place);
   openSheet(`${photo(o.img || p.img, p.ic, '', 'height:190px;border-radius:18px;margin-top:4px')}
@@ -1427,7 +1427,7 @@ document.addEventListener('click', async e => {
     case 'm3go': mallGo(id); break;
     case 'mtab': case 'mcat': case 'mfl': case 'maf': case 'mpoi': case 'mstop': case 'mstopclr': case 'mstopgo': case 'mpark': case 'mpksec': case 'mparksave': case 'mparkdel': case 'mparkgo': case 'mtransit': case 'mreward': case 'mreq': case 'mreqsend': case 'mstats': case 'mcfgsave': await mallAction(a, id); break;
     case 'hmfull': hmFull(); break;
-    case 'm3nav': { const u = id; if (S.stack[S.stack.length - 1] !== 'oc') S.stack.push('oc'); draw(); setTimeout(() => m3Go(u), 80); break; }
+    case 'm3nav': { const pl = P(id) || {}, mid = pl.mall || 'oc', u = pl.unit || id; m3Use(mid); if (S.stack[S.stack.length - 1] !== mid) S.stack.push(mid); S.mtab = 'mapa'; S.mtabFor = mid; draw(); setTimeout(() => m3Go(u), 80); break; }
     case 'm3admin': m3EditList(); break;
     case 'm3edit': m3Edit(id); break;
     case 'm3save': m3Save(id); break;

@@ -140,6 +140,16 @@ await check('Jiné obchodní centrum (kategorie Obchodní centrum) má stejný p
   const t = []; for (const k of ['prehled', 'obchody', 'mapa', 'akce', 'sluzby']){ await C(`[data-a=mtab][data-id=${k}]`); await W(250); t.push(await E(() => document.body.innerText)); }
   await E(() => API.del('places', 'mtest')); await goto([]);
   return /Věrnost v celém centru/.test(t[0]) && /Plánek centra připravujeme/.test(t[2]) && /Parkování/.test(t[4]) || t.map(x => x.slice(0, 80)).join(' | '); });
+await check('Westfield Černý Most: plánek s patry, eskalátor do food courtu, výtah z podzemí, profil nájemce, návrat na Olympii', async () => {
+  await goto(['wcm']); await C('[data-a=mtab][data-id=mapa]'); await W(3000);
+  const lv = await p.$$eval('#m3lvl [data-fl]', x => x.map(b => b.innerText)); const n = await E(() => M3.mall === 'wcm' && M3T.filter(t => t[1]).length);
+  await p.fill('#m3q', 'kfc'); await W(300); await C('#m3ac [data-m3=kfc]'); await W(1500); const r1 = await p.$eval('#m3route', e => e.innerText);
+  await E(() => document.querySelector('#m3lvl [data-fl="1"]').click()); await W(300); const f1 = await E(() => M3.fl);
+  await E(() => m3SetStart('Pm2', true)); await p.fill('#m3q', 'h&m'); await W(300); await C('#m3ac [data-m3=hm]'); await W(1500); const r2 = await p.$eval('#m3route', e => e.innerText); const f2 = await E(() => M3.fl);
+  await goto(['wcm_kfc']); const prof = await E(() => document.body.innerText); const inList = await E(() => { const o = S.q; S.q = 'westfield'; const r = dPlaces()[0]?.id; S.q = o; return r; });
+  await goto(['oc']); await C('[data-a=mtab][data-id=mapa]'); await W(2500); const back = await E(() => M3.mall === 'oc' && !document.getElementById('m3lvl') && !!m3Route('H', 'deichmann'));
+  return lv.length === 5 && n >= 150 && /eskalátorem nahoru do patra 3/.test(r1) && /KFC/.test(r1) && f1 === 1 && /výtahem nahoru do patra 1/.test(r2) && /H&M/.test(r2) && f2 === -2 && /V Westfield Černý Most/.test(prof) && /Patro 3/.test(prof) && inList === 'wcm' && back
+    || JSON.stringify({lv, n, r1:r1.slice(0, 160), f1, r2:r2.slice(0, 160), f2, prof:/Westfield/.test(prof), inList, back}); });
 await check('Žádné chyby JavaScriptu', async () => errs.length === 0 || errs.slice(0, 3).join(' | '));
 let bad = 0; for (const [s, n, d] of res){ if (s !== 'OK') bad++; console.log(`${s === 'OK' ? '✔' : '✘'} ${n}${d ? '  → ' + d : ''}`); }
 console.log(`\n${res.length - bad}/${res.length} v pořádku`); await b.close(); process.exit(bad ? 1 : 0);
