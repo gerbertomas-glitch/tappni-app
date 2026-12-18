@@ -108,7 +108,7 @@ function mMapa(p, {T}){
   if (p.id !== 'oc') return `<div class="card" style="text-align:center;align-items:center">${ic('pin', 28)}<b>Plánek centra připravujeme</b><span class="small muted">Jakmile správa centra dodá plánek, přibude navigace k obchodům.</span><button class="btn ghost3d" data-a="route" data-id="${p.id}">${ic('nav', 16)}Trasa do centra</button></div>`;
   const stops = (S.mstops || []).filter(u => m3T(u)), order = mStopOrder(stops);
   return `<div class="m-poi">${Object.keys(MPOI).filter(k => M3POI.some(x => x[0] === k)).map(k => `<button class="chip sm" data-a="mpoi" data-id="${k}">${ic(MPOI[k][1], 14)}${MPOI[k][0]}</button>`).join('')}</div>
-   <div><div class="between"><h2>Plánek a navigace</h2><span class="small muted">otáčejte prstem</span></div><div id="m3slot" class="m3slot"></div></div>
+   <div><div class="between"><h2>Plánek a navigace</h2><span class="small muted">posun prstem · zoom a otáčení dvěma prsty</span></div><div id="m3slot" class="m3slot"></div></div>
    <div class="card m-stops"><div class="between"><b>${ic('doc', 16)} Nákupní trasa přes více obchodů</b>${stops.length ? `<button class="link" data-a="mstopclr">Vymazat</button>` : ''}</div>
     <span class="small muted">Vyberte obchody a seřadíme je do nejkratší trasy.</span>
     ${order.length ? `<ol class="m-ord">${order.map((u, i) => `<li class="${i < (S.mstopAt || 0) ? 'done' : ''}"><b>${esc(m3Name(m3T(u)))}</b><button class="link" data-a="mstop" data-id="${u}">odebrat</button></li>`).join('')}</ol>

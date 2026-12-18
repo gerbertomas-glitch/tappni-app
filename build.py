@@ -1,6 +1,6 @@
 import datetime, json
 css=open('src/shared.css').read(); photos=json.load(open('src/photos.json'))
-js="const APP_VER = '"+datetime.datetime.now().strftime('%d.%m. %H:%M')+"';\n"+''.join(open('src/'+f).read()+'\n' for f in ['shared.js','data.js','categories.js','mall3d.js','homemap.js','areas.js','osm.js','svatky.js','app.js','mallpro.js','onboarding.js'])
+js="const APP_VER = '"+datetime.datetime.now().strftime('%d.%m. %H:%M')+"';\n"+''.join(open('src/'+f).read()+'\n' for f in ['shared.js','data.js','categories.js','mall3d.js','m3view.js','homemap.js','areas.js','osm.js','svatky.js','app.js','mallpro.js','onboarding.js'])
 fb=open('src/fb.js').read()
 splash=open('src/splash.html').read(); splashcss=open('src/splash.css').read()
 html=f'''<!DOCTYPE html>

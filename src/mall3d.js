@@ -149,9 +149,10 @@ function m3SetStart(k, quiet){
 function m3Html(){
   return `<div class="m3" id="m3">
     <div class="m3-stage" id="m3stage">
-      <div class="m3-search"><span class="m3-si">${ic('search', 17)}</span><input id="m3q" placeholder="Kam chcete jít? Např. Deichmann" autocomplete="off"><button class="m3-x" id="m3clr" aria-label="Smazat" hidden>${ic('close', 15)}</button><div class="m3-ac" id="m3ac" hidden></div></div>
-      <div class="m3-canvas" id="m3cv"><div class="m3-load">Načítám 3D plánek…</div></div>
-      <div class="m3-tools"><button class="m3-b" id="m3fs" aria-label="Celá obrazovka">${ic('expand', 18)}</button><button class="m3-b" id="m3home" aria-label="Celé centrum">${ic('store', 18)}</button></div>
+      <div class="m3-canvas" id="m3cv"><div class="m3-load">Načítám plánek…</div></div><div class="m3lbl" id="m3lbl"></div>
+      <div class="m3-top"><div class="m3-search"><span class="m3-si">${ic('search', 17)}</span><input id="m3q" placeholder="Kam chcete jít? Např. Deichmann" autocomplete="off"><button class="m3-x" id="m3clr" aria-label="Smazat" hidden>${ic('close', 15)}</button><div class="m3-ac" id="m3ac" hidden></div></div>
+       <div class="m3cat">${m3Cats()}</div></div>
+      <div class="m3-tools"><button class="m3-b" id="m3fs" aria-label="Celá obrazovka">${ic('expand', 18)}</button><button class="m3-b" id="m3home" aria-label="Celé centrum">${ic('store', 18)}</button><button class="m3-b" id="m3d3" aria-label="Přepnout 2D a 3D">2D</button><button class="m3-b" id="m3nth" aria-label="Sever nahoru"><svg id="m3cmp" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4 10h-8z" fill="currentColor"/><path d="M12 22l-4-10h8z" fill="currentColor" opacity=".3"/></svg></button><button class="m3-b" id="m3thm" aria-label="Světlý nebo tmavý režim mapy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button></div>
       <div class="m3-pick" id="m3pick" hidden>${ic('pin', 16)}Klepněte na plánek tam, kde stojíte<button id="m3pickx">Zrušit</button></div>
       <div class="m3-start"><span class="m3-you"></span><span>Jste zde:</span><select id="m3st">${m3StOpts()}</select></div>
     </div>
@@ -175,7 +176,7 @@ function m3Wire(){
   clr.addEventListener('click', () => { q.value = ''; clr.hidden = true; ac.hidden = true; m3Select(null); });
   M3.el.querySelector('#m3st').addEventListener('change', e => { if (e.target.value === 'pick'){ M3.pick = true; M3.el.querySelector('#m3pick').hidden = false; e.target.value = M3.start; if (M3.three) m3Fly(m3Home()); return; } m3SetStart(e.target.value); });
   M3.el.querySelector('#m3pickx').addEventListener('click', () => { M3.pick = false; M3.el.querySelector('#m3pick').hidden = true; });
-  M3.el.querySelector('#m3fs').addEventListener('click', m3Full);
+  M3.el.querySelector('#m3fs').addEventListener('click', m3Full); m3WireMap();
   M3.el.querySelector('#m3home').addEventListener('click', () => m3Fly(m3Home()));
   M3.el.querySelector('#m3route').addEventListener('click', e => { if (e.target.closest('[data-a]') && M3.fs) m3Full(); const b = e.target.closest('[data-m3a]'); if (!b) return;
     if (b.dataset.m3a === 'again') m3Select(M3.sel, true); if (b.dataset.m3a === 'end') { q.value = ''; clr.hidden = true; m3Select(null); } if (b.dataset.m3a === 'full' && !M3.fs) m3Full(); });
@@ -186,14 +187,14 @@ function m3Full(){
   if (M3.fs) document.body.appendChild(M3.el); else { const s = document.getElementById('m3slot'); if (s) s.appendChild(M3.el); }
   setTimeout(() => { m3Resize(); if (M3.path) m3Fly(m3FrameRoute()); }, 30);
 }
-function m3Go(id){ const s = document.getElementById('m3slot'); if (s && !M3.fs) s.scrollIntoView({behavior:'smooth', block:'start'}); const q = M3.el && M3.el.querySelector('#m3q'); if (q) { q.value = m3Name(m3T(id)); M3.el.querySelector('#m3clr').hidden = false; } m3Select(id); }
+function m3Go(id){ M3.cat = null; const s = document.getElementById('m3slot'); if (s && !M3.fs) s.scrollIntoView({behavior:'smooth', block:'start'}); const q = M3.el && M3.el.querySelector('#m3q'); if (q) { q.value = m3Name(m3T(id)); M3.el.querySelector('#m3clr').hidden = false; } m3Select(id); }
 function m3Select(id, again){
   M3.sel = id; const box = M3.el && M3.el.querySelector('#m3route'); if (!box) return;
   if (!id){ M3.path = null; box.innerHTML = ''; m3Draw3(); if (M3.three) m3Fly(m3Home()); return; }
   if (!again && typeof mallLog === 'function') mallLog('oc', 'nav_' + id);
   const R = m3Route(M3.start, id); M3.path = R; const t = R.t, min = Math.max(1, Math.round(R.m / 70));
-  box.innerHTML = `<div class="m3-card"><div class="m3-h"><i style="background:${M3C[t[2]][1]}"></i><div><b>${esc(m3Name(t))}</b><span>${t[1] ? M3C[t[2]][0] : 'Nájemce zatím nedoplněn'}${t[5] ? ' · <em>' + esc(t[5]) + '</em>' : ''}</span></div><div class="m3-dist"><b>${R.m} m</b><span>${min} min chůze</span></div></div>
-    <ol class="m3-steps">${m3Steps(R).map(s => `<li><span>${s}</span></li>`).join('')}</ol>
+  box.innerHTML = `<div class="m3-card"><div class="m3-h"><div><b>${esc(m3Name(t))}</b><span>${t[1] ? M3C[t[2]][0] : 'Nájemce zatím nedoplněn'}${t[5] ? ' · <em>' + esc(t[5]) + '</em>' : ''}</span></div><div class="m3-dist"><b>${R.m} m</b><span>${min} min chůze</span></div></div>
+    <ol class="m3-steps">${m3Steps(R).map((s, k) => `<li><button data-step="${k}"><span>${s}</span></button></li>`).join('')}</ol><span class="small muted">Klepnutím na krok ho mapa ukáže.</span>
     <div class="row" style="gap:8px"><button class="btn ghost3d sm" data-m3a="again">${ic('repeat', 15)}Přehrát trasu</button>${M3.fs ? '' : `<button class="btn ghost3d sm" data-m3a="full">${ic('expand', 15)}Celá obrazovka</button>`}${t[1] && t[2] !== 'poi' ? `<button class="btn ghost3d sm" data-a="place" data-id="oc_${t[0]}">${ic('store', 15)}Profil</button>` : ''}<button class="btn ghost3d sm" data-m3a="end">${ic('close', 15)}Konec</button></div></div>`;
   m3Draw3();
 }
@@ -206,154 +207,7 @@ function m3Init(){
   const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
   s.onload = go; s.onerror = m3Svg; document.head.appendChild(s);
 }
-function m3Label(text, color, big){
-  const c = document.createElement('canvas'), x = c.getContext('2d'), f = big ? 46 : 36, pad = 22;
-  x.font = `800 ${f}px Inter, system-ui, sans-serif`; const w = Math.ceil(x.measureText(text).width) + pad * 2, h = f + 30;
-  c.width = w; c.height = h; x.font = `800 ${f}px Inter, system-ui, sans-serif`;
-  x.fillStyle = 'rgba(12,18,34,.86)'; x.beginPath(); x.moveTo(h / 2, 0); x.arcTo(w, 0, w, h, h / 2); x.arcTo(w, h, 0, h, h / 2); x.arcTo(0, h, 0, 0, h / 2); x.arcTo(0, 0, w, 0, h / 2); x.fill();
-  x.strokeStyle = color; x.lineWidth = 4; x.stroke(); x.fillStyle = '#F4F6FB'; x.textBaseline = 'middle'; x.fillText(text, pad, h / 2 + 2);
-  const tx = new THREE.CanvasTexture(c); tx.anisotropy = 4; tx.minFilter = THREE.LinearFilter;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tx, depthTest:false, transparent:true})); sp.userData.ar = w / h; sp.userData.px = big ? 27 : 23; sp.renderOrder = 10; return sp;
-}
-function m3Icon(kind){
-  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
-  const col = {wc:'#3DDC97', atm:'#241C44', kids:'#F08A4B', bike:'#3FBFD6', nfc:'#7B5CFF'}[kind];
-  x.fillStyle = col; x.beginPath(); x.arc(48, 48, 44, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke();
-  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  if (kind === 'wc'){ x.font = '900 34px Inter, sans-serif'; x.fillText('WC', 48, 51); }
-  else if (kind === 'nfc'){ x.font = '900 25px Inter, sans-serif'; x.fillText('NFC', 48, 51); }
-  else if (kind === 'atm'){ x.font = '900 26px Inter, sans-serif'; x.fillText('ATM', 48, 51); }
-  else if (kind === 'kids'){ x.beginPath(); x.arc(48, 34, 11, 0, 7); x.fill(); x.fillRect(38, 47, 20, 24); x.fillRect(30, 50, 36, 6); }
-  else { x.lineWidth = 6; x.strokeStyle = '#fff'; [[30, 58], [66, 58]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 13, 0, 7); x.stroke(); }); x.beginPath(); x.moveTo(30, 58); x.lineTo(44, 36); x.lineTo(66, 58); x.moveTo(44, 36); x.lineTo(58, 36); x.stroke(); }
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), depthTest:false, transparent:true})); sp.userData.ar = 1; sp.userData.px = 24; sp.renderOrder = 9; return sp;
-}
-function m3Build(){
-  const T = THREE, host = M3.el.querySelector('#m3cv'); host.innerHTML = '';
-  const r = new T.WebGLRenderer({antialias:true}); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setClearColor(0x0F0B22); host.appendChild(r.domElement);
-  const sc = new T.Scene(); sc.fog = new T.Fog(0x0F0B22, 120, 240);
-  const cam = new T.PerspectiveCamera(38, 1, .5, 600);
-  sc.add(new T.HemisphereLight(0xcfdcff, 0x1a2238, .95)); const dl = new T.DirectionalLight(0xffffff, .75); dl.position.set(-30, 70, 45); sc.add(dl);
-  // okolí a parkoviště
-  const g0 = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshLambertMaterial({color:0x120D26})); g0.rotation.x = -Math.PI / 2; g0.position.y = -.05; sc.add(g0);
-  const park = new T.Mesh(new T.PlaneGeometry(84, 16), new T.MeshLambertMaterial({color:0x17122E})); park.rotation.x = -Math.PI / 2; park.position.set(m3x(760), -.02, m3z(1745) + 10); sc.add(park);
-  const lm = new T.LineBasicMaterial({color:0x362B5E}); for (let i = 0; i < 30; i++){ const x = m3x(380) + i * 2.8; const gg = new T.BufferGeometry().setFromPoints([new T.Vector3(x, 0, m3z(1745) + 4), new T.Vector3(x, 0, m3z(1745) + 9)]); sc.add(new T.Line(gg, lm)); }
-  const pl = m3Label('P  Parkoviště', '#3FBFD6'); pl.position.set(m3x(700), 1.5, m3z(1745) + 12); sc.add(pl); M3.spr = [{sp:pl, pri:1}];
-  // podlaha centra a chodby
-  const box = (r0, h, mat, y = 0) => { const w = (r0[2] - r0[0]) * M3K, d = (r0[3] - r0[1]) * M3K; const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(m3x(r0[0]) + w / 2, y + h / 2, m3z(r0[1]) + d / 2); return m; };
-  sc.add(box([284, 1386, 1119, 1745], .3, new T.MeshLambertMaterial({color:0x1C1638}), -.3));
-  const wm = new T.MeshLambertMaterial({color:0x33295F}); M3WALK.forEach(w => sc.add(box(w, .06, wm, 0)));
-  // jednotky
-  const edgeM = new T.LineBasicMaterial({color:0x56497F, transparent:true, opacity:.75});
-  const fm = new T.MeshLambertMaterial({color:0x2A2350});
-  M3.meshes = []; M3.labels = {};
-  M3T.forEach(t => {
-    const col = new T.Color(M3C[t[2]][1]); const mat = new T.MeshStandardMaterial({color:col.clone().multiplyScalar(t[1] ? .62 : .5), roughness:.55, metalness:.05, emissive:col, emissiveIntensity:.08});
-    const grp = []; t[3].forEach(r0 => { const m = box([r0[0] + .8, r0[1] + .8, r0[2] - .8, r0[3] - .8], t[4], mat); m.userData.tid = t[0]; sc.add(m); M3.meshes.push(m); grp.push(m);
-      const e = new T.LineSegments(new T.EdgesGeometry(m.geometry), new T.LineBasicMaterial({color:col, transparent:true, opacity:.9})); e.position.copy(m.position); sc.add(e); });
-    const R = m3Rect(t), main = t[3][0]; t.mat = mat; t.col = col; t.h = t[4]; t.c = [m3x((R[0] + R[2]) / 2), m3z((R[1] + R[3]) / 2)]; if (!t[1]) return; const lb = m3Label(t[1], M3C[t[2]][1], t[0] === 'albert');
-    lb.position.set(m3x((main[0] + main[2]) / 2), t[4] + 2.2, m3z((main[1] + main[3]) / 2)); sc.add(lb); M3.labels[t[0]] = lb; M3.spr.push({sp:lb, pri:t[0] === 'albert' ? 50 : Math.min(40, (R[2] - R[0]) * (R[3] - R[1]) / 400), tid:t[0], cull:true});
-  });
-  M3POI.forEach(([k, x, y]) => { const s = m3Icon(k); s.position.set(m3x(x), 3.2, m3z(y)); sc.add(s); M3.spr.push({sp:s, pri:2, cull:true}); });
-  M3NFC.forEach(([k, n, x, y]) => { const s = m3Icon('nfc'); s.position.set(m3x(x), 2.4, m3z(y)); s.userData.px = 20; sc.add(s); M3.spr.push({sp:s, pri:3, cull:true}); });
-  M3START.forEach(([k, n]) => { const p = M3N[k]; const s = m3Label('↑ ' + n, '#3DDC97'); s.position.set(m3x(p[0]) + (k === 'E' ? 5 : 0), 1.6, m3z(p[1]) + (k === 'E' ? 0 : 3)); s.userData.px = 20; sc.add(s); M3.spr.push({sp:s, pri:60}); });
-  // Jste zde
-  const you = new T.Group(); const dot = new T.Mesh(new T.SphereGeometry(.9, 24, 16), new T.MeshBasicMaterial({color:0x7B5CFF})); dot.position.y = .9; you.add(dot);
-  const ring = new T.Mesh(new T.RingGeometry(1.2, 1.7, 40), new T.MeshBasicMaterial({color:0xB9A6FF, transparent:true, side:T.DoubleSide})); ring.rotation.x = -Math.PI / 2; ring.position.y = .12; you.add(ring);
-  sc.add(you);
-  // cíl
-  const pin = new T.Group(); const pm = new T.MeshBasicMaterial({color:0xFF7EA8}); const cone = new T.Mesh(new T.ConeGeometry(.9, 2.2, 24), pm); cone.rotation.x = Math.PI; cone.position.y = 1.1; pin.add(cone); const ball = new T.Mesh(new T.SphereGeometry(1.1, 24, 16), pm); ball.position.y = 2.6; pin.add(ball);
-  const pr = new T.Mesh(new T.RingGeometry(1.4, 2.0, 40), new T.MeshBasicMaterial({color:0xFF7EA8, transparent:true, side:T.DoubleSide})); pr.rotation.x = -Math.PI / 2; sc.add(pr); pr.visible = false; pin.visible = false; sc.add(pin);
-  const walker = new T.Mesh(new T.SphereGeometry(.55, 20, 14), new T.MeshBasicMaterial({color:0xffffff})); walker.visible = false; sc.add(walker);
-  M3.three = {r, sc, cam, you, ring, pin, pr, walker, route:null, t0:0, ctl:{tx:m3x(700), tz:m3z(1565), th:.0, ph:.92, rad:95}, fly:null};
-  m3Controls(r.domElement); m3Resize(); m3Draw3(); M3.three.ctl = Object.assign(M3.three.ctl, m3Home()); m3Loop();
-  window.addEventListener('resize', m3Resize);
-}
-function m3Fit(pts, start){
-  const cv = M3.three.r.domElement, asp = cv.clientWidth / Math.max(1, cv.clientHeight), tH = Math.tan(19 * Math.PI / 180), ph = .72;
-  const cx = (Math.max(...pts.map(p => p[0])) + Math.min(...pts.map(p => p[0]))) / 2, cz = (Math.max(...pts.map(p => p[1])) + Math.min(...pts.map(p => p[1]))) / 2;
-  let best = null;
-  [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(th => {
-    const rx = [Math.cos(th), -Math.sin(th)], fz = [Math.sin(th), Math.cos(th)];
-    const u = pts.map(p => (p[0] - cx) * rx[0] + (p[1] - cz) * rx[1]), v = pts.map(p => (p[0] - cx) * fz[0] + (p[1] - cz) * fz[1]);
-    const w = Math.max(...u) - Math.min(...u) + 8, d = Math.max(...v) - Math.min(...v) + 8;
-    const rad = Math.max(w / (2 * tH * asp), d * Math.cos(ph) / (2 * tH) * 1.5) * 1.12 + 8;
-    const toward = start ? (start[0] - cx) * fz[0] + (start[1] - cz) * fz[1] : 0;
-    const score = rad - toward * 1.4;
-    if (!best || score < best.score) best = {score, tx:cx, tz:cz, th, ph, rad:Math.max(30, Math.min(170, rad))};
-  });
-  return best;
-}
-function m3Home(){ if (!M3.three) return {tx:0, tz:0, th:0, ph:.82, rad:110}; return m3FitTh([[m3x(286), m3z(1388)], [m3x(1118), m3z(1388)], [m3x(286), m3z(1748)], [m3x(1118), m3z(1748)]], 0, .62); }
-function m3FitTh(pts, th, ph){ const cv = M3.three.r.domElement, asp = cv.clientWidth / Math.max(1, cv.clientHeight), tH = Math.tan(19 * Math.PI / 180);
-  const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]); const w = Math.max(...xs) - Math.min(...xs), d = Math.max(...zs) - Math.min(...zs);
-  return {tx:(Math.max(...xs) + Math.min(...xs)) / 2, tz:(Math.max(...zs) + Math.min(...zs)) / 2, th, ph, rad:Math.min(170, Math.max(w / (2 * tH * asp), d * Math.cos(ph) / (2 * tH) * 1.4) * 1.12 + 4)}; }
-function m3FrameRoute(){
-  const pts = M3.path.pts.map(p => [m3x(p[0]), m3z(p[1])]); const t = M3.path.t; if (t.c) pts.push(t.c);
-  return m3Fit(pts, pts[0]);
-}
-function m3Fly(to){ if (!M3.three) return; const c = M3.three.ctl; let th = to.th; while (th - c.th > Math.PI) th -= Math.PI * 2; while (th - c.th < -Math.PI) th += Math.PI * 2; M3.three.fly = {from:{...c}, to:{...to, th}, t0:performance.now(), d:1100}; m3Loop(); }
-function m3Draw3(){
-  const X = M3.three; if (!X) { if (M3.ok === false && M3.svg) m3Svg(); return; }
-  const T = THREE, s = m3StartPt(M3.start); X.you.position.set(m3x(s[0]), 0, m3z(s[1]));
-  M3T.forEach(t => { if (!t.mat) return; const on = M3.sel === t[0]; t.mat.emissiveIntensity = on ? .75 : (M3.sel ? .03 : .08); t.mat.color.copy(t.col).multiplyScalar(on ? .95 : (M3.sel ? .38 : (t[1] ? .62 : .5))); });
-  if (X.route){ X.sc.remove(X.route); X.route.geometry.dispose(); X.route = null; }
-  if (!M3.path){ X.pin.visible = false; X.pr.visible = false; X.walker.visible = false; return; }
-  const P = M3.path.pts.map(p => new T.Vector3(m3x(p[0]), .45, m3z(p[1])));
-  const cp = new T.CurvePath(); for (let i = 1; i < P.length; i++) cp.add(new T.LineCurve3(P[i - 1], P[i]));
-  const geo = new T.TubeGeometry(cp, Math.max(40, P.length * 40), .42, 10, false);
-  X.route = new T.Mesh(geo, new T.MeshBasicMaterial({color:0x7B5CFF})); X.route.geometry.setDrawRange(0, 0); X.sc.add(X.route); X.curve = cp;
-  const t = M3.path.t; X.pin.position.set(t.c[0], t.h + .3, t.c[1]); X.pin.visible = true; X.pr.position.set(t.c[0], t.h + .05, t.c[1]); X.pr.visible = true; X.walker.visible = true; X.t0 = performance.now();
-  m3Fly(m3FrameRoute());
-}
-function m3Resize(){ const X = M3.three; if (!X) return; const el = X.r.domElement.parentNode; const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; X.r.setSize(w, h, false); X.r.domElement.style.width = w + 'px'; X.r.domElement.style.height = h + 'px'; X.cam.aspect = w / h; X.cam.updateProjectionMatrix(); }
-function m3Loop(){
-  const X = M3.three; if (!X || X.raf) return;
-  const tick = now => { X.raf = 0; if (!M3.el || !M3.el.isConnected || document.hidden) return;
-    const c = X.ctl;
-    if (X.fly){ const k = Math.min(1, (now - X.fly.t0) / X.fly.d), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; ['tx','tz','th','ph','rad'].forEach(p => c[p] = X.fly.from[p] + (X.fly.to[p] - X.fly.from[p]) * e); if (k >= 1) X.fly = null; }
-    const sp = Math.sin(c.ph); X.cam.position.set(c.tx + c.rad * sp * Math.sin(c.th), c.rad * Math.cos(c.ph), c.tz + c.rad * sp * Math.cos(c.th)); X.cam.lookAt(c.tx, 0, c.tz);
-    const pu = (now / 1100) % 1; X.ring.scale.setScalar(1 + pu * 1.4); X.ring.material.opacity = 1 - pu;
-    if (X.route){ const el = now - X.t0, dr = Math.min(1, el / 1600); const tot = X.route.geometry.index ? X.route.geometry.index.count : 0; X.route.geometry.setDrawRange(0, Math.floor(tot * dr / 6) * 6);
-      const wk = ((el - 300) / 2600) % 1; if (el > 300){ X.walker.position.copy(X.curve.getPointAt(Math.max(0, wk))); X.walker.position.y = .95; }
-      X.pin.position.y = M3.path.t.h + .4 + Math.sin(now / 280) * .35; X.pr.scale.setScalar(1 + pu); X.pr.material.opacity = 1 - pu; }
-    m3Sprites(X); X.r.render(X.sc, X.cam); X.raf = requestAnimationFrame(tick); };
-  X.raf = requestAnimationFrame(tick);
-}
-function m3Sprites(X){
-  const H = X.r.domElement.clientHeight || 400, W = X.r.domElement.clientWidth || 400, tH = Math.tan(19 * Math.PI / 180), v = new THREE.Vector3(), placed = [];
-  const L = M3.spr.slice().sort((a, b) => (b.tid === M3.sel) - (a.tid === M3.sel) || b.pri - a.pri);
-  L.forEach(o => { const sp = o.sp, d = X.cam.position.distanceTo(sp.position), hW = sp.userData.px * 2 * tH * d / H; sp.scale.set(hW * sp.userData.ar, hW, 1);
-    let vis = true;
-    if (o.cull){ v.copy(sp.position).project(X.cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, h = sp.userData.px, w = h * sp.userData.ar, r = [x - w / 2 - 2, y - h / 2 - 2, x + w / 2 + 2, y + h / 2 + 2];
-      vis = !placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]); if (vis) placed.push(r); }
-    else { v.copy(sp.position).project(X.cam); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H, h = sp.userData.px, w = h * sp.userData.ar; placed.push([x - w / 2, y - h / 2, x + w / 2, y + h / 2]); }
-    const dim = M3.sel && o.tid && o.tid !== M3.sel ? .55 : 1; const tg = vis ? dim : 0; const m = sp.material; m.opacity += (tg - m.opacity) * .25; sp.visible = m.opacity > .03; });
-}
-function m3Controls(cv){
-  const pts = new Map(); let down = null, last = null, pinch = null;
-  cv.style.touchAction = 'none';
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1){ down = {x:e.clientX, y:e.clientY, t:performance.now(), btn:e.button, sh:e.shiftKey}; last = [e.clientX, e.clientY]; } else down = null; pinch = null; M3.three.fly = null; });
-  cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]); const c = M3.three.ctl;
-    if (pts.size === 1 && last){ const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
-      if (down && (down.btn === 2 || down.sh)) m3Pan(dx, dy); else { c.th -= dx * .008; c.ph = Math.max(.12, Math.min(1.3, c.ph - dy * .006)); } }
-    if (pts.size === 2){ const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      if (pinch){ c.rad = Math.max(14, Math.min(170, c.rad * pinch.d / d)); m3Pan(m[0] - pinch.m[0], m[1] - pinch.m[1]); } pinch = {d, m}; } });
-  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size === 1) last = [...pts.values()][0];
-    if (down && pts.size === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7 && performance.now() - down.t < 450) m3Tap(e); if (!pts.size) down = null; };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); const c = M3.three.ctl; c.rad = Math.max(14, Math.min(170, c.rad * (1 + e.deltaY * .0012))); }, {passive:false});
-  cv.addEventListener('contextmenu', e => e.preventDefault());
-}
-function m3Pan(dx, dy){ const c = M3.three.ctl, k = c.rad * .0021, s = Math.sin(c.th), o = Math.cos(c.th); c.tx += -s * dy * k - o * dx * k; c.tz += -o * dy * k + s * dx * k; }
-function m3Tap(e){
-  const X = M3.three, T = THREE, rc = X.r.domElement.getBoundingClientRect();
-  const v = new T.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
-  const ray = new T.Raycaster(); ray.setFromCamera(v, X.cam);
-  if (M3.pick){ const g = new T.Vector3(); if (ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), g)){ const sn = m3Snap([g.x / M3K + M3CX, g.z / M3K + M3CZ]); M3.custom = sn.q; m3SetStart('map'); } return; }
-  const hit = ray.intersectObjects(M3.meshes)[0];
-  if (hit){ const id = hit.object.userData.tid; const q = M3.el.querySelector('#m3q'); q.value = m3Name(m3T(id)); M3.el.querySelector('#m3clr').hidden = false; m3Select(id); }
-}
-
+/* vzhled a ovládání mapy: m3view.js */
 /* ---- 2D záloha, když zařízení neumí 3D ---- */
 function m3Svg(){
   M3.ok = false; M3.svg = true; const host = M3.el.querySelector('#m3cv'); const R = M3.path;
