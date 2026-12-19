@@ -1114,6 +1114,7 @@ function notifs(){
     add({id:'b:' + b.id + ':' + b.status, g:'Pro vás', ts:b.at || b.created, ic:T[1], col:T[2], t:`${p.name}: ${T[0]}`, s:esc(b.item || b.title || b.service || (b.kind === 'inquiry' ? 'Poptávka' : 'Rezervace')), a:'act'}); });
   S.visits.filter(v => v.status === 'ok').slice(0, 10).forEach(v => { const p = P(v.placeId); if (p) add({id:'v:' + v.id, g:'Pro vás', ts:v.at || v.created, ic:'check', col:'var(--ok)', t:`+1 razítko: ${p.name}`, s:'Návštěva potvrzena · +20 bodů', a:'place', aid:p.id}); });
   myClubs().filter(p => stampCount(p.id) >= (p.of || 10)).forEach(p => add({id:'r:' + p.id + ':' + stampCount(p.id), g:'Pro vás', ts:now(), ic:'gift', col:'var(--pink)', t:`Odměna čeká: ${p.reward || 'odměna'}`, s:`${p.name} · nasbírali jste všechna razítka`, a:'place', aid:p.id}));
+  if (typeof pkNotifs === 'function') pkNotifs().forEach(add);
   reminders().forEach(r => add({id:'m:' + r.k + ':' + (r.i ?? r.id ?? '') + ':' + r.t, g:'Hlídám za vás', ts:now() - (r.n || 0) * 6e4, ic:r.ic, col:r.col, t:r.t, s:r.s, a:'rem', aid:r.k, ai:r.i ?? r.id ?? ''}));
   return out.filter(n => n.g !== 'Pro vás' || n.ts >= since - 1).sort((a, b) => (a.read - b.read) || (b.ts - a.ts));
 }
@@ -1132,6 +1133,7 @@ function notifOpen(id){
   if (n.a === 'place'){ S.stack = [n.aid]; return draw(); }
   if (n.a === 'act'){ S.stack = ['#act']; return draw(); }
   if (n.a === 'rem') return remSheet(n.aid, n.ai);
+  if (n.a === 'mpark'){ S.mpk = null; return mParkSheet(n.aid); }
 }
 /* ---------- přidat hlídání ---------- */
 const CUSTIC = {bday:'gift', anniv:'heart', doc:'doc', health:'med', home:'home', other:'clock'};
@@ -1425,7 +1427,7 @@ document.addEventListener('click', async e => {
     case 'inquiry': await API.add('bookings', {kind:'inquiry', uid, userName:S.me.name, code:S.me.code, placeId:id, what:'Poptávka oslavy', status:'new', created:now()}); done('Poptávka odeslána', `${esc(P(id).name)} se vám ozve`); break;
     case 'nav': navSheet(id); break;
     case 'm3go': mallGo(id); break;
-    case 'mtab': case 'mcat': case 'mfl': case 'maf': case 'mpoi': case 'mstop': case 'mstopclr': case 'mstopgo': case 'mpark': case 'mpksec': case 'mparksave': case 'mparkdel': case 'mparkgo': case 'mtransit': case 'mreward': case 'mreq': case 'mreqsend': case 'mstats': case 'mcfgsave': await mallAction(a, id); break;
+    case 'mtab': case 'mcat': case 'mfl': case 'maf': case 'mpoi': case 'mstop': case 'mstopclr': case 'mstopgo': case 'mpark': case 'mpksec': case 'mparksave': case 'mpkb': case 'mpkbon': case 'mpkscan': case 'mpkcal': case 'mpkgo': case 'mpkpick': case 'mparkdel': case 'mparkgo': case 'mtransit': case 'mreward': case 'mreq': case 'mreqsend': case 'mstats': case 'mcfgsave': await mallAction(a, id); break;
     case 'hmfull': hmFull(); break;
     case 'm3nav': { const pl = P(id) || {}, mid = pl.mall || 'oc', u = pl.unit || id; m3Use(mid); if (S.stack[S.stack.length - 1] !== mid) S.stack.push(mid); S.mtab = 'mapa'; S.mtabFor = mid; draw(); setTimeout(() => m3Go(u), 80); break; }
     case 'm3admin': m3EditList(); break;

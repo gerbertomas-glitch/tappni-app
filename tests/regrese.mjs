@@ -153,6 +153,20 @@ await check('Westfield Černý Most: plánek s patry, eskalátor do food courtu,
 await check('Přehled centra bez zdvojeného menu (volby jen v záložkách)', async () => { await goto(['wcm']); await C('[data-a=mtab][data-id=prehled]'); await W(300);
   const r = await E(() => ({qa:document.querySelectorAll('.view .m-tabs ~ .m-qa').length, tabs:document.querySelectorAll('.m-tabs [data-a=mtab]').length, dup:[...document.querySelectorAll('.view [data-a=mtab]')].filter(b => !b.closest('.m-tabs') && !b.classList.contains('link')).length}));
   await goto([]); return r.qa === 0 && r.tabs === 5 && r.dup === 0 || JSON.stringify(r); });
+await check('Parkovací lístek (Westfield): čas vjezdu, Club +2 h, odpočet, auto na plánku a navigace k němu, upozornění', async () => {
+  await goto(['wcm']); await C('[data-a=mtab][data-id=sluzby]'); await W(200); await C('[data-a=mpark][data-id=wcm]'); await W(300);
+  await p.fill('#mpktk', '0105305654265'); const hm = await E(() => { const d = new Date(Date.now() - 2 * 36e5); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }); await p.fill('#mpkin', hm);
+  await C('[data-a=mpkb][data-id=club]'); await C('[data-a=mpkb][data-id=kino]'); await C('[data-a=mpksec][data-id="−2"]'); await E(() => { document.getElementById('mpgps').checked = false; }); await C('[data-a=mparksave]'); await W(600);
+  const pk = await E(() => { const c = S.me.park, s = pkState(c); return {tk:c.tk, bonus:c.bonus, sec:c.sector, free:s && s.free, left:s && Math.round(s.left / 6e4)}; });
+  await C('[data-a=mtab][data-id=prehled]'); await W(200); const card = await p.$eval('.m-pk', e => e.innerText).catch(() => '');
+  await C('[data-a=mpark][data-id=wcm]'); await W(300); await C('[data-a=mpkpick]'); await W(2500); const fl = await E(() => M3.fl);
+  await E(() => M3.onPick([600, 1210, -2])); await W(500); const pt = await E(() => S.me.park.pt);
+  await E(() => mParkSheet('wcm')); await W(300); await C('[data-a=mpkgo]'); await W(1500); const r = await p.$eval('#m3route', e => e.innerText);
+  await E(() => { S.me.park.in = Date.now() - 4.75 * 36e5; }); const n = await E(() => pkNotifs().map(x => x.t).join('|'));
+  await E(() => { S.me.park.in = Date.now() - 5.5 * 36e5; }); const pay = await E(() => pkState(S.me.park).pay);
+  await E(() => mParkSheet('wcm')); await W(200); await C('[data-a=mparkdel]'); await W(300); await goto([]);
+  return pk.tk === '0105305654265' && pk.free === 5 && pk.left > 170 && pk.left < 182 && pk.sec === '−2' && /Zdarma ještě/.test(card) && fl === -2 && Array.isArray(pt) && pt[2] === -2 && /Vaše auto/.test(r) && /končí za/.test(n) && pay === 60
+    || JSON.stringify({pk, card, fl, pt, r:r.slice(0, 120), n, pay}); });
 await check('Žádné chyby JavaScriptu', async () => errs.length === 0 || errs.slice(0, 3).join(' | '));
 let bad = 0; for (const [s, n, d] of res){ if (s !== 'OK') bad++; console.log(`${s === 'OK' ? '✔' : '✘'} ${n}${d ? '  → ' + d : ''}`); }
 console.log(`\n${res.length - bad}/${res.length} v pořádku`); await b.close(); process.exit(bad ? 1 : 0);

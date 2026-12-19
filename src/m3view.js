@@ -78,6 +78,7 @@ function m3Labels(){
   M3START.filter(([k]) => m3NF(k) === M3.fl).forEach(([k, n]) => { const d = document.createElement('div'); d.className = 'm3ent'; d.innerHTML = `${m3Svg16('M12 19V5M6 11l6-6 6 6', 12)}${esc(n)}`; box.appendChild(d); X.labels.push({d, pr:4e6, y:() => .1, c:M3N[k]}); });
   M3NFC.filter(n => (n[4] != null ? n[4] : M3FL[0][0]) === M3.fl).forEach(n => { const d = document.createElement('div'); d.className = 'm3nfc'; d.title = 'NFC stojan: ' + n[1]; box.appendChild(d); X.labels.push({d, pr:3e6, y:() => .1, c:[n[2], n[3]]}); });
   const you = document.createElement('div'); you.className = 'm3me'; you.innerHTML = '<b></b><span>Jste zde</span>'; box.appendChild(you); X.labels.push({d:you, you:1, pr:9e6, y:() => .1});
+  const car = typeof m3Car === 'function' && m3Car(); if (car && car.f === M3.fl){ const d = document.createElement('button'); d.className = 'm3car'; d.innerHTML = `${ic('park', 13)}Vaše auto`; d.onclick = () => m3Go('car'); box.appendChild(d); X.labels.push({d, pr:8.5e6, y:() => .1, c:[(car[3][0][0] + car[3][0][2]) / 2, (car[3][0][1] + car[3][0][3]) / 2]}); }
   X.labels.push(...(X.rlab || []).map(l => (box.appendChild(l.d), l)));
   X.labels.sort((a, b) => b.pr - a.pr);
 }
@@ -180,7 +181,7 @@ function m3Controls(el){
 }
 function m3Tap(e){
   const X = M3.three, T = THREE, rc = X.r.domElement.getBoundingClientRect(), v = new T.Vector2((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1), ray = new T.Raycaster(); ray.setFromCamera(v, X.cam);
-  if (M3.pick){ const g = new T.Vector3(); if (ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), g)){ const sn = m3Snap([g.x / M3K + M3CX, g.z / M3K + M3CZ, M3.fl]); if (!sn) return; M3.custom = sn.q; m3SetStart('map'); } return; }
+  if (M3.pick){ const g = new T.Vector3(); if (ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), g)){ const sn = m3Snap([g.x / M3K + M3CX, g.z / M3K + M3CZ, M3.fl]); if (!sn) return; if (m3PickDone(M3.onPick ? [g.x / M3K + M3CX, g.z / M3K + M3CZ, M3.fl] : sn.q)) return; M3.custom = sn.q; m3SetStart('map'); } return; }
   const hit = ray.intersectObjects(M3.meshes)[0];
   if (hit && m3T(hit.object.userData.tid)[1]) m3Go(hit.object.userData.tid);
 }

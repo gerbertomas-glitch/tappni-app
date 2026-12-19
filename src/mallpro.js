@@ -7,6 +7,8 @@ const MALL_DEF = {
     coupon:{t:'Káva zdarma k nákupu nad 500 Kč ve Food courtu', code:'OLYMPIA'},
     challenge:{n:3, reward:'Káva zdarma'}, rewards:[[50, 'Káva zdarma'], [150, 'Dárkový poukaz 100 Kč'], [400, 'Dárkový poukaz 300 Kč']]},
   wcm: {parkInfo:'Parkování v podzemí (−1, −2), v parkovacím domě (patro 2) a na střeše (patro 3). Z parkovišť jezdí výtahy do obchodů i do food courtu.', parkSectors:['−2', '−1', '2', '3'],
+    pk:{free:3, max:5, price:60, dayMax:499, hours:'7:00–22:30', bonus:[['club', 'Westfield Club', 2], ['globus', 'Nákup v Globusu', 2], ['kino', 'Kino CineStar', 2], ['sauna', 'Saunia nebo Form Factory', 1]],
+      pay:'Zaplatit můžete u automatické pokladny u vchodů z parkoviště (hotově i kartou) nebo kartou přímo na výjezdu. Po zaplacení máte 20 minut na výjezd. Ztráta lístku stojí 1 000 Kč.'},
     transport:[['user', 'Metro B Černý Most, pak pár minut pěšky nebo autobusem'], ['car', 'Z Pražského okruhu a dálnice D10, exit Černý Most']],
     coupon:null, challenge:{n:3, reward:'Káva zdarma ve food courtu'}, rewards:[[50, 'Káva zdarma'], [150, 'Dárkový poukaz 100 Kč'], [400, 'Dárkový poukaz 300 Kč']]}
 };
@@ -85,7 +87,7 @@ function mLoyalty(p, cfg){
 function mPrehled(p, {T, cfg, deals, offs, E}){
   const NEW = T.filter(t => t.status === 'new' || t.status === 'soon'), car = (S.me.park || {}).mall === p.id ? S.me.park : null;
   // rychlé volby nahoře nejsou: dělaly totéž co záložky (Mapa, Obchody, Akce), parkování je ve Službách
-  return `${car ? `<button class="card m-car" data-a="mpark" data-id="${p.id}">${ic('park', 20)}<span style="flex:1;text-align:left"><b>Auto: sektor ${esc(car.sector)}</b><span class="small muted" style="display:block">${car.note ? esc(car.note) + ' · ' : ''}zaparkováno ${ago(car.at)}</span></span>${ic('chev', 16)}</button>` : ''}
+  return `${pkCard(p)}
    ${mCrowdCard()}
    ${mLoyalty(p, cfg)}
    ${deals.length || offs.length ? `<div class="sec"><h2>Akce v obchodech</h2><button class="link" data-a="mtab" data-id="akce">Vše</button></div>
@@ -144,7 +146,7 @@ function mSluzby(p, {T, cfg}){
    ${food.length ? `<div class="m-list">${food.map(t => `<div class="m-row"><button class="m-rmain" data-a="place" data-id="${t.id}">${mAv(t)}<span class="tx"><b>${esc(t.name)}</b><span class="small muted">${t.menu ? t.menu.slice(0, 2).map(m => esc(m[0]) + (m[1] ? ' ' + m[1] + ' Kč' : '')).join(' · ') : esc(t.cat)}</span></span></button>${t.menu ? `<button class="m-go" data-a="order" data-id="${t.id}">${ic('bag', 16)}<span>Objednat předem</span></button>` : t.plan ? `<button class="m-go" data-a="m3go" data-id="${t.unit}">${ic('nav', 16)}<span>Navést</span></button>` : ''}</div>`).join('')}</div>` : `<div class="empty">Restaurace zatím správa centra nedoplnila.</div>`}
    <div class="sec"><h2>${ic('park', 18)} Parkování</h2></div>
    <div class="card">${cfg.parkInfo ? `<span>${esc(cfg.parkInfo)}</span>` : ''}
-    <button class="btn ${car ? 'ghost3d' : 'primary'} full" data-a="mpark" data-id="${p.id}">${ic('park', 17)}${car ? `Moje auto: sektor ${esc(car.sector)}` : 'Uložit, kde jsem zaparkoval'}</button></div>
+    <button class="btn ${car ? 'ghost3d' : 'primary'} full" data-a="mpark" data-id="${p.id}">${ic('park', 17)}${car ? (pkState(car) ? `<span class="pk-left">${pkLeftTxt(pkState(car))}</span>` : `Moje auto: sektor ${esc(car.sector)}`) : (cfg.pk ? 'Parkovací lístek a místo auta' : 'Uložit, kde jsem zaparkoval')}</button></div>
    <div class="sec"><h2>${ic('nav', 18)} Jak se k nám dostat</h2></div>
    <div class="card">${(cfg.transport || []).map(([i, t]) => `<div class="row" style="gap:10px">${ic(i, 18)}<span>${esc(t)}</span></div>`).join('')}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost3d sm" data-a="route" data-id="${p.id}">${ic('nav', 15)}Autem</button><button class="btn ghost3d sm" data-a="mtransit" data-id="${p.id}">${ic('user', 15)}MHD a pěšky</button></div></div>
@@ -158,15 +160,32 @@ function mSluzby(p, {T, cfg}){
 
 /* ---- listy (sheety) ---- */
 function mParkSheet(id){
-  const p = P(id), cfg = mallCfg(p), car = (S.me.park || {}).mall === id ? S.me.park : null, k = S.mpk = S.mpk || {sector:car ? car.sector : cfg.parkSectors[0]};
-  openSheet(`${sheetHead(car ? 'Moje auto' : 'Kde jsem zaparkoval', esc(p.name))}
-   ${car ? `<div class="card" style="background:var(--soft);border-color:transparent"><b style="font-size:20px">Sektor ${esc(car.sector)}</b><span class="small muted">${car.note ? esc(car.note) + ' · ' : ''}zaparkováno ${ago(car.at)}</span></div>
-    ${car.ll ? `<button class="btn primary full" data-a="mparkgo" data-id="${id}">${ic('nav', 17)}Navigovat k autu</button>` : `<span class="small muted">Polohu GPS jste neuložili, hledejte sektor ${esc(car.sector)}.</span>`}
-    <button class="btn ghost3d full" data-a="mparkdel" data-id="${id}">${ic('check', 17)}Už jsem odjel</button>` : `
-   <span class="lb">Sektor parkoviště</span><div class="seg">${cfg.parkSectors.map(s => `<button data-a="mpksec" data-id="${esc(s)}" aria-pressed="${k.sector === s}">${esc(s)}</button>`).join('')}</div>
-   <label class="lb" for="mpnote">Poznámka (nepovinné)</label><input id="mpnote" class="input" placeholder="Např. u vchodu k Albertu, 3. řada">
-   <label class="row small" style="gap:8px"><input type="checkbox" id="mpgps" checked> Uložit i přesnou polohu (GPS)</label>
-   <button class="btn primary full" data-a="mparksave" data-id="${id}">${ic('check', 17)}Uložit</button>`}`);
+  const p = P(id), cfg = mallCfg(p), pk = cfg.pk, car = (S.me.park || {}).mall === id ? S.me.park : null, k = S.mpk = S.mpk || {sector:car ? car.sector : cfg.parkSectors[0], bonus:[]};
+  const lbl = pk ? 'Patro' : 'Sektor', st = car && pkState(car);
+  const bonusChips = (sel, act) => `<div class="chips dflt" style="flex-wrap:wrap">${pk.bonus.map(([b, n, h]) => `<button class="chip sm" data-a="${act}" data-id="${b}" aria-pressed="${sel.includes(b)}">${esc(n)} +${h} h</button>`).join('')}</div>
+    <span class="small muted">Hodiny navíc se nesčítají, zdarma nejvýš ${pk.max} h. Prodloužení vám potvrdí na infostánku nebo v obchodě, aplikace ho jen započítá do odpočtu.</span>`;
+  if (car) return openSheet(`${sheetHead('Moje auto', esc(p.name))}
+   ${st ? `<div class="card m-pkbig ${st.left <= 0 ? 'over' : st.left < 18e5 ? 'soon' : ''}"><span class="small muted">Parkování zdarma (${st.free} h od ${pkClock(car.in)})</span><b class="pk-left" data-end="${st.end}">${pkLeftTxt(st)}</b><span class="bar2"><i style="width:${Math.round(st.used * 100)}%"></i></span>
+     <span class="small">${st.left > 0 ? `Do <b>${pkClock(st.end)}</b> zdarma, pak ${pk.price} Kč za každou započatou hodinu.` : `K úhradě teď <b>${st.pay} Kč</b> (nejvýš ${pk.dayMax} Kč za den).`}</span></div>` : ''}
+   <div class="card" style="background:var(--soft);border-color:transparent"><b style="font-size:20px">${lbl} ${esc(car.sector)}</b><span class="small muted">${car.note ? esc(car.note) + ' · ' : ''}zaparkováno ${ago(car.at)}${car.tk ? ' · lístek …' + esc(car.tk.slice(-4)) : ''}</span></div>
+   ${M3MALL[id] ? (car.pt ? `<button class="btn primary full" data-a="mpkgo" data-id="${id}">${ic('nav', 17)}Navigovat k autu v plánku</button>` : `<button class="btn ${car.ll ? 'ghost3d' : 'primary'} full" data-a="mpkpick" data-id="${id}">${ic('pin', 17)}Označit auto na plánku</button>`) : ''}
+   ${car.ll ? `<button class="btn ${car.pt ? 'ghost3d' : 'primary'} full" data-a="mparkgo" data-id="${id}">${ic('nav', 17)}Navigovat k autu (GPS)</button>` : !M3MALL[id] ? `<span class="small muted">Polohu GPS jste neuložili, hledejte ${lbl.toLowerCase()} ${esc(car.sector)}.</span>` : ''}
+   ${st ? `<span class="lb">Hodiny navíc zdarma</span>${bonusChips(car.bonus || [], 'mpkbon')}
+     <button class="btn ghost3d full" data-a="mpkcal" data-id="${id}">${ic('clock', 17)}Připomenout v kalendáři telefonu</button>
+     <div class="card"><b>${ic('card', 16)} Zaplacení</b><span class="small">${esc(pk.pay)}</span><span class="small muted">Platbu přímo v Tappni, aby vás pustila závora, připravujeme – potřebujeme k tomu propojení s provozovatelem parkoviště.</span></div>` : ''}
+   <button class="btn ghost3d full" data-a="mparkdel" data-id="${id}">${ic('check', 17)}Už jsem odjel</button>`);
+  openSheet(`${sheetHead('Kde jsem zaparkoval', esc(p.name))}
+   ${pk ? `<span class="lb">Parkovací lístek</span>
+    <div class="row" style="gap:8px"><button class="btn primary sm" style="flex:1" data-a="mpkscan" data-id="${id}">${ic('qr', 16)}Naskenovat lístek</button><label class="btn ghost3d sm" style="flex:1">${ic('cam', 16)}Z fotky<input type="file" id="mpkph" accept="image/*" hidden></label></div>
+    <input id="mpktk" class="input" inputmode="numeric" placeholder="Číslo lístku (nepovinné)" value="${esc(k.tk || '')}">
+    <label class="lb" for="mpkin">Čas vjezdu (je na lístku nahoře)</label><input id="mpkin" class="input" type="time" value="${esc(k.inT || pkClock(now()).padStart(5, '0'))}">
+    <span class="small muted">${pk.free} h zdarma, pak ${pk.price} Kč za každou započatou hodinu. Parkoviště je otevřené ${esc(pk.hours)}.</span>
+    <span class="lb">Hodiny navíc zdarma</span>${bonusChips(k.bonus || [], 'mpkb')}` : ''}
+   <span class="lb">${lbl} parkoviště</span><div class="seg">${cfg.parkSectors.map(s => `<button data-a="mpksec" data-id="${esc(s)}" aria-pressed="${k.sector === s}">${esc(s)}</button>`).join('')}</div>
+   <label class="lb" for="mpnote">Poznámka (nepovinné)</label><input id="mpnote" class="input" placeholder="${pk ? 'Např. sloup C12, u výtahu' : 'Např. u vchodu k Albertu, 3. řada'}" value="${esc(k.note || '')}">
+   <label class="row small" style="gap:8px"><input type="checkbox" id="mpgps" ${k.gps === false ? '' : 'checked'}> Uložit i přesnou polohu (GPS)</label>
+   <button class="btn primary full" data-a="mparksave" data-id="${id}">${ic('check', 17)}Uložit${pk ? ' a spustit odpočet' : ''}</button>`);
+  const f = document.getElementById('mpkph'); if (f) f.onchange = e => pkPhoto(e.target.files[0], t => { pkRead().tk = t; mParkSheet(id); toast('Lístek načten', 'check'); });
 }
 async function mStatsSheet(id){
   const p = P(id), cfg = mallCfg(p);
@@ -217,9 +236,18 @@ async function mallAction(a, id){
       else if (i > 0){ const t = m3T(o[i - 1]), r = m3Rect(t); M3.custom = m3Snap([(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, t.f]).q; M3.start = 'map'; }
       S.mstopAt = i + 1; draw(true); setTimeout(() => m3Go(o[i]), 60); return true; }
     case 'mpark': S.mpk = null; mParkSheet(id); return true;
-    case 'mpksec': S.mpk = {...(S.mpk || {}), sector:id}; mParkSheet(S.stack[S.stack.length - 1] || 'oc'); return true;
-    case 'mparksave': { const note = ($('#mpnote')?.value || '').trim(), gps = $('#mpgps')?.checked, sector = (S.mpk || {}).sector || mallCfg(P(id)).parkSectors[0];
-      const put = async ll => { const park = {mall:id, sector, note, ll:ll || null, at:now()}; S.me.park = park; await API.upd('users', uid, {park}); closeSheet(); toast('Uloženo: sektor ' + sector, 'park'); draw(true); };
+    case 'mpkb': { const k = pkRead(), b = new Set(k.bonus || []); b.has(id) ? b.delete(id) : b.add(id); k.bonus = [...b]; mParkSheet(S.stack[S.stack.length - 1] || 'oc'); return true; }
+    case 'mpkbon': { const c = S.me.park; if (!c) return true; const b = new Set(c.bonus || []); b.has(id) ? b.delete(id) : b.add(id); c.bonus = [...b]; await API.upd('users', uid, {park:c}); mParkSheet(c.mall); draw(true); return true; }
+    case 'mpkscan': pkRead(); pkScan(t => { pkRead().tk = t; S.mpk.tk = t; mParkSheet(id); toast('Lístek načten', 'check'); }); return true;
+    case 'mpkcal': pkIcs(S.me.park); return true;
+    case 'mpkgo': mallGo('car'); return true;
+    case 'mpkpick': { const c = S.me.park; if (!c) return true; closeSheet(); m3Use(id); const f = pkFloor(c.sector); if (f != null && M3FL.some(l => l[0] === f)) M3.fl = f;
+      S.mtab = 'mapa'; S.mtabFor = id; draw();
+      setTimeout(() => { if (!M3.el) return; M3.pick = true; const b = M3.el.querySelector('#m3pick'); b.hidden = false; M3.el.querySelector('#m3pickt').textContent = 'Klepněte na plánek tam, kde stojí auto'; if (M3.three) m3Fly(m3Home());
+        M3.onPick = async q => { c.pt = [Math.round(q[0]), Math.round(q[1]), q[2]]; await API.upd('users', uid, {park:c}); if (M3.three) m3Labels(); toast('Auto je na plánku', 'park'); }; }, 120); return true; }
+    case 'mpksec': pkRead(); S.mpk = {...(S.mpk || {}), sector:id}; mParkSheet(S.stack[S.stack.length - 1] || 'oc'); return true;
+    case 'mparksave': { const k = pkRead(), pk = mallCfg(P(id)).pk, note = (k.note || '').trim(), gps = $('#mpgps')?.checked, sector = k.sector || mallCfg(P(id)).parkSectors[0];
+      const put = async ll => { const park = {mall:id, sector, note, ll:ll || null, at:now(), ...(pk ? {in:pkInMs(k.inT), tk:k.tk || '', bonus:k.bonus || [], pt:null} : {})}; S.me.park = park; await API.upd('users', uid, {park}); closeSheet(); toast((pk ? 'Uloženo: patro ' : 'Uloženo: sektor ') + sector, 'park'); draw(true); };
       if (gps && navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => put([+pos.coords.latitude.toFixed(6), +pos.coords.longitude.toFixed(6)]), () => put(null), {enableHighAccuracy:true, timeout:7000});
       else await put(null); return true; }
     case 'mparkdel': S.me.park = null; await API.upd('users', uid, {park:null}); closeSheet(); toast('Šťastnou cestu!', 'check'); draw(true); return true;
@@ -248,3 +276,77 @@ function mallGo(target){
   if (P(p) && P(p).kind === 'mall' && (S.mtab !== 'mapa' || S.mtabFor !== p)){ S.mtab = 'mapa'; S.mtabFor = p; draw(); return setTimeout(() => m3Go(target), 80); }
   m3Go(target);
 }
+
+/* ---- parkovací lístek: odpočet doby zdarma, upozornění, auto na plánku ---- */
+const pkHM = ms => { const m = Math.max(0, Math.round(ms / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`; };
+const pkClock = t => { const d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// hodiny navíc se nesčítají: platí nejvyšší bonus, celkem nejvýš pk.max
+function pkFree(pk, bonus){ const b = (bonus || []).map(k => (pk.bonus.find(x => x[0] === k) || [0, 0, 0])[2]); return Math.min(pk.max || 99, pk.free + Math.max(0, ...b)); }
+function pkState(park){
+  const p = park && P(park.mall), pk = p && mallCfg(p).pk; if (!pk || !park.in) return null;
+  const free = pkFree(pk, park.bonus), end = park.in + free * 36e5, left = end - now(), over = Math.max(0, -left);
+  return {pk, free, end, left, pay:over ? Math.min(pk.dayMax || 1e9, Math.ceil(over / 36e5) * pk.price) : 0, used:Math.min(1, (now() - park.in) / (free * 36e5))};
+}
+const pkLeftTxt = s => s.left > 0 ? `Zdarma ještě ${pkHM(s.left)}` : `Doba zdarma skončila · ${s.pay} Kč`;
+function pkCard(p){
+  const car = (S.me.park || {}).mall === p.id ? S.me.park : null; if (!car) return '';
+  const s = pkState(car), where = `${mallCfg(p).pk ? 'Patro' : 'Sektor'} ${esc(car.sector)}`;
+  if (!s) return `<button class="card m-car" data-a="mpark" data-id="${p.id}">${ic('park', 20)}<span style="flex:1;text-align:left"><b>Auto: sektor ${esc(car.sector)}</b><span class="small muted" style="display:block">${car.note ? esc(car.note) + ' · ' : ''}zaparkováno ${ago(car.at)}</span></span>${ic('chev', 16)}</button>`;
+  return `<button class="card m-car m-pk ${s.left <= 0 ? 'over' : s.left < 18e5 ? 'soon' : ''}" data-a="mpark" data-id="${p.id}">${ic('park', 20)}<span style="flex:1;text-align:left"><b class="pk-left" data-end="${s.end}">${pkLeftTxt(s)}</b>
+    <span class="small muted" style="display:block">do ${pkClock(s.end)} · ${where}${car.pt ? ' · na plánku' : ''}</span><span class="bar2"><i style="width:${Math.round(s.used * 100)}%"></i></span></span>${ic('chev', 16)}</button>`;
+}
+// každých 20 s přepočítá odpočet a 30 a 10 minut před koncem (i po konci) upozorní
+function pkTick(){
+  const park = S.me && S.me.park, s = pkState(park); if (!s) return;
+  document.querySelectorAll('.pk-left').forEach(e => { e.textContent = pkLeftTxt(s); });
+  const st = s.left <= 0 ? 'end' : s.left <= 6e5 ? '10' : s.left <= 18e5 ? '30' : ''; if (!st) return;
+  const key = park.in + '|' + st, done = localStorage.getItem('tp_pkn') || ''; if (done.includes(key)) return; localStorage.setItem('tp_pkn', (done + ',' + key).slice(-200));
+  if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+  toast(st === 'end' ? `Parkování zdarma skončilo – každá započatá hodina ${s.pk.price} Kč` : `Parkování zdarma končí za ${pkHM(s.left)} (v ${pkClock(s.end)})`, 'park');
+}
+setInterval(pkTick, 20000);
+// do zvonečku (Upozornění)
+function pkNotifs(){
+  const park = S.me && S.me.park, s = pkState(park); if (!s || s.left > 18e5) return [];
+  const p = P(park.mall);
+  return [{id:'pk:' + park.in + ':' + (s.left > 0 ? 'soon' : 'end'), g:'Hlídám za vás', ts:now(), ic:'park', col:s.left > 0 ? 'var(--gold)' : 'var(--red)', t:s.left > 0 ? `Parkování zdarma končí za ${pkHM(s.left)}` : 'Parkování zdarma skončilo', s:`${esc(p.short || p.name)} · do ${pkClock(s.end)} · ${esc(park.sector)}`, a:'mpark', aid:park.mall}];
+}
+function pkIcs(park){
+  const s = pkState(park), p = P(park.mall); if (!s) return;
+  const z = t => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tappni//CZ', 'BEGIN:VEVENT', `UID:pk-${park.in}@tappni`, `DTSTAMP:${z(now())}`, `DTSTART:${z(s.end)}`, `DTEND:${z(s.end + 9e5)}`,
+    `SUMMARY:Konec parkování zdarma – ${p.short || p.name}`, `DESCRIPTION:Auto: ${park.sector}${park.note ? ' (' + park.note + ')' : ''}. Pak ${s.pk.price} Kč za každou započatou hodinu.`,
+    'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:Za 30 minut končí parkování zdarma', 'END:VALARM',
+    'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Za 10 minut končí parkování zdarma', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type:'text/calendar'})); a.download = 'parkovani.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+// čtečka kódu lístku (kamera nebo fotka) – stejná jako u věrnostních karet
+async function pkScan(onCode){
+  const ov = document.createElement('div'); ov.className = 'cropov on scanov';
+  ov.innerHTML = `<div class="crop-top"><button class="round" data-s="x" aria-label="Zavřít">${ic('close', 18)}</button><b>Naskenujte parkovací lístek</b><span style="width:40px"></span></div>
+   <div class="scan-vp"><video playsinline muted></video><i class="scan-frame"></i><i class="scan-line"></i></div><p class="small muted" style="text-align:center">Namiřte fotoaparát na čárový kód na lístku</p>`;
+  document.body.appendChild(ov);
+  let reader, done = false; const vid = ov.querySelector('video'), cv = document.createElement('canvas');
+  const stop = () => { clearInterval(tick); try { reader && reader.reset(); } catch (e) {} ov.remove(); };
+  const hit = t => { if (done || !t) return; done = true; if (navigator.vibrate) navigator.vibrate(40); stop(); onCode(String(t)); };
+  ov.addEventListener('click', e => { if (e.target.closest('[data-s]')) stop(); });
+  const tick = setInterval(() => { if (!vid.videoWidth) return; cv.width = vid.videoWidth; cv.height = vid.videoHeight; cv.getContext('2d').drawImage(vid, 0, 0); hit(c128Canvas(cv)); }, 350);
+  try { const Z = await loadScript(ZXU, 'ZXing'); const hh = new Map(); hh.set(Z.DecodeHintType.TRY_HARDER, true); reader = new Z.BrowserMultiFormatReader(hh);
+    await reader.decodeFromConstraints({video:{facingMode:'environment'}}, vid, r => r && hit(r.getText()));
+  } catch (x) { stop(); toast('Fotoaparát není dostupný – zkuste fotku lístku nebo číslo opsat', 'close'); }
+}
+async function pkPhoto(file, onCode){
+  if (!file) return; const url = URL.createObjectURL(file);
+  try { const img = new Image(); img.src = url; await img.decode(); let t = c128Image(img);
+    if (!t){ const Z = await loadScript(ZXU, 'ZXing'); const h = new Map(); h.set(Z.DecodeHintType.TRY_HARDER, true); t = (await new Z.BrowserMultiFormatReader(h).decodeFromImageUrl(url)).getText(); }
+    onCode(String(t));
+  } catch (x) { toast('Na fotce jsme kód nenašli – zkuste ostřejší fotku nebo číslo opsat', 'close'); } finally { URL.revokeObjectURL(url); }
+}
+function pkRead(){ const k = S.mpk || (S.mpk = {}); const v = id => { const e = document.getElementById(id); return e ? e.value : null; };
+  if (v('mpktk') != null) k.tk = v('mpktk').trim(); if (v('mpkin') != null) k.inT = v('mpkin'); if (v('mpnote') != null) k.note = v('mpnote'); const g = document.getElementById('mpgps'); if (g) k.gps = g.checked; return k; }
+// čas vjezdu „8:21“ → dnešní datum (když vyjde do budoucna, tak včera)
+function pkInMs(hhmm){ const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || ''); if (!m) return now(); const d = new Date(now()); d.setHours(+m[1], +m[2], 0, 0); let t = d.getTime(); if (t > now() + 3e5) t -= 864e5; return t; }
+function pkFloor(sec){ const n = +String(sec).replace('−', '-'); return isNaN(n) ? null : n; }
+// auto jako cíl navigace v plánku
+function m3Car(){ const k = S.me && S.me.park; if (!k || !k.pt || k.mall !== M3.mall) return null; const [x, y, f] = k.pt;
+  const t = ['car', 'Vaše auto', 'poi', [[x - 5, y - 5, x + 5, y + 5]], 1, '', '']; t.f = f; t.c = [m3x(x), m3z(y)]; t.h = 1.2; return t; }

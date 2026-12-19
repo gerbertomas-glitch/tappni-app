@@ -116,7 +116,7 @@ function m3Use(id){
 // místa jako WC nebo bankomat se navigují stejně jako obchody („poi0“ = první bod v M3POI)
 function m3Poi(id){ if (!/^poi\d+$/.test(id || '')) return null; if (M3PC[id]) return M3PC[id]; const x = M3POI[+id.slice(3)]; if (!x) return null;
   const t = [id, (typeof MPOI !== 'undefined' && MPOI[x[0]] ? MPOI[x[0]][0] : x[0]), 'poi', [[x[1] - 5, x[2] - 5, x[1] + 5, x[2] + 5]], 1, '', '']; t.f = x[3] != null ? x[3] : M3FL[0][0]; t.c = [m3x(x[1]), m3z(x[2])]; t.h = 1.2; return M3PC[id] = t; }
-const m3T = id => M3T.find(t => t[0] === id) || m3Poi(id);
+const m3T = id => M3T.find(t => t[0] === id) || m3Poi(id) || (id === 'car' && typeof m3Car === 'function' ? m3Car() : null);
 const m3x = x => (x - M3CX) * 0.1, m3z = y => (y - M3CZ) * 0.1, M3K = .1;
 
 /* ---- trasa ---- */
@@ -174,6 +174,8 @@ function m3Steps(R){
 
 /* ---- DOM ---- */
 function m3StOpts(){ return `<optgroup label="${m3Multi() ? 'Vchody a parkoviště' : 'Vchody'}">${M3START.map(([k, n]) => `<option value="${k}" ${M3.start === k ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>${M3NFC.length ? `<optgroup label="NFC a QR stojany">${M3NFC.map(([k, n]) => `<option value="${k}" ${M3.start === k ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>` : ''}<optgroup label="Jinde">${M3.custom ? `<option value="map" ${M3.start === 'map' ? 'selected' : ''}>Místo vybrané na plánku</option>` : ''}<option value="pick">Vybrat na plánku…</option></optgroup>`; }
+// výběr bodu pro jiný účel (např. kde stojí auto) – vrací true, když bod převzal
+function m3PickDone(q){ if (!M3.onPick) return false; const f = M3.onPick; M3.onPick = null; M3.pick = false; if (M3.el){ M3.el.querySelector('#m3pick').hidden = true; M3.el.querySelector('#m3pickt').textContent = 'Klepněte na plánek tam, kde stojíte'; } f(q); return true; }
 function m3SetStart(k, quiet){
   M3.start = k; M3.pick = false; if (M3.el){ const st = M3.el.querySelector('#m3st'); st.innerHTML = m3StOpts(); st.value = k; M3.el.querySelector('#m3pick').hidden = true; }
   const sf = m3StartPt(k)[2]; if (M3.fl !== sf && !M3.sel) m3Floor(sf, true);
@@ -188,7 +190,7 @@ function m3Html(){
        <div class="m3cat">${m3Cats()}</div></div>
       <div class="m3-tools"><button class="m3-b" id="m3fs" aria-label="Celá obrazovka">${ic('expand', 18)}</button><button class="m3-b" id="m3home" aria-label="Celé centrum">${ic('store', 18)}</button><button class="m3-b" id="m3d3" aria-label="Přepnout 2D a 3D">2D</button><button class="m3-b" id="m3nth" aria-label="Sever nahoru"><svg id="m3cmp" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4 10h-8z" fill="currentColor"/><path d="M12 22l-4-10h8z" fill="currentColor" opacity=".3"/></svg></button><button class="m3-b" id="m3thm" aria-label="Světlý nebo tmavý režim mapy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button></div>
       ${m3Multi() ? `<div class="m3-lvl" id="m3lvl" role="group" aria-label="Patro">${M3FL.map(l => `<button data-fl="${l[0]}" aria-pressed="${l[0] === M3.fl}" aria-label="${esc(l[1])}: ${esc(l[2])}">${esc(String(l[0]).replace('-', '−'))}</button>`).join('')}</div><div class="m3-flr" id="m3flr" aria-live="polite"></div>` : ''}
-      <div class="m3-pick" id="m3pick" hidden>${ic('pin', 16)}Klepněte na plánek tam, kde stojíte<button id="m3pickx">Zrušit</button></div>
+      <div class="m3-pick" id="m3pick" hidden>${ic('pin', 16)}<span id="m3pickt">Klepněte na plánek tam, kde stojíte</span><button id="m3pickx">Zrušit</button></div>
       <div class="m3-start"><span class="m3-you"></span><span>Jste zde:</span><select id="m3st">${m3StOpts()}</select></div>
     </div>
     <div class="m3-route" id="m3route"></div>
@@ -210,7 +212,7 @@ function m3Wire(){
   ac.addEventListener('click', e => { const b = e.target.closest('[data-m3]'); if (!b) return; ac.hidden = true; q.blur(); m3Select(b.dataset.m3); });
   clr.addEventListener('click', () => { q.value = ''; clr.hidden = true; ac.hidden = true; m3Select(null); });
   M3.el.querySelector('#m3st').addEventListener('change', e => { if (e.target.value === 'pick'){ M3.pick = true; M3.el.querySelector('#m3pick').hidden = false; e.target.value = M3.start; if (M3.three) m3Fly(m3Home()); return; } m3SetStart(e.target.value); });
-  M3.el.querySelector('#m3pickx').addEventListener('click', () => { M3.pick = false; M3.el.querySelector('#m3pick').hidden = true; });
+  M3.el.querySelector('#m3pickx').addEventListener('click', () => { M3.pick = false; M3.onPick = null; M3.el.querySelector('#m3pickt').textContent = 'Klepněte na plánek tam, kde stojíte'; M3.el.querySelector('#m3pick').hidden = true; });
   M3.el.querySelector('#m3fs').addEventListener('click', m3Full); m3WireMap();
   M3.el.querySelector('#m3home').addEventListener('click', () => m3Fly(m3Home()));
   M3.el.querySelector('#m3route').addEventListener('click', e => { if (e.target.closest('[data-a]') && M3.fs) m3Full(); const b = e.target.closest('[data-m3a]'); if (!b) return;
@@ -254,7 +256,7 @@ function m3Svg(){
     ${M3T.filter(onF).map(t => `<g data-m3t="${t[0]}" style="cursor:pointer">${t[3].map(r => rr(r, M3C[t[2]][1] + (M3.sel && M3.sel !== t[0] ? '55' : 'cc'), M3C[t[2]][1])).join('')}${t[1] ? `<text x="${(t[3][0][0] + t[3][0][2]) / 2}" y="${(t[3][0][1] + t[3][0][3]) / 2}" fill="#fff" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="middle">${esc(t[1].split(' ')[0])}</text>` : ''}</g>`).join('')}
     ${R ? `<polyline points="${R.pts.filter(p => p[2] === fl).map(p => p[0] + ',' + p[1]).join(' ')}" fill="none" stroke="#7B5CFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7"><animate attributeName="stroke-dashoffset" from="34" to="0" dur=".8s" repeatCount="indefinite"/></polyline>` : ''}
      ${M3NFC.filter(n => (n[4] != null ? n[4] : M3FL[0][0]) === fl).map(n => `<circle cx="${n[2]}" cy="${n[3]}" r="5" fill="#7B5CFF" opacity=".6"/>`).join('')}<circle cx="${m3StartPt(M3.start)[0]}" cy="${m3StartPt(M3.start)[1]}" r="7" fill="#7B5CFF" stroke="#fff" stroke-width="2"/></svg>`;
-  host.onclick = e => { const sv = host.querySelector('svg'); if (M3.pick){ const pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse()); M3.custom = m3Snap([q.x, q.y, fl]).q; m3SetStart('map'); return; } const g = e.target.closest('[data-m3t]'); if (g) m3Go(g.dataset.m3t); };
+  host.onclick = e => { const sv = host.querySelector('svg'); if (M3.pick){ const pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse()); const sq = m3Snap([q.x, q.y, fl]).q; if (m3PickDone(sq)) return; M3.custom = sq; m3SetStart('map'); return; } const g = e.target.closest('[data-m3t]'); if (g) m3Go(g.dataset.m3t); };
 }
 
 /* ---- nájemci jako plnohodnotné podniky ---- */
