@@ -6,7 +6,7 @@
 const WCM_PROFILE = {
   name:'Westfield Černý Most', short:'Westfield Černý Most', cat:'Nákupní centrum', kind:'mall', img:'mall', ic:'store',
   addr:'Chlumecká 765/6, 198 19 Praha 9', dist:'48 km', tel:'+420 281 918 100', web:'westfield.com/cz/czech-republic/cernymost',
-  hours:'Po–Ne 9:00–21:00', open:'otevřeno do 21:00', units:'přes 200 obchodů, restaurací a služeb', ll:[50.1066, 14.5867],
+  hours:'Po–Ne 9:00–21:00', soc:{ig:'https://www.instagram.com/westfieldcernymost/'}, open:'otevřeno do 21:00', units:'přes 200 obchodů, restaurací a služeb', ll:[50.1066, 14.5867],
   desc:'Velké nákupní centrum na východě Prahy u stanice metra Černý Most. Obchody v patře 1, hypermarket Globus, food court a kino CineStar v patře 3, parkování v podzemí, v parkovacím domě i na střeše.',
   week:[['Pondělí','9:00–21:00'],['Úterý','9:00–21:00'],['Středa','9:00–21:00'],['Čtvrtek','9:00–21:00'],['Pátek','9:00–21:00'],['Sobota','9:00–21:00'],['Neděle','9:00–21:00']],
   attrs:[['acc','Bezbariérový přístup'],['wc','WC a bezbariérové WC'],['baby','Přebalovací pult'],['kids','Dětský koutek Time Out'],['atm','Bankomat'],['park','Parkoviště v podzemí, v parkovacím domě i na střeše']]

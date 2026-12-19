@@ -971,3 +971,8 @@ button.obdate{width:100%;text-align:left;font-family:inherit;cursor:pointer}
 .m-pk.over .pk-left,.m-pkbig.over .pk-left{color:var(--red)}
 .m-pkbig{gap:6px}.m-pkbig .pk-left{font-size:26px;line-height:1.1;color:var(--accentT)}
 .m3car{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:10px;border:0;background:#1F2433;color:#fff;font:800 11.5px/1.1 inherit;font-family:inherit;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+/* sociální sítě v profilu podniku */
+.soc-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.soc{width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);display:grid;place-items:center}
+.soc-ig{color:#E1306C}.soc-fb{color:#1877F2}.soc-yt{color:#FF0033}.soc-li{color:#0A66C2}
+.m-pkcta{gap:10px}

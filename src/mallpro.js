@@ -68,7 +68,6 @@ function vMall(p){
     <div class="m-live"><span><b>${open ? T.filter(t => t.status !== 'closed' && t.status !== 'soon').length : 0}</b> obchodů otevřeno</span><span><b>${deals.length + offs.length}</b> akcí</span><span><b>${E.length}</b> událostí</span></div></div>
    <div class="m-tabs" role="tablist">${tabs.map(([k, l, i]) => `<button role="tab" data-a="mtab" data-id="${k}" aria-selected="${tab === k}">${ic(i, 17)}<span>${l}</span></button>`).join('')}</div>
    ${body}
-   <div class="m-admin"><button class="btn ghost3d sm" data-a="mstats" data-id="${p.id}">${ic('chart', 15)}Statistiky a nastavení centra</button>${M3MALL[p.id] ? `<button class="btn ghost3d sm" data-a="m3admin">${ic('edit', 15)}Správa nájemců</button>` : ''}</div>
    <p class="hint">Obsazenost je zatím odhad podle běžné návštěvnosti centra. Jakmile poběží NFC stojany, bude podle skutečných návštěv.</p></div>`;
 }
 function mCrowdCard(){
@@ -86,8 +85,8 @@ function mLoyalty(p, cfg){
 }
 function mPrehled(p, {T, cfg, deals, offs, E}){
   const NEW = T.filter(t => t.status === 'new' || t.status === 'soon'), car = (S.me.park || {}).mall === p.id ? S.me.park : null;
-  // rychlé volby nahoře nejsou: dělaly totéž co záložky (Mapa, Obchody, Akce), parkování je ve Službách
-  return `${pkCard(p)}
+  // rychlé volby nahoře nejsou: dělaly totéž co záložky (Mapa, Obchody, Akce); parkování je jen tady nahoře
+  return `${pkCard(p) || pkCta(p, cfg)}
    ${mCrowdCard()}
    ${mLoyalty(p, cfg)}
    ${deals.length || offs.length ? `<div class="sec"><h2>Akce v obchodech</h2><button class="link" data-a="mtab" data-id="akce">Vše</button></div>
@@ -144,9 +143,6 @@ function mSluzby(p, {T, cfg}){
   const food = T.filter(t => t.mcat === 'gastro'), car = (S.me.park || {}).mall === p.id ? S.me.park : null, hunt = M3MALL[p.id] ? huntGet().filter(k => M3NFC.some(n => n[0] === k)) : [];
   return `<div class="sec"><h2>${ic('food', 18)} Food court</h2></div>
    ${food.length ? `<div class="m-list">${food.map(t => `<div class="m-row"><button class="m-rmain" data-a="place" data-id="${t.id}">${mAv(t)}<span class="tx"><b>${esc(t.name)}</b><span class="small muted">${t.menu ? t.menu.slice(0, 2).map(m => esc(m[0]) + (m[1] ? ' ' + m[1] + ' Kč' : '')).join(' · ') : esc(t.cat)}</span></span></button>${t.menu ? `<button class="m-go" data-a="order" data-id="${t.id}">${ic('bag', 16)}<span>Objednat předem</span></button>` : t.plan ? `<button class="m-go" data-a="m3go" data-id="${t.unit}">${ic('nav', 16)}<span>Navést</span></button>` : ''}</div>`).join('')}</div>` : `<div class="empty">Restaurace zatím správa centra nedoplnila.</div>`}
-   <div class="sec"><h2>${ic('park', 18)} Parkování</h2></div>
-   <div class="card">${cfg.parkInfo ? `<span>${esc(cfg.parkInfo)}</span>` : ''}
-    <button class="btn ${car ? 'ghost3d' : 'primary'} full" data-a="mpark" data-id="${p.id}">${ic('park', 17)}${car ? (pkState(car) ? `<span class="pk-left">${pkLeftTxt(pkState(car))}</span>` : `Moje auto: sektor ${esc(car.sector)}`) : (cfg.pk ? 'Parkovací lístek a místo auta' : 'Uložit, kde jsem zaparkoval')}</button></div>
    <div class="sec"><h2>${ic('nav', 18)} Jak se k nám dostat</h2></div>
    <div class="card">${(cfg.transport || []).map(([i, t]) => `<div class="row" style="gap:10px">${ic(i, 18)}<span>${esc(t)}</span></div>`).join('')}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost3d sm" data-a="route" data-id="${p.id}">${ic('nav', 15)}Autem</button><button class="btn ghost3d sm" data-a="mtransit" data-id="${p.id}">${ic('user', 15)}MHD a pěšky</button></div></div>
@@ -208,6 +204,7 @@ async function mStatsSheet(id){
    <label class="lb" for="mctr">Doprava (každý řádek zvlášť)</label><textarea id="mctr" class="input" rows="2">${esc((cfg.transport || []).map(x => x[1]).join('\n'))}</textarea>
    <label class="lb" for="mccp">Kupón centra</label><input id="mccp" class="input" value="${esc(cfg.coupon ? cfg.coupon.t : '')}" placeholder="Např. Káva zdarma k nákupu nad 500 Kč">
    <label class="lb" for="mccode">Kód kupónu</label><input id="mccode" class="input" value="${esc(cfg.coupon ? cfg.coupon.code || '' : '')}">
+   <span class="lb">Sociální sítě centra (odkazy)</span>${SOC.map(([k, n]) => `<input id="mcsoc_${k}" class="input" inputmode="url" placeholder="${n}: odkaz na profil" value="${esc((P(id).soc || {})[k] || '')}">`).join('')}
    <label class="lb" for="mcch">Odměna za výzvu měsíce</label><input id="mcch" class="input" value="${esc((cfg.challenge || {}).reward || '')}">
    <button class="btn primary full" data-a="mcfgsave" data-id="${id}">${ic('check', 17)}Uložit nastavení</button>
    <button class="btn ghost3d full" data-a="setbiz" data-id="${id}">${ic('send', 17)}Poslat akci návštěvníkům centra</button>`;
@@ -265,7 +262,8 @@ async function mallAction(a, id){
       const mcfg = {parkInfo:v('mcpark'), parkSectors:v('mcsec').split(',').map(x => x.trim()).filter(Boolean).slice(0, 12), transport:v('mctr').split('\n').map(x => x.trim()).filter(Boolean).map(x => ['nav', x]),
         coupon:v('mccp') ? {t:v('mccp'), code:v('mccode')} : null, challenge:{...(cur.challenge || {n:3}), reward:v('mcch')}};
       if (!mcfg.parkSectors.length) mcfg.parkSectors = ['A'];
-      await API.set('places', id, {mcfg:{...mcfg, transport:mcfg.transport.map(x => x[1])}}, true); closeSheet(); toast('Nastavení centra uloženo', 'check'); return true; }
+      const soc = {}; SOC.forEach(([k]) => { const u = v('mcsoc_' + k); if (u) soc[k] = u; });
+      await API.set('places', id, {mcfg:{...mcfg, transport:mcfg.transport.map(x => x[1])}, soc}, true); closeSheet(); toast('Nastavení centra uloženo', 'check'); return true; }
   }
   return false;
 }
@@ -350,3 +348,11 @@ function pkFloor(sec){ const n = +String(sec).replace('−', '-'); return isNaN(
 // auto jako cíl navigace v plánku
 function m3Car(){ const k = S.me && S.me.park; if (!k || !k.pt || k.mall !== M3.mall) return null; const [x, y, f] = k.pt;
   const t = ['car', 'Vaše auto', 'poi', [[x - 5, y - 5, x + 5, y + 5]], 1, '', '']; t.f = f; t.c = [m3x(x), m3z(y)]; t.h = 1.2; return t; }
+
+// parkování na očích: první karta v Přehledu (když auto ještě není uložené)
+function pkCta(p, cfg){
+  const pk = cfg.pk, sub = pk ? `${pk.free} h zdarma, pak ${pk.price} Kč/h · otevřeno ${esc(pk.hours)}` : esc(cfg.parkInfo || 'Uložte si, kde stojí auto');
+  return `<div class="card m-pkcta"><div class="row" style="gap:12px">${ic('park', 22)}<span style="flex:1"><b>Parkování</b><span class="small muted" style="display:block">${sub}</span></span></div>
+    <button class="btn primary full" data-a="mpark" data-id="${p.id}">${ic('park', 17)}${pk ? 'Uložit parkovací lístek a místo auta' : 'Uložit, kde jsem zaparkoval'}</button>
+    ${pk && cfg.parkInfo ? `<span class="small muted">${esc(cfg.parkInfo)}</span>` : ''}</div>`;
+}

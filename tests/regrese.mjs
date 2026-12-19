@@ -130,16 +130,16 @@ await check('Obchodní centrum: záložky, hledání zboží, WC, trasa přes ob
   await C('[data-a=mtab][data-id=mapa]'); await W(2500); await C('[data-a=mpoi][data-id=wc]'); await W(800); const wc = await p.$eval('#m3route', e => e.innerText);
   await p.type('#mstq', 'datart', {delay:20}); await W(600); await C('[data-a=mstop][data-id=datart]'); await W(200); await p.fill('#mstq', ''); await p.type('#mstq', 'drogerie', {delay:20}); await W(600); await C('[data-a=mstop][data-id=dm]'); await W(200); const ord = await p.$$eval('.m-ord li b', x => x.map(e => e.innerText)); await C('[data-a=mstopgo]'); await W(800); const r1 = await p.$eval('#m3route', e => e.innerText);
   await C('[data-a=mstopgo]'); await W(800); const r2 = await p.$eval('#m3route', e => e.innerText);
-  await C('[data-a=mtab][data-id=sluzby]'); await W(200); await C('[data-a=mpark][data-id=oc]'); await C('[data-a=mpksec][data-id=C]'); await E(() => { document.getElementById('mpgps').checked = false; }); await C('[data-a=mparksave]'); await W(500); const park = await E(() => S.me.park && S.me.park.sector);
-  await C('[data-a=mreq][data-id="oc|lost"]'); await p.fill('#mrq', 'Ztratil jsem rukavici'); await C('[data-a=mreqsend]'); await W(500); const req = await E(() => Object.values(__db.bookings || {}).some(b => b.placeId === 'oc' && /Ztráty a nálezy/.test(b.what)));
-  await C('[data-a=mstats][data-id=oc]'); await W(800); const st = await p.$eval('#mstbox', e => e.innerText); await E(() => closeSheet());
+  await C('[data-a=mtab][data-id=prehled]'); await W(200); await C('[data-a=mpark][data-id=oc]'); await C('[data-a=mpksec][data-id=C]'); await E(() => { document.getElementById('mpgps').checked = false; }); await C('[data-a=mparksave]'); await W(500); const park = await E(() => S.me.park && S.me.park.sector);
+  await C('[data-a=mtab][data-id=sluzby]'); await W(200); await C('[data-a=mreq][data-id="oc|lost"]'); await p.fill('#mrq', 'Ztratil jsem rukavici'); await C('[data-a=mreqsend]'); await W(500); const req = await E(() => Object.values(__db.bookings || {}).some(b => b.placeId === 'oc' && /Ztráty a nálezy/.test(b.what)));
+  await E(() => mStatsSheet('oc')); await W(800); const st = await p.$eval('#mstbox', e => e.innerText); await E(() => closeSheet());
   const nav = await E(() => Object.values(__db.mstats || {}).reduce((a, d) => a + (d.nav_datart || 0), 0));
   await E(() => { m3FromTag('n3'); }); await W(400); const hunt = await E(() => huntGet().includes('n3')); await E(() => closeSheet());
   return okHead && shops.some(n => /Datart/.test(n)) && dl >= 3 && /WC/.test(wc) && ord.length === 2 && (/Datart|dm/.test(r1)) && r1 !== r2 && park === 'C' && req && /Kam lidé nejčastěji navigují/.test(st) && nav >= 1 && hunt || JSON.stringify({okHead, shops, dl, wc:wc.slice(0, 60), ord, r1:r1.slice(0, 40), r2:r2.slice(0, 40), park, req, st:st.slice(0, 80), nav, hunt}); });
 await check('Jiné obchodní centrum (kategorie Obchodní centrum) má stejný profil bez plánku', async () => { await E(() => API.set('places', 'mtest', {id:'mtest', name:'Testovací centrum', kind:'mall', cat:'Nákupní centra', img:'mall', ic:'store', addr:'Testovací 1, Praha', hours:'', open:'otevřeno do 21:00', rating:0, reviews:0, of:0, reward:''}, false)); await W(500); await goto(['mtest']);
   const t = []; for (const k of ['prehled', 'obchody', 'mapa', 'akce', 'sluzby']){ await C(`[data-a=mtab][data-id=${k}]`); await W(250); t.push(await E(() => document.body.innerText)); }
   await E(() => API.del('places', 'mtest')); await goto([]);
-  return /Věrnost v celém centru/.test(t[0]) && /Plánek centra připravujeme/.test(t[2]) && /Parkování/.test(t[4]) || t.map(x => x.slice(0, 80)).join(' | '); });
+  return /Věrnost v celém centru/.test(t[0]) && /Plánek centra připravujeme/.test(t[2]) && /Parkování/.test(t[0]) || t.map(x => x.slice(0, 80)).join(' | '); });
 await check('Westfield Černý Most: plánek s patry, eskalátor do food courtu, výtah z podzemí, profil nájemce, návrat na Olympii', async () => {
   await goto(['wcm']); await C('[data-a=mtab][data-id=mapa]'); await W(3000);
   const lv = await p.$$eval('#m3lvl [data-fl]', x => x.map(b => b.innerText)); const n = await E(() => M3.mall === 'wcm' && M3T.filter(t => t[1]).length);
@@ -154,7 +154,7 @@ await check('Přehled centra bez zdvojeného menu (volby jen v záložkách)', a
   const r = await E(() => ({qa:document.querySelectorAll('.view .m-tabs ~ .m-qa').length, tabs:document.querySelectorAll('.m-tabs [data-a=mtab]').length, dup:[...document.querySelectorAll('.view [data-a=mtab]')].filter(b => !b.closest('.m-tabs') && !b.classList.contains('link')).length}));
   await goto([]); return r.qa === 0 && r.tabs === 5 && r.dup === 0 || JSON.stringify(r); });
 await check('Parkovací lístek (Westfield): čas vjezdu, Club +2 h, odpočet, auto na plánku a navigace k němu, upozornění', async () => {
-  await goto(['wcm']); await C('[data-a=mtab][data-id=sluzby]'); await W(200); await C('[data-a=mpark][data-id=wcm]'); await W(300);
+  await goto(['wcm']); await C('[data-a=mtab][data-id=prehled]'); await W(200); await C('[data-a=mpark][data-id=wcm]'); await W(300);
   await p.fill('#mpktk', '0105305654265'); const hm = await E(() => { const d = new Date(Date.now() - 2 * 36e5); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }); await p.fill('#mpkin', hm);
   await C('[data-a=mpkb][data-id=club]'); await C('[data-a=mpkb][data-id=kino]'); await C('[data-a=mpksec][data-id="−2"]'); await E(() => { document.getElementById('mpgps').checked = false; }); await C('[data-a=mparksave]'); await W(600);
   const pk = await E(() => { const c = S.me.park, s = pkState(c); return {tk:c.tk, bonus:c.bonus, sec:c.sector, free:s && s.free, left:s && Math.round(s.left / 6e4)}; });
@@ -167,6 +167,12 @@ await check('Parkovací lístek (Westfield): čas vjezdu, Club +2 h, odpočet, a
   await E(() => mParkSheet('wcm')); await W(200); await C('[data-a=mparkdel]'); await W(300); await goto([]);
   return pk.tk === '0105305654265' && pk.free === 5 && pk.left > 170 && pk.left < 182 && pk.sec === '−2' && /Zdarma ještě/.test(card) && fl === -2 && Array.isArray(pt) && pt[2] === -2 && /Vaše auto/.test(r) && /končí za/.test(n) && pay === 60
     || JSON.stringify({pk, card, fl, pt, r:r.slice(0, 120), n, pay}); });
+await check('Profil centra pro návštěvníky: parkování nahoře v Přehledu, žádné statistiky ani úpravy, sociální sítě', async () => {
+  await goto(['wcm']); await C('[data-a=mtab][data-id=prehled]'); await W(300);
+  const r = await E(() => { const v = document.querySelector('.view'); const t = v.innerText; return {park:!!v.querySelector('.m-pkcta [data-a=mpark]'), adm:v.querySelectorAll('[data-a=mstats],[data-a=m3admin],[data-a=m3edit]').length, ig:!!v.querySelector('.soc-ig'), stat:/Statistiky|Správa nájemců/.test(t)}; });
+  const svc = await (async () => { await C('[data-a=mtab][data-id=sluzby]'); await W(200); return E(() => document.querySelectorAll('.view [data-a=mpark]').length); })();
+  await goto(['wcm_kfc']); const ed = await E(() => document.querySelectorAll('.view [data-a=m3edit]').length); await goto([]);
+  return r.park && !r.adm && !r.stat && r.ig && svc === 0 && ed === 0 || JSON.stringify({r, svc, ed}); });
 await check('Žádné chyby JavaScriptu', async () => errs.length === 0 || errs.slice(0, 3).join(' | '));
 let bad = 0; for (const [s, n, d] of res){ if (s !== 'OK') bad++; console.log(`${s === 'OK' ? '✔' : '✘'} ${n}${d ? '  → ' + d : ''}`); }
 console.log(`\n${res.length - bad}/${res.length} v pořádku`); await b.close(); process.exit(bad ? 1 : 0);

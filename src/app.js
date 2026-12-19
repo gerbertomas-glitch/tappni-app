@@ -974,8 +974,25 @@ function vPlace(id){
    ${p.of ? `<div class="card"><div class="between"><h3>Vaše razítka ${c} / ${p.of}</h3><span class="small muted">${esc(p.reward)}</span></div><div class="stamps ${p.of > 12 ? 'many' : ''}">${Array.from({length:p.of}, (_, i) => `<i class="${i < c ? 'f' : ''}"></i>`).join('')}</div>${c >= p.of ? `<b style="color:var(--ok)">${ic('gift', 16)} Odměna je připravená. Řekněte si o ni obsluze.</b>` : '<span class="hint">Razítko dostanete, když obsluha potvrdí návštěvu nebo vyřídí objednávku.</span>'}</div>` : ''}
    ${p.mall ? `<div class="card" style="flex-direction:row;align-items:center;gap:12px"><span class="ico" style="background:var(--soft);color:var(--accentT)">${ic('store', 20)}</span><span style="flex:1"><b>V ${esc((P(p.mall) || {}).name || 'obchodním centru')}</b><div class="small muted">${p.fl != null && M3MALL[p.mall] && M3MALL[p.mall].FL.length > 1 ? 'Patro ' + String(p.fl).replace('-', '−') + ' · ' : ''}Dovedeme vás k obchodu v plánku centra</div></span><button class="btn primary sm" data-a="m3nav" data-id="${p.id}">${ic('nav', 15)}Navigovat</button></div>` : ''}
    ${gbpInfo(p)}
-   ${p.mall ? `<button class="btn ghost3d full" data-a="m3edit" data-id="${p.id}">${ic('edit', 16)}Upravit profil (správa centra / nájemce)</button>` : ''}
+   ${p.mall && S.mode === 'biz' && (S.biz === p.mall || S.biz === p.id) ? `<button class="btn ghost3d full" data-a="m3edit" data-id="${p.id}">${ic('edit', 16)}Upravit profil (správa centra / nájemce)</button>` : ''}
   </div>`;
+}
+/* sociální sítě podniku: p.soc {ig, fb, tt, yt, li, x} nebo odkazy z OpenStreetMap v p.ig */
+const SOC = [['ig', 'Instagram', /instagram\.com/i], ['fb', 'Facebook', /facebook\.com|fb\.com/i], ['tt', 'TikTok', /tiktok\.com/i], ['yt', 'YouTube', /youtube\.com|youtu\.be/i], ['li', 'LinkedIn', /linkedin\.com/i], ['x', 'X (Twitter)', /twitter\.com|x\.com/i]];
+function socLinks(p){
+  const out = {}, norm = u => /^https?:\/\//i.test(u) ? u : 'https://' + u.replace(/^\/+/, '');
+  Object.entries(p.soc || {}).forEach(([k, u]) => { if (u && SOC.some(s => s[0] === k)) out[k] = norm(String(u).trim()); });
+  String(p.ig || '').split(/\s*·\s*|\s+/).filter(Boolean).forEach(u => { const s = SOC.find(x => x[2].test(u)); if (s && !out[s[0]]) out[s[0]] = norm(u); else if (!s && /^@?[\w.]+$/.test(u) && !out.ig) out.ig = 'https://www.instagram.com/' + u.replace('@', ''); });
+  return SOC.filter(s => out[s[0]]).map(s => [s[0], out[s[0]]]);
+}
+function socIc(k){
+  const P = {ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/>',
+    fb:'<path d="M15.5 3H13a4 4 0 0 0-4 4v3H6.5v3.5H9V21h3.5v-7.5h3l.5-3.5h-3.5V7.3c0-.7.5-1.1 1.1-1.1h1.9z" fill="currentColor" stroke="none"/>',
+    tt:'<path d="M14 3v11.6A3.6 3.6 0 1 1 10.4 11"/><path d="M14 3c.4 2.6 2.2 4.3 5 4.5"/>',
+    yt:'<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.2l5 2.8-5 2.8z" fill="currentColor" stroke="none"/>',
+    li:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10.5V17M12 17v-6.5M12 13.5a2.5 2.5 0 0 1 5 0V17"/><circle cx="8" cy="7.3" r="1" fill="currentColor" stroke="none"/>',
+    x:'<path d="M4.5 4.5l15 15M19.5 4.5l-15 15"/>'}[k] || '';
+  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P}</svg>`;
 }
 function gbpInfo(p){
   const d = new Date().getDay(), today = (d + 6) % 7;
@@ -990,6 +1007,7 @@ function gbpInfo(p){
     ${p.tel ? `<a class="gbp-r" href="tel:${esc(p.tel.replace(/\s/g, ''))}" style="text-decoration:none">${ic('phone', 18)}<div><b>${esc(p.tel)}</b><span class="small muted">Telefon</span></div></a>` : ''}
     ${p.email ? `<a class="gbp-r" href="mailto:${esc(p.email)}" style="text-decoration:none">${ic('mail', 18)}<div><b>${esc(p.email)}</b><span class="small muted">E-mail</span></div></a>` : ''}
     ${p.web ? `<button class="gbp-r gbp-btn" data-a="web" data-id="${esc(p.web)}">${ic('globe', 18)}<div><b>${esc(p.web)}</b><span class="small muted">Web</span></div></button>` : ''}
+    ${socLinks(p).length ? `<div class="gbp-r gbp-soc">${ic('heart', 18)}<div><div class="soc-row">${socLinks(p).map(([k, u]) => `<button class="soc soc-${k}" data-a="web" data-id="${esc(u.replace(/^https?:\/\//, ''))}" aria-label="${SOC.find(s => s[0] === k)[1]}">${socIc(k)}</button>`).join('')}</div><span class="small muted">Sociální sítě</span></div></div>` : ''}
     ${p.ig ? `<div class="gbp-r">${ic('heart', 18)}<div><b>${esc(p.ig)}</b><span class="small muted">Sociální sítě</span></div></div>` : ''}
     ${p.gcat ? `<div class="gbp-r">${ic('tag', 18)}<div><b>${esc(p.gcat)}</b><span class="small muted">Kategorie na Googlu</span></div></div>` : ''}
     ${p.attrs ? `<div class="small muted" style="font-weight:800;margin-top:6px">Vybavení a služby</div><div class="gbp-at">${p.attrs.map(([k, t]) => `<span>${ic(AI[k] || 'check', 14)}${esc(t)}</span>`).join('')}</div>` : ''}
@@ -1227,7 +1245,7 @@ function bHome(){
   const mine = S.offers.filter(o => o.place === S.biz).sort((x, y) => (y.created || 0) - (x.created || 0)).slice(0, 4);
   const reach = new Set([...S.b.stamps.map(s => s.uid), ...S.b.fans.map(f => f.id || f.uid)]).size;
   const kpi = (v, l, col) => `<div style="flex:1;padding:12px;border-radius:16px;background:var(--card2)"><b style="display:block;font-size:22px;color:${col}">${kc(v)}</b><span style="font:700 11.5px/1.3 Manrope,sans-serif;color:var(--muted)">${l}</span></div>`;
-  const mallCard = b.kind === 'mall' ? `<button class="card m-car" data-a="mstats" data-id="${b.id}">${ic('chart', 20)}<span style="flex:1;text-align:left"><b>Statistiky a nastavení centra</b><span class="small muted" style="display:block">Navigace k obchodům, NFC stojany, parkování, kupón</span></span>${ic('chev', 16)}</button>` : '';
+  const mallCard = b.kind === 'mall' ? `<button class="card m-car" data-a="mstats" data-id="${b.id}">${ic('chart', 20)}<span style="flex:1;text-align:left"><b>Statistiky a nastavení centra</b><span class="small muted" style="display:block">Navigace k obchodům, NFC stojany, parkování, kupón, sociální sítě</span></span>${ic('chev', 16)}</button>${M3MALL[b.id] ? `<button class="card m-car" data-a="m3admin" data-id="${b.id}">${ic('edit', 20)}<span style="flex:1;text-align:left"><b>Správa nájemců</b><span class="small muted" style="display:block">Kdo je ve které jednotce plánku, akce obchodů</span></span>${ic('chev', 16)}</button>` : ''}` : '';
   return `<div class="view dv">
    <div class="dhead biz" style="display:flex;flex-direction:column;gap:14px">${bHeader()}
     <div style="display:flex;gap:10px">${kpi(st.today, 'návštěv dnes', 'var(--text)')}${kpi(st.newc, 'nových za 30 dní', 'var(--ok)')}${kpi(st.club, 'členů klubu', 'var(--gold)')}</div>${mallCard}
@@ -1430,7 +1448,7 @@ document.addEventListener('click', async e => {
     case 'mtab': case 'mcat': case 'mfl': case 'maf': case 'mpoi': case 'mstop': case 'mstopclr': case 'mstopgo': case 'mpark': case 'mpksec': case 'mparksave': case 'mpkb': case 'mpkbon': case 'mpkscan': case 'mpkcal': case 'mpkgo': case 'mpkpick': case 'mparkdel': case 'mparkgo': case 'mtransit': case 'mreward': case 'mreq': case 'mreqsend': case 'mstats': case 'mcfgsave': await mallAction(a, id); break;
     case 'hmfull': hmFull(); break;
     case 'm3nav': { const pl = P(id) || {}, mid = pl.mall || 'oc', u = pl.unit || id; m3Use(mid); if (S.stack[S.stack.length - 1] !== mid) S.stack.push(mid); S.mtab = 'mapa'; S.mtabFor = mid; draw(); setTimeout(() => m3Go(u), 80); break; }
-    case 'm3admin': m3EditList(); break;
+    case 'm3admin': if (id && M3MALL[id]) m3Use(id); m3EditList(); break;
     case 'm3edit': m3Edit(id); break;
     case 'm3save': m3Save(id); break;
     case 'web': window.open('https://' + id, '_blank'); break;
