@@ -150,6 +150,9 @@ await check('Westfield Černý Most: plánek s patry, eskalátor do food courtu,
   await goto(['oc']); await C('[data-a=mtab][data-id=mapa]'); await W(2500); const back = await E(() => M3.mall === 'oc' && !document.getElementById('m3lvl') && !!m3Route('H', 'deichmann'));
   return lv.length === 5 && n >= 150 && /eskalátorem nahoru do patra 3/.test(r1) && /KFC/.test(r1) && f1 === 1 && /výtahem nahoru do patra 1/.test(r2) && /H&M/.test(r2) && f2 === -2 && /V Westfield Černý Most/.test(prof) && /Patro 3/.test(prof) && inList === 'wcm' && back
     || JSON.stringify({lv, n, r1:r1.slice(0, 160), f1, r2:r2.slice(0, 160), f2, prof:/Westfield/.test(prof), inList, back}); });
+await check('Přehled centra bez zdvojeného menu (volby jen v záložkách)', async () => { await goto(['wcm']); await C('[data-a=mtab][data-id=prehled]'); await W(300);
+  const r = await E(() => ({qa:document.querySelectorAll('.view .m-tabs ~ .m-qa').length, tabs:document.querySelectorAll('.m-tabs [data-a=mtab]').length, dup:[...document.querySelectorAll('.view [data-a=mtab]')].filter(b => !b.closest('.m-tabs') && !b.classList.contains('link')).length}));
+  await goto([]); return r.qa === 0 && r.tabs === 5 && r.dup === 0 || JSON.stringify(r); });
 await check('Žádné chyby JavaScriptu', async () => errs.length === 0 || errs.slice(0, 3).join(' | '));
 let bad = 0; for (const [s, n, d] of res){ if (s !== 'OK') bad++; console.log(`${s === 'OK' ? '✔' : '✘'} ${n}${d ? '  → ' + d : ''}`); }
 console.log(`\n${res.length - bad}/${res.length} v pořádku`); await b.close(); process.exit(bad ? 1 : 0);

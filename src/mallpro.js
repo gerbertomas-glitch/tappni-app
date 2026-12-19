@@ -84,9 +84,8 @@ function mLoyalty(p, cfg){
 }
 function mPrehled(p, {T, cfg, deals, offs, E}){
   const NEW = T.filter(t => t.status === 'new' || t.status === 'soon'), car = (S.me.park || {}).mall === p.id ? S.me.park : null;
-  const qa = [['mtab', 'mapa', 'nav', 'Navigovat'], ['mtab', 'obchody', 'search', 'Obchody'], ['mtab', 'akce', 'tag', 'Akce'], ['mpark', p.id, 'park', car ? 'Moje auto' : 'Kde parkuji']];
-  return `<div class="m-qa">${qa.map(([a, id, i, l]) => `<button data-a="${a}" data-id="${id}">${ic(i, 20)}<span>${l}</span></button>`).join('')}</div>
-   ${car ? `<button class="card m-car" data-a="mpark" data-id="${p.id}">${ic('park', 20)}<span style="flex:1;text-align:left"><b>Auto: sektor ${esc(car.sector)}</b><span class="small muted" style="display:block">${car.note ? esc(car.note) + ' · ' : ''}zaparkováno ${ago(car.at)}</span></span>${ic('chev', 16)}</button>` : ''}
+  // rychlé volby nahoře nejsou: dělaly totéž co záložky (Mapa, Obchody, Akce), parkování je ve Službách
+  return `${car ? `<button class="card m-car" data-a="mpark" data-id="${p.id}">${ic('park', 20)}<span style="flex:1;text-align:left"><b>Auto: sektor ${esc(car.sector)}</b><span class="small muted" style="display:block">${car.note ? esc(car.note) + ' · ' : ''}zaparkováno ${ago(car.at)}</span></span>${ic('chev', 16)}</button>` : ''}
    ${mCrowdCard()}
    ${mLoyalty(p, cfg)}
    ${deals.length || offs.length ? `<div class="sec"><h2>Akce v obchodech</h2><button class="link" data-a="mtab" data-id="akce">Vše</button></div>
